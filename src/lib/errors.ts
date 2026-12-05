@@ -35,3 +35,9 @@ export const readJson = (req: Request): Promise<unknown> =>
   req.json().catch(() => {
     throw new AppError(400, 'Invalid JSON body');
   });
+
+/** For `.catch()` on writes: duplicate-key → 409 with a readable message. */
+export const onDuplicate = (message: string) => (e: unknown): never => {
+  if ((e as { code?: number })?.code === 11000) throw new AppError(409, message);
+  throw e;
+};

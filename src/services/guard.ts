@@ -1,6 +1,6 @@
 import 'server-only';
 import mongoose, { isValidObjectId, type ClientSession } from 'mongoose';
-import { Branch, Event, User } from '@/models';
+import { Branch, Event, Media, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 
@@ -39,11 +39,11 @@ export function assertBranch(actor: Actor, branchId: string): void {
 const notFound = () => new AppError(404, 'Not found');
 
 // ponytail: serializes all writes per event; fine at college write volume
-export async function guardEvent(branchId: string, eventId: string, session: ClientSession) {
+export async function guardEvent(branchId: string, eventId: string, session: ClientSession, inc: { pointsSequence?: number } = {}) {
   if (!isValidObjectId(branchId) || !isValidObjectId(eventId)) throw notFound();
   const ev = await Event.findOneAndUpdate(
     { _id: eventId, branchId, deletionState: 'active' },
-    { $inc: { guardVersion: 1 } },
+    { $inc: { guardVersion: 1, ...inc } },
     { session, returnDocument: 'after' },
   );
   if (!ev) throw notFound();
@@ -81,4 +81,19 @@ export async function pageActor(role?: Actor['role']): Promise<Actor> {
 
 export function assertSuperAdmin(actor: Actor): void {
   if (actor.role !== 'super_admin') throw new AppError(403, 'Forbidden');
+}
+
+type EventScoped = { findOne(filter: object): { session(s: ClientSession): PromiseLike<unknown> } };
+
+/** Loads a document only if it belongs to this event (crafted cross-event ids → 404). */
+export async function inEvent<T>(model: EventScoped, id: unknown, eventId: string, s: ClientSession, what: string): Promise<T> {
+  const doc = isValidObjectId(id) ? await model.findOne({ _id: id, eventId }).session(s) : null;
+  if (!doc) throw new AppError(404, `${what} not found`);
+  return doc as T;
+}
+
+/** An image field may only point at media uploaded for this branch/event (eventId null = branch-level). */
+export async function assertMedia(id: string, branchId: string, eventId: string | null, s: ClientSession): Promise<void> {
+  const ok = isValidObjectId(id) && (await Media.exists({ _id: id, branchId, eventId, pendingDeletion: false }).session(s));
+  if (!ok) throw new AppError(404, 'Image not found');
 }

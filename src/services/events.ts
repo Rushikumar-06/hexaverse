@@ -1,11 +1,11 @@
 import 'server-only';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Event, Match, Media } from '@/models';
+import { Event, Match } from '@/models';
 import { connectDb } from '@/lib/db';
-import { AppError } from '@/lib/errors';
+import { AppError, onDuplicate } from '@/lib/errors';
 import { slugSchema } from './branches';
-import { assertBranch, guardBranch, guardEvent, withTx, type Actor } from './guard';
+import { assertBranch, assertMedia, guardBranch, guardEvent, withTx, type Actor } from './guard';
 
 export const dateSchema = z
   .string()
@@ -29,10 +29,7 @@ const createInput = eventInput.omit({ bannerMediaId: true });
 const patchInput = eventInput.partial();
 
 const badDates = () => new AppError(400, 'End date must be on or after the start date');
-const dup = (e: unknown) => {
-  if ((e as { code?: number })?.code === 11000) throw new AppError(409, 'That slug is already used by another event in this branch');
-  throw e;
-};
+const dup = onDuplicate('That slug is already used by another event in this branch');
 
 /** First instant of a Kolkata calendar date, as UTC. */
 const kolkataStart = (d: string) => new Date(`${d}T00:00:00+05:30`);
@@ -67,10 +64,7 @@ export async function updateEvent(actor: Actor, branchId: string, eventId: strin
       }).session(s);
       if (outside) throw new AppError(409, `${outside} match${outside === 1 ? ' is' : 'es are'} scheduled outside the new dates. Move or delete ${outside === 1 ? 'it' : 'them'} first.`);
     }
-    if (data.bannerMediaId) {
-      const ok = isValidObjectId(data.bannerMediaId) && (await Media.exists({ _id: data.bannerMediaId, branchId, eventId }).session(s));
-      if (!ok) throw new AppError(404, 'Banner image not found');
-    }
+    if (data.bannerMediaId) await assertMedia(data.bannerMediaId, branchId, eventId, s);
     const set: Record<string, unknown> = { ...data };
     if (data.publicationState === 'published' && !ev.firstPublishedAt) set.firstPublishedAt = new Date();
     return (await Event.findByIdAndUpdate(eventId, { $set: set }, { returnDocument: 'after', session: s }).lean().catch(dup))!;
