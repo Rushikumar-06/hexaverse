@@ -18,6 +18,9 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await login(page, SUPER.email, SUPER.password);
   await expect(page).toHaveURL(/\/super-admin\/dashboard$/);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  // Browser surfaces themed from the palette (azure-600 #155EEF, navy-200 #CDD7E6)
+  const surf = await page.evaluate(() => { const s = getComputedStyle(document.body); return [s.caretColor, s.accentColor, s.scrollbarColor]; });
+  expect(surf).toEqual(['rgb(21, 94, 239)', 'rgb(21, 94, 239)', 'rgb(205, 215, 230) rgba(0, 0, 0, 0)']);
   if (shots) await page.screenshot({ path: `${shots}/dashboard-empty.png`, fullPage: true });
 
   // Create branch (slug suggested from name)
@@ -63,7 +66,7 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await row.getByRole('button', { name: 'Set password' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('signed out everywhere');
-  if (shots) { await dialog.getByLabel(/New password/).fill('abc'); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/set-password-dialog.png` }); }
+  if (shots) { await dialog.getByLabel(/New password/).fill('abc'); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/set-password-dialog.png`, caret: 'initial' }); }
   await dialog.getByLabel(/New password/).fill('asha-second-pass-1');
   await dialog.getByRole('button', { name: 'Set password' }).click();
   await expect(dialog).toBeHidden();
