@@ -1,10 +1,10 @@
 import 'server-only';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Branch, Event, Media, User } from '@/models';
+import { Branch, Event, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
-import { assertSuperAdmin, guardBranch, withTx, type Actor } from './guard';
+import { assertMedia, assertSuperAdmin, guardBranch, withTx, type Actor } from './guard';
 
 export const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens').max(60);
 
@@ -12,7 +12,7 @@ export const branchInput = z.object({
   name: z.string().trim().min(1).max(100),
   slug: slugSchema,
   description: z.string().max(2000).optional(),
-  logoMediaId: z.string().nullable().optional(),
+  logoMediaId: z.string().min(1).nullable().optional(),
 });
 // Logo is set on update only: media must already belong to the branch.
 const createInput = branchInput.omit({ logoMediaId: true });
@@ -38,10 +38,7 @@ export async function updateBranch(actor: Actor, branchId: string, patch: unknow
   const data = patchInput.parse(patch);
   return withTx(async (s) => {
     await guardBranch(branchId, s);
-    if (data.logoMediaId) {
-      const ok = isValidObjectId(data.logoMediaId) && (await Media.exists({ _id: data.logoMediaId, branchId, eventId: null }).session(s));
-      if (!ok) throw new AppError(404, 'Logo image not found');
-    }
+    if (data.logoMediaId) await assertMedia(data.logoMediaId, branchId, null, s);
     return (await Branch.findByIdAndUpdate(branchId, { $set: data }, { returnDocument: 'after', session: s }).lean())!;
   });
 }

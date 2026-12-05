@@ -74,3 +74,8 @@ test('branchSummaries counts admins (active/total) and events per branch', async
   ]);
   await expect(branchSummaries(ba)).rejects.toMatchObject({ status: 403 });
 });
+
+test('empty logoMediaId → ZodError, not a 500 CastError', async () => {
+  const b = await createBranch(sa, { name: 'A', slug: 'a' });
+  await expect(updateBranch(sa, String(b._id), { logoMediaId: '' })).rejects.toMatchObject({ name: 'ZodError' });
+});
