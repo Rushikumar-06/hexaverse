@@ -13,6 +13,7 @@ import * as house from '@/app/api/admin/branches/[branchId]/events/[eventId]/hou
 import * as sports from '@/app/api/admin/branches/[branchId]/events/[eventId]/sports/route';
 import * as sport from '@/app/api/admin/branches/[branchId]/events/[eventId]/sports/[id]/route';
 import * as categories from '@/app/api/admin/branches/[branchId]/events/[eventId]/categories/route';
+import * as matches from '@/app/api/admin/branches/[branchId]/events/[eventId]/matches/route';
 import * as rounds from '@/app/api/admin/branches/[branchId]/events/[eventId]/rounds/route';
 
 beforeAll(startTestDb);
@@ -52,6 +53,8 @@ test('branch admin A → 403 on every branch B event route; nothing changes', as
     call(sport.DELETE, 'DELETE', { ...B, id: w.sB }),
     call(categories.POST, 'POST', B, { sportId: w.sB, name: 'x' }),
     call(rounds.POST, 'POST', B, { sportId: w.sB, name: 'x' }),
+    call(matches.GET, 'GET', B),
+    call(matches.POST, 'POST', B, { sportId: w.sB, house1Id: w.hB, house2Id: w.hB, scheduledAt: '2026-12-10T10:00:00Z' }),
   ];
   for (const res of await Promise.all(runs)) expect(res.status).toBe(403);
   expect(await House.findById(w.hB).lean()).toMatchObject({ name: 'H' });

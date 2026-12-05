@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Event, Match } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError, onDuplicate } from '@/lib/errors';
+import { kolkataStart, nextDay } from '@/lib/time';
 import { slugSchema } from './branches';
 import { assertBranch, assertMedia, guardBranch, guardEvent, withTx, type Actor } from './guard';
 
@@ -31,9 +32,6 @@ const patchInput = eventInput.partial();
 const badDates = () => new AppError(400, 'End date must be on or after the start date');
 const dup = onDuplicate('That slug is already used by another event in this branch');
 
-/** First instant of a Kolkata calendar date, as UTC. */
-const kolkataStart = (d: string) => new Date(`${d}T00:00:00+05:30`);
-const nextDay = (d: string) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
 
 export async function createEvent(actor: Actor, branchId: string, input: unknown) {
   assertBranch(actor, branchId);
