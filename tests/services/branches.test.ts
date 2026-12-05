@@ -51,7 +51,7 @@ test('update unknown / deleting branch → 404', async () => {
 
 test('logo must be this branch\'s own branch-level media', async () => {
   const b = await createBranch(sa, { name: 'A', slug: 'a' });
-  const media = (branchId: unknown) => Media.create({ branchId, cloudinaryPublicId: 'p', resourceType: 'image', deliveryType: 'authenticated', contentType: 'image/png', byteSize: 1 });
+  const media = (branchId: Types.ObjectId) => Media.create({ branchId, cloudinaryPublicId: 'p', resourceType: 'image', deliveryType: 'authenticated', contentType: 'image/png', byteSize: 1 });
   const other = await media(new Types.ObjectId());
   await expect(updateBranch(sa, String(b._id), { logoMediaId: String(other._id) })).rejects.toMatchObject({ status: 404 });
   const own = await media(b._id);
