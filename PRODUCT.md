@@ -1,0 +1,39 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+- **Spectators and students (primary):** public visitors with no login. They check match times, playing areas, live scores, winners and the house leaderboard on their phones, mostly outdoors at the grounds in bright sunlight, during the fest.
+- **Branch Admins:** they run one branch's events: scheduling matches, entering scores, posting points and writing announcements.
+- **Super Admin:** manages branches and admin accounts across the college.
+
+## Product Purpose
+Hexaverse is one central sports event platform for a multi-branch college (NIAT). Each branch runs its own independent events, houses, matches, scores, leaderboard and announcements. Success means a visitor can find "when, where, who's winning" in seconds and trust it after a refresh.
+
+## Positioning
+House-versus-house competition per event, with admins scoring and awarding points by hand. The leaderboard is backed by a ledger and breaks ties by which house reached a total first. Every branch and event is fully isolated, and shareable links stay stable.
+
+## Operating Context
+- Used live during the fest; data changes often (scores, points). There is no live push: a page refresh shows the latest data.
+- 11–25 branches; up to 350–500 simultaneous visitors at peak.
+- Full spec: `Hexaverse_Final_Project_Plan_v1.4.md`; plan: `docs/superpowers/plans/2026-12-05-hexaverse-platform.md`.
+
+## Capabilities and Constraints
+See the spec. Out of scope: registrations, rosters, brackets, draws, real-time push.
+
+## Brand Commitments
+- Name: **Hexaverse 3.0 — NIAT Sports Fest**. Logo: `brand/hexaverse-logo.png` (navy ground, hexagon crest with four sports icons, orbiting arcs).
+- The logo is used as-is, in full colour. It is the **only** place yellow, red and green appear.
+- The site's own palette must not use yellow, red or green (user rule). Status and error colours use other hues, always with text or icon labels.
+- House colours are admin-entered data and may be any colour (e.g. a real "Red House"). They are always paired with the house name.
+
+## Evidence on Hand
+- Logo PNG (1536×1024, raster). No vector or SVG yet.
+- No photography, typography or other brand assets supplied yet.
+
+## Accessibility & Inclusion
+Must be readable on phones in direct sunlight: high contrast (WCAG AA minimum), large touch targets, colour never the only signal.

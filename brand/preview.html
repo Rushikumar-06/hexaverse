@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexaverse 3.0 — colour preview</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground);
+         font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  header { background: var(--brand-field); color: var(--brand-field-foreground);
+           display: flex; align-items: center; gap: 12px; padding: 12px 20px; }
+  header img { height: 44px; width: 66px; object-fit: cover; border-radius: 6px; }
+  header b { font-size: 1.05rem; letter-spacing: .01em; }
+  header span { color: var(--muted-on-navy); font-size: .875rem; display: block; }
+  .band { background: var(--navy-900); color: #fff; padding: 28px 20px 32px; }
+  .band h1 { margin: 0 0 4px; font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.1; }
+  .band p { margin: 0; color: var(--muted-on-navy); }
+  .band a { color: var(--azure-400); }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px;
+         display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  td { padding: 12px 14px; border-top: 1px solid var(--border); }
+  tr:first-child td { border-top: 0; }
+  tr.lead { background: var(--brand-field); color: #fff; }
+  tr.lead .pts { color: var(--violet-300); }
+  .rank { width: 2.5rem; font-weight: 700; }
+  .pts { text-align: right; font-weight: 700; }
+  .chip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; border: 1px solid rgb(0 0 0 / .2); }
+  .match { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .match .meta { color: var(--muted-foreground); font-size: .875rem; display: flex; justify-content: space-between; gap: 8px; }
+  .match .row { display: flex; justify-content: space-between; font-weight: 600; margin-top: 6px; }
+  .badge { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .02em; }
+  .s-upcoming  { background: var(--status-upcoming-bg);  color: var(--status-upcoming-fg); }
+  .s-ongoing   { background: var(--status-ongoing-bg);   color: var(--status-ongoing-fg); }
+  .s-completed { background: var(--status-completed-bg); color: var(--status-completed-fg); }
+  .s-postponed { color: var(--status-postponed-fg); border: 1px dashed var(--border-strong); }
+  .s-cancelled { color: var(--status-cancelled-fg); text-decoration: line-through; border: 1px solid var(--border); }
+  .win { color: var(--azure-600); }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; min-height: 44px; }
+  .btn-primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn-primary:hover { background: var(--azure-700); }
+  .btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+  .btn-danger { background: transparent; color: var(--destructive); border-color: var(--destructive); }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  input { font: inherit; padding: 10px 12px; border: 1px solid var(--input); border-radius: 8px; width: 100%; background: #fff; color: var(--ink); }
+  .err input { border-color: var(--destructive); }
+  .err small { color: var(--destructive); font-weight: 600; }
+  label { font-weight: 600; font-size: .875rem; display: block; margin-bottom: 4px; }
+  .swatches { grid-column: 1 / -1; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .sw { border-radius: 8px; padding: 36px 10px 8px; font-size: .75rem; font-weight: 600; border: 1px solid var(--border); }
+  .stack > * + * { margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="hexaverse-logo.png" alt="Hexaverse 3.0 NIAT Sports Fest logo">
+  <div><b>Hexaverse 3.0</b><span>NIAT Sports Fest · Hyderabad branch</span></div>
+</header>
+<section class="band">
+  <h1>Annual Sports Meet</h1>
+  <p>12–14 Feb · Ongoing · <a href="#">Guidelines</a></p>
+</section>
+<main>
+  <section>
+    <h2>Leaderboard</h2>
+    <table>
+      <tr class="lead"><td class="rank">1</td><td><span class="chip" style="background:#1d4ed8"></span>Blue House</td><td class="pts">120</td></tr>
+      <tr><td class="rank">2</td><td><span class="chip" style="background:#dc2626"></span>Red House</td><td class="pts">100</td></tr>
+      <tr><td class="rank">3</td><td><span class="chip" style="background:#7c3aed"></span>Violet House</td><td class="pts">80</td></tr>
+      <tr><td class="rank">4</td><td><span class="chip" style="background:#f59e0b"></span>Amber House</td><td class="pts">45</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Matches</h2>
+    <div class="match"><div class="meta"><span>Football · Men's · Final</span><span class="badge s-ongoing">LIVE</span></div>
+      <div class="row"><span>Blue House</span><span>2</span></div><div class="row"><span>Red House</span><span>2</span></div>
+      <div class="meta"><span>Ground 2 · 4:30 PM</span></div></div>
+    <div class="match"><div class="meta"><span>Basketball · Women's</span><span class="badge s-completed">COMPLETED</span></div>
+      <div class="row win"><span>Violet House · Winner</span><span>34</span></div><div class="row"><span>Amber House</span><span>28</span></div></div>
+    <div class="meta" style="gap:8px;justify-content:flex-start;display:flex;flex-wrap:wrap">
+      <span class="badge s-upcoming">UPCOMING</span><span class="badge s-postponed">POSTPONED</span><span class="badge s-cancelled">CANCELLED</span></div>
+  </section>
+  <section class="stack">
+    <h2>Admin controls</h2>
+    <div><button class="btn-primary">Save score</button> <button class="btn-secondary">Cancel</button></div>
+    <div><button class="btn-danger">Delete match</button></div>
+    <div><label for="r">Reason</label><input id="r" value="Football final victory"></div>
+    <div class="err"><label for="p">Points</label><input id="p" value="-90"><small>That would take Red House below 0 points (balance 80).</small></div>
+  </section>
+  <section class="swatches" aria-label="Palette">
+    <div class="sw" style="background:#011931;color:#fff">navy-950<br>#011931</div>
+    <div class="sw" style="background:#0A2747;color:#fff">navy-900<br>#0A2747</div>
+    <div class="sw" style="background:#143761;color:#fff">navy-800<br>#143761</div>
+    <div class="sw" style="background:#E3EAF4">navy-100<br>#E3EAF4</div>
+    <div class="sw" style="background:#F3F6FB">navy-50<br>#F3F6FB</div>
+    <div class="sw" style="background:#155EEF;color:#fff">azure-600<br>#155EEF</div>
+    <div class="sw" style="background:#5B9BFF;color:#011931">azure-400<br>#5B9BFF</div>
+    <div class="sw" style="background:#6A3DF0;color:#fff">violet-600<br>#6A3DF0</div>
+    <div class="sw" style="background:#B9A5FF;color:#011931">violet-300<br>#B9A5FF</div>
+    <div class="sw" style="background:#B5179E;color:#fff">magenta-600<br>#B5179E</div>
+  </section>
+</main>
+</body>
+</html>
