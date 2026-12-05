@@ -74,3 +74,7 @@ export async function pageActor(opts: { allowMustChange?: boolean } = {}): Promi
     throw e;
   }
 }
+
+export function assertSuperAdmin(actor: Actor): void {
+  if (actor.role !== 'super_admin') throw new AppError(403, 'Forbidden');
+}

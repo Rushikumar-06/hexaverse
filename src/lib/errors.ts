@@ -30,3 +30,8 @@ export function route<C>(handler: (req: Request, ctx: C) => Promise<unknown>) {
     }
   };
 }
+
+export const readJson = (req: Request): Promise<unknown> =>
+  req.json().catch(() => {
+    throw new AppError(400, 'Invalid JSON body');
+  });
