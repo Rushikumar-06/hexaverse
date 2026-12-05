@@ -12,7 +12,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         {children}
-        <Toaster position="bottom-right" />
+        <Toaster position="top-center" />
       </body>
     </html>
   );

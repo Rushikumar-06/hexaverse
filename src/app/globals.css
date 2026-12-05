@@ -58,6 +58,9 @@
   body {
     @apply bg-background text-foreground;
     font-variant-numeric: tabular-nums;
+    caret-color: var(--azure-600);
+    accent-color: var(--azure-600);
+    scrollbar-color: var(--navy-200) transparent;
   }
   :focus-visible {
     outline: 3px solid var(--ring);

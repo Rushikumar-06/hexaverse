@@ -44,3 +44,13 @@ test('cross-origin POST → 403 and handler not called', async () => {
   expect(h).not.toHaveBeenCalled();
   expect((await route(h)(req('POST', 'http://localhost:3000'), {})).status).toBe(200);
 });
+
+test('APP_ORIGIN with trailing slash still matches the browser Origin', async () => {
+  const prev = process.env.APP_ORIGIN;
+  process.env.APP_ORIGIN = 'http://localhost:3000/';
+  try {
+    expect((await route(async () => ({}))(req('POST', 'http://localhost:3000'), {})).status).toBe(200);
+  } finally {
+    process.env.APP_ORIGIN = prev;
+  }
+});

@@ -21,7 +21,7 @@ export default async function Dashboard() {
       <ScopeBar items={[{ label: 'All branches' }]} />
       <Page
         title="Overview"
-        action={<Link href="/super-admin/branches/new" className={buttonVariants()}><Plus aria-hidden />New branch</Link>}
+        action={rows.length > 0 && <Link href="/super-admin/branches/new" className={buttonVariants()}><Plus aria-hidden />New branch</Link>}
       >
         <p className="mb-8 text-lg text-muted-foreground">
           <strong className="text-foreground">{plural(rows.length, 'branch', 'branches')}</strong>, {plural(active, 'active admin')} and {plural(events, 'event')}.

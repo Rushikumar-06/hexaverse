@@ -29,6 +29,7 @@ export async function verifyLogin(emailRaw: string, password: string, ip: string
 export async function changePassword(userId: string, current: string, next: string) {
   await connectDb();
   if (next.length < 12) throw new AppError(400, 'New password must be at least 12 characters');
+  await hit(`pwchange:${userId}`, 5, 900); // stops a stolen session from guessing the current password
   const user = await User.findById(userId).select('+passwordHash').lean();
   if (!user || !user.active) throw new AppError(401, 'Unauthenticated');
   if (!(await bcrypt.compare(current, user.passwordHash))) throw new AppError(400, 'Current password is incorrect');

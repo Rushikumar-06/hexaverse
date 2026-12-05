@@ -58,3 +58,9 @@ test('changePassword: verifies current, min 12, bumps sessionVersion', async () 
   expect(after).not.toHaveProperty('mustChangePassword');
   expect((await verifyLogin('a@niat.in', 'a-long-new-password', 'ip')).sessionVersion).toBe(1);
 });
+
+test('changePassword is rate limited: 6th attempt in window → 429', async () => {
+  const u = await mkUser();
+  for (let i = 0; i < 5; i++) await expect(changePassword(u.id, 'wrong-guess', 'a-long-new-password')).rejects.toMatchObject({ status: 400 });
+  await expect(changePassword(u.id, PW, 'a-long-new-password')).rejects.toMatchObject({ status: 429 });
+});

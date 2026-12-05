@@ -17,7 +17,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 export function route<C>(handler: (req: Request, ctx: C) => Promise<unknown>) {
   return async (req: Request, ctx: C): Promise<Response> => {
     try {
-      if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== env().APP_ORIGIN) {
+      if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== new URL(env().APP_ORIGIN).origin) {
         return json({ error: 'Forbidden' }, 403);
       }
       return json((await handler(req, ctx)) ?? null);
