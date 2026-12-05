@@ -96,9 +96,8 @@ export async function createBranchAdmin(actor: Actor, input: unknown) {
     });
     return u;
   });
-  const safe: Partial<ReturnType<typeof user.toObject>> = user.toObject();
-  delete safe.passwordHash;
-  return { user: safe, temporaryPassword };
+  // Re-read so the schema's `select: false` strips passwordHash.
+  return { user: (await User.findById(user._id).lean())!, temporaryPassword };
 }
 
 export async function listAdmins(actor: Actor) {
