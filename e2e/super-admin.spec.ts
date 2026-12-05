@@ -21,7 +21,7 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   if (shots) await page.screenshot({ path: `${shots}/dashboard-empty.png`, fullPage: true });
 
   // Create branch (slug suggested from name)
-  await page.getByRole('link', { name: 'New branch' }).first().click();
+  await page.getByRole('link', { name: 'Create the first branch' }).click();
   await page.getByLabel('Branch name').fill('Hyderabad Campus');
   await expect(page.getByLabel('Public link')).toHaveValue('hyderabad-campus');
   await page.getByRole('button', { name: 'Create branch' }).click();
@@ -63,7 +63,7 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await row.getByRole('button', { name: 'Set password' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('signed out everywhere');
-  if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/set-password-dialog.png` }); }
+  if (shots) { await dialog.getByLabel(/New password/).fill('abc'); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/set-password-dialog.png` }); }
   await dialog.getByLabel(/New password/).fill('asha-second-pass-1');
   await dialog.getByRole('button', { name: 'Set password' }).click();
   await expect(dialog).toBeHidden();
@@ -72,6 +72,7 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
     await page.goto('/super-admin/dashboard');
     await page.screenshot({ path: `${shots}/dashboard.png`, fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('link', { name: 'Password' })).toBeVisible(); // icon-only link keeps its accessible name
     await page.screenshot({ path: `${shots}/dashboard-mobile.png`, fullPage: true });
     await page.goto('/super-admin/admins');
     await page.screenshot({ path: `${shots}/admins-mobile.png`, fullPage: true });
