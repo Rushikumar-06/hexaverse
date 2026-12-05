@@ -43,6 +43,7 @@ test('branch admin A → 403 on every branch B event route; nothing changes', as
     call(events.POST, 'POST', { branchId: w.b }, { name: 'x', slug: 'x', startDate: '2026-12-10', endDate: '2026-12-10' }),
     call(event.GET, 'GET', B),
     call(event.PATCH, 'PATCH', B, { name: 'pwned' }),
+    call(event.DELETE, 'DELETE', B),
     call(houses.GET, 'GET', B),
     call(houses.POST, 'POST', B, { name: 'x', slug: 'x', colour: '#000000' }),
     call(house.PATCH, 'PATCH', { ...B, id: w.hB }, { name: 'pwned' }),
@@ -54,7 +55,7 @@ test('branch admin A → 403 on every branch B event route; nothing changes', as
   ];
   for (const res of await Promise.all(runs)) expect(res.status).toBe(403);
   expect(await House.findById(w.hB).lean()).toMatchObject({ name: 'H' });
-  expect(await Event.findById(w.evB).lean()).toMatchObject({ name: 'EB' });
+  expect(await Event.findById(w.evB).lean()).toMatchObject({ name: 'EB', deletionState: 'active' });
   expect(await Sport.countDocuments()).toBe(1);
 });
 

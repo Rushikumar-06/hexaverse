@@ -36,6 +36,7 @@ const cases = (w: Awaited<ReturnType<typeof world>>) => [
   ['POST branches', () => call(branches.POST, 'POST', {}, { name: 'X', slug: 'x' })],
   ['GET branch B', () => call(branch.GET, 'GET', { branchId: w.b })],
   ['PATCH branch B', () => call(branch.PATCH, 'PATCH', { branchId: w.b }, { name: 'pwned' })],
+  ['DELETE branch B', () => call(branch.DELETE, 'DELETE', { branchId: w.b })],
   ['GET users', () => call(users.GET, 'GET')],
   ['POST users', () => call(users.POST, 'POST', {}, { name: 'n', email: 'n@x.in', branchId: w.b, password: 'long-enough-pass' })],
   ['PATCH user B', () => call(user.PATCH, 'PATCH', { id: w.adminB }, { active: false })],
