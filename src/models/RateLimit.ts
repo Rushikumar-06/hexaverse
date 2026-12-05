@@ -1,6 +1,5 @@
 import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
-const { ObjectId } = Schema.Types;
 
 const schema = new Schema({
   key: { type: String, required: true, unique: true },
