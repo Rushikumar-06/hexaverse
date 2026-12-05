@@ -18,43 +18,37 @@ const mkEvent = (branchId: Types.ObjectId, extra = {}) =>
 test('valid branch admin session → actor', async () => {
   const b = await mkBranch('a');
   const u = await mkAdmin(b._id);
-  expect(await requireActor({}, session(u.id))).toEqual({ id: u.id, name: 'Ann', role: 'branch_admin', branchId: b.id });
+  expect(await requireActor(session(u.id))).toEqual({ id: u.id, name: 'Ann', role: 'branch_admin', branchId: b.id });
 });
 
 test('no session / unknown user → 401', async () => {
-  await expect(requireActor({}, async () => null)).rejects.toMatchObject({ status: 401 });
-  await expect(requireActor({}, session('64b000000000000000000000'))).rejects.toMatchObject({ status: 401 });
-  await expect(requireActor({}, session('not-an-id'))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(async () => null)).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(session('64b000000000000000000000'))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(session('not-an-id'))).rejects.toMatchObject({ status: 401 });
 });
 
 test('deactivated user → 401', async () => {
   const u = await mkAdmin((await mkBranch('a'))._id, { active: false });
-  await expect(requireActor({}, session(u.id))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(session(u.id))).rejects.toMatchObject({ status: 401 });
 });
 
 test('bumped sessionVersion → 401', async () => {
   const u = await mkAdmin((await mkBranch('a'))._id, { sessionVersion: 1 });
-  await expect(requireActor({}, session(u.id, 0))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(session(u.id, 0))).rejects.toMatchObject({ status: 401 });
 });
 
 test('reassigned admin (branch changed + sv bump) → old session 401', async () => {
   const [a, b] = [await mkBranch('a'), await mkBranch('b')];
   const u = await mkAdmin(a._id);
   await User.updateOne({ _id: u._id }, { branchId: b._id, $inc: { sessionVersion: 1 } });
-  await expect(requireActor({}, session(u.id, 0))).rejects.toMatchObject({ status: 401 });
-  expect((await requireActor({}, session(u.id, 1))).branchId).toBe(b.id);
+  await expect(requireActor(session(u.id, 0))).rejects.toMatchObject({ status: 401 });
+  expect((await requireActor(session(u.id, 1))).branchId).toBe(b.id);
 });
 
 test('branch admin of a deleting branch → 401', async () => {
   const b = await Branch.create({ name: 'a', slug: 'a', deletionState: 'deleting' });
   const u = await mkAdmin(b._id);
-  await expect(requireActor({}, session(u.id))).rejects.toMatchObject({ status: 401 });
-});
-
-test('mustChangePassword → 403 unless allowed', async () => {
-  const u = await mkAdmin((await mkBranch('a'))._id, { mustChangePassword: true });
-  await expect(requireActor({}, session(u.id))).rejects.toMatchObject({ status: 403 });
-  expect((await requireActor({ allowMustChange: true }, session(u.id))).id).toBe(u.id);
+  await expect(requireActor(session(u.id))).rejects.toMatchObject({ status: 401 });
 });
 
 test('requireSuperAdmin rejects branch admin with 403', async () => {

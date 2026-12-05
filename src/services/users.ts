@@ -1,5 +1,4 @@
 import 'server-only';
-import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
@@ -23,17 +22,8 @@ export async function verifyLogin(emailRaw: string, password: string, ip: string
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok || !user.active) throw invalid();
 
-  if (user.temporaryPasswordExpiresAt) {
-    if (user.temporaryPasswordExpiresAt <= new Date()) throw invalid();
-    // Single use: only one login may claim the temporary password.
-    const claimed = await User.updateOne(
-      { _id: user._id, temporaryPasswordConsumedAt: null },
-      { $set: { temporaryPasswordConsumedAt: new Date() } },
-    );
-    if (claimed.modifiedCount !== 1) throw invalid();
-  }
   await resetLimit(`login:${email}`);
-  return { id: String(user._id), sessionVersion: user.sessionVersion, mustChangePassword: user.mustChangePassword };
+  return { id: String(user._id), sessionVersion: user.sessionVersion };
 }
 
 export async function changePassword(userId: string, current: string, next: string) {
@@ -45,7 +35,7 @@ export async function changePassword(userId: string, current: string, next: stri
   await User.updateOne(
     { _id: user._id },
     {
-      $set: { passwordHash: await bcrypt.hash(next, BCRYPT_COST), mustChangePassword: false, temporaryPasswordExpiresAt: null, temporaryPasswordConsumedAt: null },
+      $set: { passwordHash: await bcrypt.hash(next, BCRYPT_COST) },
       $inc: { sessionVersion: 1 },
     },
   );
@@ -53,30 +43,19 @@ export async function changePassword(userId: string, current: string, next: stri
 }
 
 // ---- Branch Admin account management (Super Admin only) ----
+// Passwords are set explicitly by the Super Admin; there are no temporary passwords.
 
-const TEMP_TTL_MS = 24 * 60 * 60 * 1000;
+const password = z.string().min(12, 'Password must be at least 12 characters').max(200);
 const adminFilter = (id: string) => {
   if (!isValidObjectId(id)) throw new AppError(404, 'Not found');
   return { _id: id, role: 'branch_admin' as const };
 };
 
-async function tempPasswordFields() {
-  const temporaryPassword = randomBytes(12).toString('base64url');
-  return {
-    temporaryPassword,
-    fields: {
-      passwordHash: await bcrypt.hash(temporaryPassword, BCRYPT_COST),
-      mustChangePassword: true,
-      temporaryPasswordExpiresAt: new Date(Date.now() + TEMP_TTL_MS),
-      temporaryPasswordConsumedAt: null,
-    },
-  };
-}
-
 const createAdminInput = z.object({
   name: z.string().trim().min(1).max(100),
   email: z.email().trim().toLowerCase(),
   branchId: z.string(),
+  password,
 });
 const updateAdminInput = z.strictObject({
   name: z.string().trim().min(1).max(100).optional(),
@@ -86,18 +65,18 @@ const updateAdminInput = z.strictObject({
 
 export async function createBranchAdmin(actor: Actor, input: unknown) {
   assertSuperAdmin(actor);
-  const data = createAdminInput.parse(input);
-  const { temporaryPassword, fields } = await tempPasswordFields();
+  const { password: pw, ...data } = createAdminInput.parse(input);
+  const passwordHash = await bcrypt.hash(pw, BCRYPT_COST);
   const user = await withTx(async (s) => {
     await guardBranch(data.branchId, s); // 404 unless the branch exists and is active
-    const [u] = await User.create([{ ...data, role: 'branch_admin', ...fields }], { session: s }).catch((e) => {
+    const [u] = await User.create([{ ...data, role: 'branch_admin', passwordHash }], { session: s }).catch((e) => {
       if (e?.code === 11000) throw new AppError(409, 'An account with that email already exists');
       throw e;
     });
     return u;
   });
   // Re-read so the schema's `select: false` strips passwordHash.
-  return { user: (await User.findById(user._id).lean())!, temporaryPassword };
+  return { user: (await User.findById(user._id).lean())! };
 }
 
 export async function listAdmins(actor: Actor) {
@@ -106,13 +85,14 @@ export async function listAdmins(actor: Actor) {
   return User.find({ role: 'branch_admin' }).sort({ name: 1 }).lean();
 }
 
-export async function resetPassword(actor: Actor, id: string) {
+/** Super Admin sets a Branch Admin's password; existing sessions end. */
+export async function setPassword(actor: Actor, id: string, input: unknown) {
   assertSuperAdmin(actor);
+  const { password: pw } = z.object({ password }).parse(input);
   await hit(`reset:${actor.id}`, 10, 3600);
-  const { temporaryPassword, fields } = await tempPasswordFields();
-  const u = await User.findOneAndUpdate(adminFilter(id), { $set: fields, $inc: { sessionVersion: 1 } });
+  const u = await User.findOneAndUpdate(adminFilter(id), { $set: { passwordHash: await bcrypt.hash(pw, BCRYPT_COST) }, $inc: { sessionVersion: 1 } });
   if (!u) throw new AppError(404, 'Not found');
-  return { temporaryPassword };
+  return { ok: true };
 }
 
 export async function updateAdmin(actor: Actor, id: string, patch: unknown) {

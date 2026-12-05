@@ -13,7 +13,7 @@ const authSession: GetSession = async () => (await import('@/auth')).auth();
 const unauthenticated = () => new AppError(401, 'Unauthenticated');
 
 /** The security boundary: re-reads the user on every request (active, role, branch, sessionVersion). */
-export async function requireActor(opts: { allowMustChange?: boolean } = {}, getSession: GetSession = authSession): Promise<Actor> {
+export async function requireActor(getSession: GetSession = authSession): Promise<Actor> {
   const s = await getSession();
   if (!s?.uid || !isValidObjectId(s.uid)) throw unauthenticated();
   await connectDb();
@@ -23,12 +23,11 @@ export async function requireActor(opts: { allowMustChange?: boolean } = {}, get
     const branchOk = u.branchId && (await Branch.exists({ _id: u.branchId, deletionState: 'active' }));
     if (!branchOk) throw unauthenticated();
   }
-  if (u.mustChangePassword && !opts.allowMustChange) throw new AppError(403, 'Password change required');
   return { id: String(u._id), name: u.name, role: u.role, branchId: u.branchId ? String(u.branchId) : null };
 }
 
 export async function requireSuperAdmin(getSession?: GetSession): Promise<Actor> {
-  const a = await requireActor({}, getSession);
+  const a = await requireActor(getSession);
   if (a.role !== 'super_admin') throw new AppError(403, 'Forbidden');
   return a;
 }
@@ -63,14 +62,13 @@ export async function withTx<T>(fn: (s: ClientSession) => Promise<T>): Promise<T
   return mongoose.connection.transaction(fn);
 }
 
-/** requireActor for pages: 401 → login, password-change 403 → change-password. */
-export async function pageActor(opts: { allowMustChange?: boolean } = {}): Promise<Actor> {
+/** requireActor for pages: 401 → login. */
+export async function pageActor(): Promise<Actor> {
   const { redirect } = await import('next/navigation');
   try {
-    return await requireActor(opts);
+    return await requireActor();
   } catch (e) {
     if (e instanceof AppError && e.status === 401) redirect('/admin/login');
-    if (e instanceof AppError && e.status === 403) redirect('/admin/change-password');
     throw e;
   }
 }

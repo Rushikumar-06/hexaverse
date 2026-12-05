@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { changePasswordAction, logoutAction } from './actions';
 
 const fields = [
-  { name: 'current', label: 'Current or temporary password', auto: 'current-password' },
+  { name: 'current', label: 'Current password', auto: 'current-password' },
   { name: 'next', label: 'New password (12+ characters)', auto: 'new-password' },
   { name: 'confirm', label: 'Confirm new password', auto: 'new-password' },
 ];

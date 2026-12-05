@@ -15,7 +15,7 @@ const mkUser = async (extra: Record<string, unknown> = {}) =>
 
 test('correct password logs in', async () => {
   const u = await mkUser();
-  expect(await verifyLogin('A@niat.in', PW, '1.1.1.1')).toEqual({ id: u.id, sessionVersion: 0, mustChangePassword: false });
+  expect(await verifyLogin('A@niat.in', PW, '1.1.1.1')).toEqual({ id: u.id, sessionVersion: 0 });
 });
 
 test('wrong password and unknown email → generic 401', async () => {
@@ -48,23 +48,13 @@ test('rate limit window expires', async () => {
   await expect(hit('k', 1, 1)).resolves.toBeUndefined();
 });
 
-test('temporary password works once, then 401', async () => {
-  await mkUser({ mustChangePassword: true, temporaryPasswordExpiresAt: new Date(Date.now() + 3600e3) });
-  expect((await verifyLogin('a@niat.in', PW, 'ip')).mustChangePassword).toBe(true);
-  await expect(verifyLogin('a@niat.in', PW, 'ip')).rejects.toMatchObject({ status: 401 });
-});
-
-test('temporary password after 24h → 401', async () => {
-  await mkUser({ mustChangePassword: true, temporaryPasswordExpiresAt: new Date(Date.now() - 1000) });
-  await expect(verifyLogin('a@niat.in', PW, 'ip')).rejects.toMatchObject({ status: 401 });
-});
-
-test('changePassword: verifies current, min 12, bumps sessionVersion, clears temp state', async () => {
-  const u = await mkUser({ mustChangePassword: true, temporaryPasswordExpiresAt: new Date(Date.now() + 3600e3), temporaryPasswordConsumedAt: new Date() });
+test('changePassword: verifies current, min 12, bumps sessionVersion', async () => {
+  const u = await mkUser();
   await expect(changePassword(u.id, 'wrong', 'a-long-new-password')).rejects.toMatchObject({ status: 400 });
   await expect(changePassword(u.id, PW, 'short')).rejects.toMatchObject({ status: 400 });
   await changePassword(u.id, PW, 'a-long-new-password');
   const after = await User.findById(u.id).lean();
-  expect(after).toMatchObject({ sessionVersion: 1, mustChangePassword: false, temporaryPasswordExpiresAt: null, temporaryPasswordConsumedAt: null });
+  expect(after).toMatchObject({ sessionVersion: 1 });
+  expect(after).not.toHaveProperty('mustChangePassword');
   expect((await verifyLogin('a@niat.in', 'a-long-new-password', 'ip')).sessionVersion).toBe(1);
 });

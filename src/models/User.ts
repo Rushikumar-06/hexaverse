@@ -11,9 +11,6 @@ const schema = new Schema(
     branchId: { type: ObjectId, ref: 'Branch', default: null },
     active: { type: Boolean, default: true },
     sessionVersion: { type: Number, default: 0 },
-    mustChangePassword: { type: Boolean, default: false },
-    temporaryPasswordExpiresAt: { type: Date, default: null },
-    temporaryPasswordConsumedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

@@ -6,7 +6,7 @@ import { changePassword } from '@/services/users';
 import { requireActor } from '@/services/guard';
 
 export async function changePasswordAction(_: string | null, form: FormData): Promise<string | null> {
-  const actor = await requireActor({ allowMustChange: true }).catch(() => redirect('/admin/login'));
+  const actor = await requireActor().catch(() => redirect('/admin/login'));
   const next = String(form.get('next') ?? '');
   if (next !== form.get('confirm')) return 'New passwords do not match.';
   let email: string;

@@ -1,7 +1,8 @@
-import { route } from '@/lib/errors';
+import { readJson, route } from '@/lib/errors';
 import { requireActor } from '@/services/guard';
-import { resetPassword } from '@/services/users';
+import { setPassword } from '@/services/users';
 
-export const POST = route(async (_req, { params }: RouteContext<'/api/admin/users/[id]/reset-password'>) =>
-  resetPassword(await requireActor(), (await params).id),
+// Body: { password }. Super Admin sets the new password directly (no temporary passwords).
+export const POST = route(async (req, { params }: RouteContext<'/api/admin/users/[id]/reset-password'>) =>
+  setPassword(await requireActor(), (await params).id, await readJson(req)),
 );
