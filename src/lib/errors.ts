@@ -1,0 +1,32 @@
+import 'server-only';
+import { ZodError } from 'zod';
+import { env } from './env';
+
+export class AppError extends Error {
+  constructor(
+    public status: 400 | 401 | 403 | 404 | 409 | 429,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+/** Wraps a Route Handler: JSON result, error→status mapping, Origin check (CSRF) on non-GET. */
+export function route<C>(handler: (req: Request, ctx: C) => Promise<unknown>) {
+  return async (req: Request, ctx: C): Promise<Response> => {
+    try {
+      if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== env().APP_ORIGIN) {
+        return json({ error: 'Forbidden' }, 403);
+      }
+      return json((await handler(req, ctx)) ?? null);
+    } catch (e) {
+      if (e instanceof AppError) return json({ error: e.message }, e.status);
+      if (e instanceof ZodError) return json({ error: 'Invalid input', issues: e.issues }, 400);
+      if ((e as { code?: unknown })?.code === 11000) return json({ error: 'Already exists' }, 409);
+      console.error(e);
+      return json({ error: 'Internal error' }, 500);
+    }
+  };
+}
