@@ -86,9 +86,9 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
   );
 }
 
-export function PageTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+export function PageTitle({ children, aside, className }: { children: React.ReactNode; aside?: React.ReactNode; className?: string }) {
   return (
-    <div className="mt-6 mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+    <div className={cn('mt-6 mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2', className)}>
       <h2 className="text-2xl font-extrabold tracking-tight text-balance">{children}</h2>
       {aside}
     </div>

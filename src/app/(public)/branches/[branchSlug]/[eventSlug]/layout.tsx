@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ChevronLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { AnnouncementTicker } from '@/components/public/AnnouncementTicker';
 import { EventNav } from '@/components/public/EventNav';
@@ -25,17 +26,20 @@ export default async function EventLayout({ params, children }: Props) {
     <>
       <section className="bg-navy-950 text-white">
         <div className="mx-auto max-w-5xl px-4 pt-1 pb-5">
-          <p className="text-sm font-semibold text-muted-on-navy">
-            <Link href={`/branches/${ev.branch.slug}`} className="underline-offset-4 hover:underline">{ev.branch.name}</Link>
-          </p>
-          <h1 className="mt-0.5 text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance md:text-4xl">{ev.name}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <Link href={`/branches/${ev.branch.slug}`} className="-ml-1 inline-flex min-h-11 items-center gap-1 text-base font-semibold text-muted-on-navy underline underline-offset-4 hover:text-white">
+              <ChevronLeft aria-hidden className="size-4" />
+              {ev.branch.name}
+            </Link>
+            <span className="flex gap-4 md:hidden">
+              <Link href={`${base}/announcements`} className="inline-flex min-h-11 items-center text-base font-semibold text-azure-400 underline underline-offset-4">News</Link>
+              <Link href={`${base}/guidelines`} className="inline-flex min-h-11 items-center text-base font-semibold text-azure-400 underline underline-offset-4">Guidelines</Link>
+            </span>
+          </div>
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance md:text-4xl">{ev.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <Lifecycle status={ev.lifecycleStatus} />
             <span className="text-base text-muted-on-navy">{dateRange(ev.startDate, ev.endDate)}</span>
-            <span className="ml-auto flex gap-4 md:hidden">
-              <Link href={`${base}/announcements`} className="text-base font-semibold text-azure-400 underline underline-offset-4">News</Link>
-              <Link href={`${base}/guidelines`} className="text-base font-semibold text-azure-400 underline underline-offset-4">Guidelines</Link>
-            </span>
           </div>
         </div>
       </section>

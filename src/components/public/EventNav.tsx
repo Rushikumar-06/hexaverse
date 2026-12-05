@@ -1,9 +1,10 @@
 'use client';
 
-import Link, { useLinkStatus } from 'next/link';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BookOpen, CalendarClock, Megaphone, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
 import { cn } from 'cn';
+import { LinkPending } from './LinkPending';
 
 const TABS = [
   { path: '', label: 'Today', icon: CalendarClock },
@@ -14,12 +15,6 @@ const TABS = [
   { path: '/announcements', label: 'News', icon: Megaphone, wide: true },
   { path: '/guidelines', label: 'Guidelines', icon: BookOpen, wide: true },
 ];
-
-/** Thin bar on the tapped tab while its page loads (no loading.tsx: hidden URLs must 404 before streaming). */
-function Pending() {
-  const { pending } = useLinkStatus();
-  return <span aria-hidden className={cn('absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary', pending ? 'motion-safe:animate-pulse' : 'hidden')} />;
-}
 
 /**
  * Event sections: a fixed bottom tab bar on phones (five main tabs; News and Guidelines are
@@ -44,7 +39,7 @@ export function EventNav({ base }: { base: string }) {
               >
                 <t.icon aria-hidden className="size-4" />
                 {t.label}
-                <Pending />
+                <LinkPending />
               </Link>
             </li>
           ))}
@@ -58,13 +53,13 @@ export function EventNav({ base }: { base: string }) {
                 href={base + t.path}
                 aria-current={current(t.path) ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center gap-1 border-t-3 text-[0.8125rem] font-semibold',
+                  'relative flex h-16 flex-col items-center justify-center gap-1 border-t-3 text-sm font-semibold',
                   current(t.path) ? 'border-primary text-primary' : 'border-transparent text-muted-foreground',
                 )}
               >
                 <t.icon aria-hidden className="size-5" />
                 {t.label}
-                <Pending />
+                <LinkPending />
               </Link>
             </li>
           ))}

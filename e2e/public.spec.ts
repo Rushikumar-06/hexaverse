@@ -117,3 +117,17 @@ test('phone: bottom tabs and pausable ticker', async ({ browser }) => {
   if (shots) await page.screenshot({ path: `${shots}/public-standings-mobile.png`, fullPage: true });
   await ctx.close();
 });
+
+test('tapping a card shows it is loading on a slow connection', async ({ page }) => {
+  await page.goto(A.eventPath);
+  const target = `${A.eventPath}/matches/${A.matches.live._id}`;
+  // Hold the client-side fetch of the match page so the pending state is observable.
+  await page.route((u) => u.pathname === target, async (route) => {
+    await new Promise((r) => setTimeout(r, 2000));
+    await route.continue();
+  });
+  const card = page.locator(`a[href="${target}"]`);
+  await card.click();
+  await expect(card.locator('[data-pending]')).toBeVisible();
+  await expect(page).toHaveURL(target);
+});

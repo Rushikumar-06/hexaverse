@@ -3,6 +3,7 @@ import { MapPin, Trophy } from 'lucide-react';
 import { cn } from 'cn';
 import { formatKolkata } from '@/lib/time';
 import { MatchStatus, Swatch, type Index } from './bits';
+import { LinkPending } from './LinkPending';
 
 type Ref = { toString(): string } | null | undefined;
 export type PublicMatch = {
@@ -45,7 +46,7 @@ export function MatchCard({ m, ix, base }: { m: PublicMatch; ix: Index; base: st
     <Link
       href={`${base}/matches/${String(m._id)}`}
       className={cn(
-        'block rounded-xl border bg-white px-4 py-3 transition-[border-color,box-shadow] duration-150 hover:border-azure-600 hover:shadow-[0_2px_8px_rgb(1_25_49/0.08)]',
+        'relative block overflow-hidden rounded-xl border bg-white px-4 py-3 transition-[border-color,box-shadow] duration-150 hover:border-azure-600 hover:shadow-[0_2px_8px_rgb(1_25_49/0.08)]',
         m.status === 'ongoing' ? 'border-violet-600' : 'border-border',
         m.status === 'cancelled' && 'bg-navy-50',
       )}
@@ -67,6 +68,7 @@ export function MatchCard({ m, ix, base }: { m: PublicMatch; ix: Index; base: st
           </span>
         )}
       </p>
+      <LinkPending edge="top" />
     </Link>
   );
 }

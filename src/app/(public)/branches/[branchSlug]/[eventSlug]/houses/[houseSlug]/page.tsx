@@ -35,12 +35,10 @@ export default async function HousePage({ params, searchParams }: Props) {
       <section className="mt-5 flex flex-wrap items-center gap-5 rounded-2xl border border-border bg-white p-5">
         {house.logoMediaId ? (
           <MediaImg id={house.logoMediaId} alt={`${house.name} logo`} width={96} height={96} sizes="96px" priority className="size-24 shrink-0 rounded-xl" />
-        ) : (
-          <span aria-hidden className="size-24 shrink-0 rounded-xl ring-1 ring-navy-950/20" style={{ background: house.colour }} />
-        )}
+        ) : null}
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
-            {house.logoMediaId && <Swatch colour={house.colour} className="size-5" />}
+            <Swatch colour={house.colour} className="size-5" />
             {house.name}
           </h2>
           <p className="mt-1 text-lg">
