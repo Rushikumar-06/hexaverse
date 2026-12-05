@@ -1,6 +1,6 @@
 import 'server-only';
 import { isValidObjectId } from 'mongoose';
-import { Branch, Event, Media } from '@/models';
+import { Branch, Event, House, Media, Sport } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { destroyAsset, uploadImageBuffer } from '@/lib/cloudinary';
@@ -49,19 +49,23 @@ export async function uploadImage(actor: Actor, branchId: string, eventId: strin
 }
 
 /**
- * Re-checked on every request. Branch media: branch active. Event media: event active and
- * published, or the actor administers that branch.
+ * Re-checked on every request. Admins of the branch see any of its media (previews).
+ * Visitors see an image only while a public record uses it, so replaced, removed or
+ * never-used uploads are not reachable: branch logo of an active branch, or the banner,
+ * house logo or sport image of a published, active event.
  */
 export async function canServeMedia(mediaId: string, actor: Actor | null): Promise<{ publicId: string } | null> {
   if (!isValidObjectId(mediaId)) return null;
   await connectDb();
   const m = await Media.findOne({ _id: mediaId, pendingDeletion: false }).lean();
   if (!m || !(await Branch.exists({ _id: m.branchId, deletionState: 'active' }))) return null;
-  if (m.eventId) {
-    const ev = await Event.findOne({ _id: m.eventId, branchId: m.branchId, deletionState: 'active' }).select('publicationState').lean();
-    if (!ev) return null;
-    const admin = actor && (actor.role === 'super_admin' || actor.branchId === String(m.branchId));
-    if (ev.publicationState !== 'published' && !admin) return null;
-  }
-  return { publicId: m.cloudinaryPublicId };
+  const ok = { publicId: m.cloudinaryPublicId };
+  const ev = m.eventId && (await Event.findOne({ _id: m.eventId, branchId: m.branchId, deletionState: 'active' }).select('publicationState bannerMediaId').lean());
+  if (m.eventId && !ev) return null;
+  if (actor && (actor.role === 'super_admin' || actor.branchId === String(m.branchId))) return ok;
+  if (!ev) return (await Branch.exists({ _id: m.branchId, logoMediaId: m._id })) ? ok : null;
+  if (ev.publicationState !== 'published') return null;
+  if (String(ev.bannerMediaId) === String(m._id)) return ok;
+  const used = (await House.exists({ eventId: m.eventId, logoMediaId: m._id })) || (await Sport.exists({ eventId: m.eventId, imageMediaId: m._id }));
+  return used ? ok : null;
 }

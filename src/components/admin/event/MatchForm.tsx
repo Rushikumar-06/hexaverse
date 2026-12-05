@@ -116,28 +116,40 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
                 </select>
               </FormField>
             </div>
-            <div className="grid gap-4 sm:grid-cols-[1fr_7rem_auto_7rem_1fr] sm:items-end">
-              <FormField id="house1Id" label="House 1" error={errors.house1Id}>
-                <select {...fieldProps('house1Id', errors)} required value={h1} onChange={(e) => setH1(e.target.value)} className={selectClass}>
-                  <option value="" disabled>Choose…</option>
-                  {refs.houses.map((h) => <option key={h.id} value={h.id} disabled={h.id === h2}>{h.name}</option>)}
-                </select>
-              </FormField>
-              <FormField id="house1Score" label="Score" error={errors.house1Score}>
-                <Input {...fieldProps('house1Score', errors)} type="number" min={0} step="any" inputMode="decimal" defaultValue={match?.house1Score ?? ''} className="tabular-nums" />
-              </FormField>
-              <span aria-hidden className="hidden pb-2.5 text-sm text-muted-foreground sm:block">vs</span>
-              <FormField id="house2Score" label="Score" error={errors.house2Score}>
-                <Input {...fieldProps('house2Score', errors)} type="number" min={0} step="any" inputMode="decimal" defaultValue={match?.house2Score ?? ''} className="tabular-nums" />
-              </FormField>
-              <FormField id="house2Id" label="House 2" error={errors.house2Id}>
-                <select {...fieldProps('house2Id', errors)} required value={h2} onChange={(e) => setH2(e.target.value)} className={selectClass}>
-                  <option value="" disabled>Choose…</option>
-                  {refs.houses.map((h) => <option key={h.id} value={h.id} disabled={h.id === h1}>{h.name}</option>)}
-                </select>
-              </FormField>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([['house1Id', 'house1Score', 'House 1', h1, setH1, h2, match?.house1Score], ['house2Id', 'house2Score', 'House 2', h2, setH2, h1, match?.house2Score]] as const).map(([hk, sk, hl, val, set, other, score]) => (
+                <fieldset key={hk} className="grid grid-cols-[1fr_7rem] items-start gap-3 rounded-lg border border-border p-3">
+                  <legend className="sr-only">{hl}</legend>
+                  <FormField id={hk} label={hl} error={errors[hk]}>
+                    <select {...fieldProps(hk, errors)} required value={val} onChange={(e) => set(e.target.value)} className={selectClass}>
+                      <option value="" disabled>Choose…</option>
+                      {refs.houses.map((h) => <option key={h.id} value={h.id} disabled={h.id === other}>{h.name}</option>)}
+                    </select>
+                  </FormField>
+                  <FormField id={sk} label={`${name(val) || hl} score`} error={errors[sk]}>
+                    <Input {...fieldProps(sk, errors)} type="number" min={0} step="any" inputMode="decimal" defaultValue={score ?? ''} className="tabular-nums" />
+                  </FormField>
+                </fieldset>
+              ))}
             </div>
             <p className="-mt-2 text-sm text-muted-foreground">Leave a score empty until play starts; 0 is a real score.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField id="status" label="Status" error={errors.status}>
+                <select {...fieldProps('status', errors)} value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
+                  {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </FormField>
+              {status === 'completed' ? (
+                <FormField id="winnerHouseId" label="Winner" error={errors.winnerHouseId} hint="Chosen by you, never worked out from the scores.">
+                  <select key={`${h1}:${h2}`} {...fieldProps('winnerHouseId', errors)} required defaultValue={[h1, h2].includes(match?.winnerHouseId ?? '') ? match!.winnerHouseId! : ''} className={selectClass}>
+                    <option value="" disabled>Choose the winning house…</option>
+                    {[h1, h2].filter(Boolean).map((id) => <option key={id} value={id}>{name(id)}</option>)}
+                  </select>
+                </FormField>
+              ) : (
+                match?.status === 'completed' && <p className="self-end rounded-lg bg-violet-100 px-3 py-2 text-sm">Reopening this match clears its winner.</p>
+              )}
+            </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <FormField id="date" label="Date" error={errors.scheduledAt} hint={`Within the event: ${refs.startDate} to ${refs.endDate}.`}>
                 <Input {...fieldProps('date', errors)} type="date" required min={refs.startDate} max={refs.endDate} defaultValue={match?.date ?? refs.startDate} />
@@ -148,23 +160,6 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
               <FormField id="playingArea" label="Playing area" error={errors.playingArea}>
                 <Input {...fieldProps('playingArea', errors)} maxLength={100} placeholder="Court 1" defaultValue={match?.playingArea} />
               </FormField>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="status" label="Status" error={errors.status}>
-                <select {...fieldProps('status', errors)} value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
-                  {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </FormField>
-              {status === 'completed' ? (
-                <FormField id="winnerHouseId" label="Winner" error={errors.winnerHouseId} hint="Chosen by you, never worked out from the scores.">
-                  <select {...fieldProps('winnerHouseId', errors)} required defaultValue={match?.winnerHouseId ?? ''} className={selectClass}>
-                    <option value="" disabled>Choose the winning house…</option>
-                    {[h1, h2].filter(Boolean).map((id) => <option key={id} value={id}>{name(id)}</option>)}
-                  </select>
-                </FormField>
-              ) : (
-                match?.status === 'completed' && <p className="self-end rounded-lg bg-violet-100 px-3 py-2 text-sm">Reopening this match clears its winner.</p>
-              )}
             </div>
           </div>
           {summary && (

@@ -21,6 +21,7 @@ const get = (id: string, q = '') => GET(new Request(`http://x/api/public/media/$
 test('published → bytes with private no-store; unpublished → 404 no-store; width whitelisted', async () => {
   const { b, e } = await mkEvent('a', { publicationState: 'published' });
   const m = await Media.create({ branchId: b, eventId: e, cloudinaryPublicId: 'hexaverse/x', resourceType: 'image', deliveryType: 'authenticated', contentType: 'image/png', byteSize: 3 });
+  await Event.updateOne({ _id: e }, { bannerMediaId: m._id });
   const ok = await get(String(m._id), '?w=1280');
   expect(ok.status).toBe(200);
   expect(ok.headers.get('cache-control')).toBe('private, no-store');

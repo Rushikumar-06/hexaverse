@@ -40,6 +40,39 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
   const filtered = Object.keys(filters).length > 0;
   const ready = houses.length >= 2 && sports.length >= 1;
 
+  const views = matches.map((m) => {
+    const [h1, h2] = [house.get(String(m.house1Id)), house.get(String(m.house2Id))];
+    const label = `${h1?.name} vs ${h2?.name}`;
+    const won = (hid: unknown) => String(m.winnerHouseId) === String(hid);
+    const side = (h: typeof h1, score: number | null | undefined, hid: unknown) => (
+      <div className="flex items-center justify-between gap-4">
+        <span className={won(hid) ? 'font-bold' : undefined}>
+          {h && <HouseName name={h.name} colour={h.colour} />}
+          {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-violet-600" /><span className="sr-only"> (winner)</span></>}
+        </span>
+        <span className="font-semibold tabular-nums">{score ?? '–'}</span>
+      </div>
+    );
+    const { date, time } = kolkataParts(m.scheduledAt);
+    return {
+      key: id(m), when: formatKolkata(m.scheduledAt), area: m.playingArea, status: m.status,
+      sport: name(sportM, m.sportId), sub: [name(catM, m.categoryId), name(roundM, m.roundId)].filter(Boolean).join(' · '),
+      sides: <div className="grid gap-1">{side(h1, m.house1Score, m.house1Id)}{side(h2, m.house2Score, m.house2Id)}</div>,
+      actions: (
+        <>
+          <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={{
+            id: id(m), revision: m.revision, sportId: String(m.sportId), categoryId: m.categoryId ? String(m.categoryId) : null,
+            roundId: m.roundId ? String(m.roundId) : null, house1Id: String(m.house1Id), house2Id: String(m.house2Id), date, time,
+            playingArea: m.playingArea, house1Score: m.house1Score ?? null, house2Score: m.house2Score ?? null,
+            winnerHouseId: m.winnerHouseId ? String(m.winnerHouseId) : null, status: m.status,
+          }} />
+          <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
+            description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatKolkata(m.scheduledAt)}. Points already posted stay as they are.`} />
+        </>
+      ),
+    };
+  });
+
   const select = (key: string, label: string, opts: { value: string; label: string }[]) => (
     <label className="grid gap-1 text-sm font-semibold">
       {label}
@@ -83,52 +116,39 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
           {filtered ? 'No matches fit these filters.' : 'No matches scheduled yet.'}
         </p>
       ) : (
-        <div className="min-w-0 rounded-xl border border-border bg-card">
-          <Table>
-            <TableHeader className="bg-navy-100/60">
-              <TableRow><TableHead>When (IST)</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
-            </TableHeader>
-            <TableBody>
-              {matches.map((m) => {
-                const [h1, h2] = [house.get(String(m.house1Id)), house.get(String(m.house2Id))];
-                const label = `${h1?.name} vs ${h2?.name}`;
-                const side = (h: typeof h1, score: number | null | undefined, hid: unknown) => (
-                  <div className="flex items-center justify-between gap-4">
-                    <span className={String(m.winnerHouseId) === String(hid) ? 'font-bold' : undefined}>
-                      {h && <HouseName name={h.name} colour={h.colour} />}
-                      {String(m.winnerHouseId) === String(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-violet-600" /><span className="sr-only"> (winner)</span></>}
-                    </span>
-                    <span className="font-semibold tabular-nums">{score ?? '–'}</span>
-                  </div>
-                );
-                const { date, time } = kolkataParts(m.scheduledAt);
-                return (
-                  <TableRow key={id(m)} data-testid="match-row">
-                    <TableCell className="whitespace-normal"><p className="whitespace-nowrap">{formatKolkata(m.scheduledAt)}</p><p className="text-muted-foreground">{m.playingArea}</p></TableCell>
-                    <TableCell className="min-w-56 whitespace-normal">{side(h1, m.house1Score, m.house1Id)}{side(h2, m.house2Score, m.house2Id)}</TableCell>
-                    <TableCell className="whitespace-normal">
-                      <p>{name(sportM, m.sportId)}</p>
-                      <p className="text-muted-foreground">{[name(catM, m.categoryId), name(roundM, m.roundId)].filter(Boolean).join(' · ')}</p>
-                    </TableCell>
-                    <TableCell><StatusBadge status={m.status} /></TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={{
-                          id: id(m), revision: m.revision, sportId: String(m.sportId), categoryId: m.categoryId ? String(m.categoryId) : null,
-                          roundId: m.roundId ? String(m.roundId) : null, house1Id: String(m.house1Id), house2Id: String(m.house2Id), date, time,
-                          playingArea: m.playingArea, house1Score: m.house1Score ?? null, house2Score: m.house2Score ?? null,
-                          winnerHouseId: m.winnerHouseId ? String(m.winnerHouseId) : null, status: m.status,
-                        }} />
-                        <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
-                          description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatKolkata(m.scheduledAt)}. Points already posted stay as they are.`} />
-                      </div>
-                    </TableCell>
+        <>
+          {/* Phones: one stacked item per match, scores and Edit always in view. */}
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card sm:hidden">
+            {views.map((v) => (
+              <li key={v.key} data-testid="match-item" className="grid gap-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="text-muted-foreground">{[v.area, v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
+                  <StatusBadge status={v.status} />
+                </div>
+                {v.sides}
+                <div className="flex gap-2">{v.actions}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden min-w-0 rounded-xl border border-border bg-card sm:block">
+            <Table>
+              <TableHeader className="bg-navy-100/60">
+                <TableRow><TableHead>When (IST)</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                {views.map((v) => (
+                  <TableRow key={v.key} data-testid="match-row">
+                    <TableCell className="whitespace-normal"><p className="whitespace-nowrap">{v.when}</p><p className="text-muted-foreground">{v.area}</p></TableCell>
+                    <TableCell className="min-w-48 whitespace-normal">{v.sides}</TableCell>
+                    <TableCell className="whitespace-normal"><p>{v.sport}</p><p className="text-muted-foreground">{v.sub}</p></TableCell>
+                    <TableCell><StatusBadge status={v.status} /></TableCell>
+                    <TableCell><div className="flex justify-end gap-2">{v.actions}</div></TableCell>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </div>
   );
@@ -169,7 +189,23 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
         {ledger.items.length === 0 ? (
           <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">No points posted yet.</p>
         ) : (
-          <div className="min-w-0 rounded-xl border border-border bg-card">
+          <>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card sm:hidden">
+            {ledger.items.map((t) => {
+              const h = house.get(String(t.houseId));
+              return (
+                <li key={String(t._id)} className="grid gap-1 p-4 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold">{h ? <HouseName name={h.name} colour={h.colour} /> : 'Deleted house'}</span>
+                    <span className="font-semibold tabular-nums">{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`} <span className="font-normal text-muted-foreground">→ {t.balanceAfter}</span></span>
+                  </div>
+                  <p>{t.reason}</p>
+                  <p className="text-muted-foreground">{formatKolkata(t.createdAt as Date)} · {t.adminName}</p>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden min-w-0 rounded-xl border border-border bg-card sm:block">
             <Table>
               <TableHeader className="bg-navy-100/60">
                 <TableRow><TableHead>When (IST)</TableHead><TableHead>House</TableHead><TableHead className="text-right">Change</TableHead><TableHead className="text-right">Total after</TableHead><TableHead>Reason</TableHead><TableHead>By</TableHead></TableRow>
@@ -191,6 +227,7 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
               </TableBody>
             </Table>
           </div>
+          </>
         )}
         {pages > 1 && (
           <nav aria-label="Points history pages" className="mt-3 flex items-center gap-3 text-sm">

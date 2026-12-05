@@ -147,3 +147,8 @@ test('admin list filters: sport, category, round, house, status, Kolkata date; s
   expect(await names({ date: '2026-12-10' })).toEqual([id(b2)]);
   await expect(listMatchesAdmin(sa, w.b, w.e, { sportId: 'junk' })).rejects.toMatchObject({ name: 'ZodError' });
 });
+
+test('same house via differently-cased id → 400 (ids are normalised)', async () => {
+  const w = await setup();
+  await expect(createMatch(sa, w.b, w.e, { ...w.base, house2Id: w.red.toUpperCase() })).rejects.toMatchObject({ status: 400 });
+});

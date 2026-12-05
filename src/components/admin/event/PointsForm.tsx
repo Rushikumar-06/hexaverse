@@ -33,6 +33,7 @@ export function PointsForm({ endpoint, houses }: { endpoint: string; houses: { i
       const r = await api<Receipt>(endpoint, 'POST', { houseId: d.houseId, amount, reason: d.reason, requestId: requestId.current });
       toast.success(`${house}: ${r.amount > 0 ? '+' : '−'}${Math.abs(r.amount)} points. New total ${r.balanceAfter}.`);
       requestId.current = null;
+      setDirection('add'); // a deduction is the exception: never let it carry over to the next entry
       setFormKey((k) => k + 1);
       router.refresh();
     } catch (err) {

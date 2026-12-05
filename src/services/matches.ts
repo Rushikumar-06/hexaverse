@@ -10,7 +10,8 @@ import { kolkataStart, nextDay, toKolkataDate } from '@/lib/time';
 import { dateSchema, getEventForAdmin } from './events';
 import { assertBranch, guardEvent, inEvent, withTx, type Actor } from './guard';
 
-const id = z.string().min(1);
+// Lower-cased so differently-cased spellings of one ObjectId compare equal.
+const id = z.string().min(1).transform((s) => s.toLowerCase());
 const score = z.number().min(0).nullable(); // zod numbers are finite
 const fields = {
   sportId: id,

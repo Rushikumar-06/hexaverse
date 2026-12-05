@@ -17,3 +17,6 @@ STORY: The Super Admin sees how many branches, admins and events exist, which br
 FIRST VIEWPORT: Navy header (logo, role line, name, Password, Log out). Left rail nav. A scope bar reading "All branches › …". The H1 "Overview" sits left with a primary "New branch" button right. Below: a one-sentence summary, the attention panel, then the branches table.
 FORM: left-sidebar admin shell (user-chosen); position 1 of 1; seed: none (pinned) — world: "Use brand/tokens.css (navy/azure/violet/magenta; never yellow/red/green)"; layout: "Left sidebar (Recommended)" chosen by the user.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Event workspace (Phases 3–4)
+Same world extended to /admin/events/* and /super-admin/branches/[id]/events/*. Deduct points uses a solid magenta button on purpose: a deduction is reversible but posting the wrong sign at a fest is the costly slip, so the sign must be unmistakable; the form returns to Add after each post. Phones get stacked match and ledger items, not scrolling tables.

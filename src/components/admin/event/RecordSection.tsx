@@ -139,7 +139,7 @@ export function RecordSection({
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  {r.cells.map((c, i) => <TableCell key={i} className="whitespace-normal">{c}</TableCell>)}
+                  {r.cells.map((c, i) => <TableCell key={i} className={i < 2 ? undefined : 'min-w-40 whitespace-normal'}>{c}</TableCell>)}
                   <TableCell>
                     <div className="flex justify-end gap-2">
                       <ConfirmDialog

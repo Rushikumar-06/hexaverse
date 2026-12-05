@@ -78,6 +78,7 @@ test('event deleted between upload and save → asset destroyed, 404', async () 
 test('draft event media hidden from anonymous; visible after publish; hidden again after unpublish', async () => {
   const { b, e } = await mkEvent();
   const { id } = await uploadImage(sa, b, e, file(PNG));
+  await Event.updateOne({ _id: e }, { bannerMediaId: id });
   expect(await canServeMedia(id, null)).toBeNull();
   expect(await canServeMedia(id, admin(b))).toEqual({ publicId: 'hexaverse/1' });
   expect(await canServeMedia(id, admin(oid()))).toBeNull();
@@ -90,9 +91,28 @@ test('draft event media hidden from anonymous; visible after publish; hidden aga
 test('branch-level media is public while the branch is active; pending deletion and bad ids → null', async () => {
   const { b } = await mkEvent();
   const { id } = await uploadImage(sa, b, null, file(PNG));
+  const { Branch } = await import('@/models');
+  await Branch.updateOne({ _id: b }, { logoMediaId: id });
   expect(await canServeMedia(id, null)).toEqual({ publicId: 'hexaverse/1' });
   await Media.updateOne({ _id: id }, { pendingDeletion: true });
   expect(await canServeMedia(id, null)).toBeNull();
   expect(await canServeMedia('nope', null)).toBeNull();
   expect(await canServeMedia(oid(), null)).toBeNull();
+});
+
+test('public only while referenced: unused, replaced or removed images → null for visitors, admins still see them', async () => {
+  const { House } = await import('@/models');
+  const { b, e } = await mkEvent('a', { publicationState: 'published' });
+  const first = (await uploadImage(sa, b, e, file(PNG))).id;
+  const second = (await uploadImage(sa, b, e, file(PNG))).id;
+  expect(await canServeMedia(first, null)).toBeNull(); // uploaded, never used
+  expect(await canServeMedia(first, admin(b))).toEqual({ publicId: 'hexaverse/1' });
+  await Event.updateOne({ _id: e }, { bannerMediaId: first });
+  expect(await canServeMedia(first, null)).toEqual({ publicId: 'hexaverse/1' });
+  await Event.updateOne({ _id: e }, { bannerMediaId: second }); // replaced
+  expect(await canServeMedia(first, null)).toBeNull();
+  const h = await House.create({ branchId: b, eventId: e, name: 'R', slug: 'r', colour: '#000000', logoMediaId: first });
+  expect(await canServeMedia(first, null)).toEqual({ publicId: 'hexaverse/1' });
+  await House.updateOne({ _id: h._id }, { logoMediaId: null }); // removed
+  expect(await canServeMedia(first, null)).toBeNull();
 });

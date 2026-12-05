@@ -37,12 +37,13 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
 }
 
-async function addRecord(page: Page, noun: string, fill: (form: ReturnType<Page['getByRole']>) => Promise<void>) {
+/** Adds one record and waits until its row is listed (so the next add sees fresh data). */
+async function addRecord(page: Page, noun: string, rowText: string, fill: (form: ReturnType<Page['getByRole']>) => Promise<void>) {
   const form = page.getByRole('form', { name: `Add a ${noun}` });
   if (!(await form.isVisible())) await page.getByRole('button', { name: `Add ${noun}` }).click();
   await fill(form);
   await form.getByRole('button', { name: `Add ${noun}` }).click();
-  await expect(page.getByText(new RegExp(`^${noun} added$`, 'i'))).toBeVisible();
+  await expect(page.getByRole('row', { name: new RegExp(rowText) })).toBeVisible();
 }
 
 test('branch admin sets up an event and runs a competition', async ({ page }) => {
@@ -63,8 +64,8 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(page.getByRole('navigation', { name: 'You are editing' })).toContainText('Vizag Campus');
   await expect(page.getByRole('navigation', { name: 'You are editing' })).toContainText('Sports Day 2026');
 
-  for (const name of ['Red House', 'Blue House']) {
-    await addRecord(page, 'house', async (f) => {
+  for (const name of ['Red House', 'Blue House', 'Violet House']) {
+    await addRecord(page, 'house', name, async (f) => {
       await f.getByLabel('House name').fill(name);
     });
   }
@@ -72,19 +73,19 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(page.getByRole('row', { name: /Blue House/ })).toBeVisible();
   // Each new house starts with a different suggested colour.
   const swatches = await page.locator('tbody span[aria-hidden].rounded-full').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  expect(new Set(swatches).size).toBe(2);
+  expect(new Set(swatches).size).toBe(3);
 
   await page.getByRole('link', { name: 'Sports', exact: true }).click();
-  await addRecord(page, 'sport', async (f) => { await f.getByLabel('Sport name').fill('Football'); });
+  await addRecord(page, 'sport', 'Football', async (f) => { await f.getByLabel('Sport name').fill('Football'); });
 
   await page.getByRole('link', { name: 'Categories', exact: true }).click();
-  await addRecord(page, 'category', async (f) => {
+  await addRecord(page, 'category', "Men's", async (f) => {
     await f.getByLabel('Sport').selectOption({ label: 'Football' });
     await f.getByLabel('Category name').fill("Men's");
   });
 
   await page.getByRole('link', { name: 'Rounds', exact: true }).click();
-  await addRecord(page, 'round', async (f) => {
+  await addRecord(page, 'round', 'Final', async (f) => {
     await f.getByLabel('Sport').selectOption({ label: 'Football' });
     await f.getByLabel('Round name').fill('Final');
     await f.getByLabel('Order (optional)').fill('1');
@@ -106,8 +107,8 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('Sport').selectOption({ label: 'Football' });
   await dlg.getByLabel('Category (optional)').selectOption({ label: "Men's" });
   await dlg.getByLabel('Round (optional)').selectOption({ label: 'Final' });
-  await dlg.getByLabel('House 1').selectOption({ label: 'Red House' });
-  await dlg.getByLabel('House 2').selectOption({ label: 'Blue House' });
+  await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: 'Red House' });
+  await dlg.getByLabel('House 2', { exact: true }).selectOption({ label: 'Blue House' });
   await dlg.getByLabel('Date').fill('2026-12-11');
   await dlg.getByLabel('Start time (IST)').fill('10:30');
   await dlg.getByLabel('Playing area').fill('Ground 2');
@@ -120,17 +121,23 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   // Enter scores while ongoing (equal is fine), then complete with a winner.
   await row.getByRole('button', { name: /Edit/ }).click();
   await dlg.getByLabel('Status').selectOption('ongoing');
-  await dlg.getByLabel('Score').first().fill('1');
-  await dlg.getByLabel('Score').last().fill('1');
+  await dlg.getByLabel('Red House score').fill('1');
+  await dlg.getByLabel('Blue House score').fill('1');
   await dlg.getByRole('button', { name: 'Save match' }).click();
   await expect(row).toContainText('Ongoing');
 
   await row.getByRole('button', { name: /Edit/ }).click();
   await dlg.getByLabel('Status').selectOption('completed');
   await dlg.getByLabel('Winner').selectOption({ label: 'Red House' });
+  // Changing a house clears the winner: it is never picked for the admin (§5.7).
+  await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: 'Violet House' });
+  await expect(dlg.getByLabel('Winner')).toHaveValue('');
+  await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: 'Red House' });
+  await dlg.getByLabel('Winner').selectOption({ label: 'Red House' });
+  if (shots) await dlg.screenshot({ path: `${shots}/match-edit.png` });
   await dlg.getByRole('button', { name: 'Save match' }).click();
   await expect(dlg.getByText('Final scores cannot be equal')).toBeVisible();
-  await dlg.getByLabel('Score').first().fill('3');
+  await dlg.getByLabel('Red House score').fill('3');
   await dlg.getByRole('button', { name: 'Save match' }).click();
   await expect(row).toContainText('Completed');
   await expect(row).toContainText('(winner)');
@@ -158,14 +165,17 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await post('Deduct', 'Red House', '100', 'Rule violation');
   await expect(page.getByText('Rejected: the house total cannot go negative')).toBeVisible();
   await post('Deduct', 'Red House', '30', 'Rule violation');
+  // After a deduction posts, the form returns to Add.
+  await expect(page.getByRole('button', { name: 'Add points' })).toBeVisible();
   await expect(board.locator('li').first()).toContainText('Blue House');
-  await expect(board.locator('li').last()).toContainText('40');
+  await expect(board.locator('li').nth(1)).toContainText('Red House');
+  await expect(board.locator('li').nth(1)).toContainText('40');
   await expect(page.getByRole('heading', { name: /Points history/ })).toContainText('(3)');
   if (shots) await page.screenshot({ path: `${shots}/leaderboard.png`, fullPage: true });
 
   // Announcement
   await page.getByRole('link', { name: 'Announcements', exact: true }).click();
-  await addRecord(page, 'announcement', async (f) => {
+  await addRecord(page, 'announcement', 'Finals moved', async (f) => {
     await f.getByLabel('Title').fill('Finals moved');
     await f.getByLabel('Message').fill('The football final starts at 10:30 on Ground 2.');
   });
@@ -178,5 +188,8 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
       await page.waitForURL(new RegExp(`/${s}$`));
       await page.screenshot({ path: `${shots}/${s}-mobile.png`, fullPage: true });
     }
+    await page.getByRole('link', { name: 'Matches', exact: true }).click();
+    await page.getByTestId('match-item').getByRole('button', { name: /Edit/ }).click();
+    await page.getByRole('dialog').screenshot({ path: `${shots}/match-edit-mobile.png` });
   }
 });
