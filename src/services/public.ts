@@ -22,9 +22,18 @@ const PAGE_SIZE = 50;
 
 export type PublicEvent = NonNullable<Awaited<ReturnType<typeof getPublicEvent>>>;
 
+/** Active branches, each with how many of its published events are ongoing. */
 export async function listPublicBranches() {
   await connectDb();
-  return Branch.find({ deletionState: 'active' }).sort({ name: 1, _id: 1 }).select(BRANCH).lean();
+  const [branches, live] = await Promise.all([
+    Branch.find({ deletionState: 'active' }).sort({ name: 1, _id: 1 }).select(BRANCH).lean(),
+    Event.aggregate<{ _id: unknown; n: number }>([
+      { $match: { publicationState: 'published', deletionState: 'active', lifecycleStatus: 'ongoing' } },
+      { $group: { _id: '$branchId', n: { $sum: 1 } } },
+    ]),
+  ]);
+  const n = new Map(live.map((l) => [String(l._id), l.n]));
+  return branches.map((b) => ({ ...b, liveEvents: n.get(String(b._id)) ?? 0 }));
 }
 
 async function activeBranch(slug: string) {
@@ -86,6 +95,21 @@ export async function listPublicMatches(ev: PublicEvent, sp: Record<string, stri
     Match.countDocuments(q),
   ]);
   return { items, total, page, pageSize: PAGE_SIZE, filters };
+}
+
+const TODAY_LIMIT = 20;
+
+/** The event's opening view: live now, the next upcoming, the latest results. */
+export async function getPublicToday(ev: PublicEvent) {
+  await connectDb();
+  type S = 'ongoing' | 'upcoming' | 'completed';
+  const by = (status: S, dir: 1 | -1) =>
+    Match.find({ eventId: ev._id, status }).sort({ scheduledAt: dir, _id: dir }).limit(TODAY_LIMIT).select(MATCH).lean();
+  const count = (status: S) => Match.countDocuments({ eventId: ev._id, status });
+  const [now, next, results, nNow, nNext, nResults] = await Promise.all([
+    by('ongoing', 1), by('upcoming', 1), by('completed', -1), count('ongoing'), count('upcoming'), count('completed'),
+  ]);
+  return { now, next, results, counts: { now: nNow, next: nNext, results: nResults } };
 }
 
 export async function getPublicMatch(ev: PublicEvent, matchId: string) {

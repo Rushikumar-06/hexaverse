@@ -1,0 +1,13 @@
+'use client';
+
+export default function PublicError({ reset }: { error: Error; reset: () => void }) {
+  return (
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+      <h1 className="text-2xl font-extrabold">This page didn&apos;t load</h1>
+      <p className="mt-2 max-w-[60ch] text-base text-muted-foreground">Something went wrong on our side. Your connection may also have dropped. Try again in a moment.</p>
+      <button type="button" onClick={reset} className="mt-5 h-11 rounded-lg bg-primary px-5 text-base font-bold text-primary-foreground hover:bg-azure-700">
+        Try again
+      </button>
+    </main>
+  );
+}

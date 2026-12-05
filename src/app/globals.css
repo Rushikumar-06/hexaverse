@@ -19,7 +19,12 @@
   --color-violet-100: var(--violet-100);
   --color-violet-600: var(--violet-600);
   --color-magenta-100: var(--magenta-100);
+  --color-navy-50: var(--navy-50);
   --color-navy-100: var(--navy-100);
+  --color-navy-200: var(--navy-200);
+  --color-navy-600: var(--navy-600);
+  --color-navy-950: var(--navy-950);
+  --color-violet-300: var(--violet-300);
   --color-navy-800: var(--navy-800);
   --color-navy-900: var(--navy-900);
   --color-ring: var(--ring);
@@ -69,4 +74,19 @@
   html {
     @apply font-sans;
   }
+}
+/* Announcement ticker: two copies of the line scroll by half their width for a seamless loop. */
+@keyframes ticker {
+  to { transform: translateX(-50%); }
+}
+.ticker-track {
+  display: inline-flex;
+  animation: ticker var(--ticker-duration, 30s) linear infinite;
+}
+.ticker-track > span { padding-right: 4rem; }
+.ticker[data-paused] .ticker-track,
+.ticker:hover .ticker-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; display: block; white-space: normal; }
+  .ticker-copy, .ticker-toggle { display: none; }
 }

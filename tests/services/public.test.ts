@@ -8,7 +8,7 @@ import { createAnnouncement } from '@/services/announcements';
 import { postPoints } from '@/services/points';
 import {
   getPublicBranch, getPublicEvent, getPublicHouse, getPublicLeaderboard, getPublicLookups, getPublicMatch,
-  getPublicSport, listPublicAnnouncements, listPublicBranches, listPublicMatches,
+  getPublicSport, getPublicToday, listPublicAnnouncements, listPublicBranches, listPublicMatches,
 } from '@/services/public';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 import { mkEvent, sa } from '../helpers/world';
@@ -138,4 +138,29 @@ test('lookups, house, sport, leaderboard and announcements are event-scoped', as
   const ann = await listPublicAnnouncements(ev);
   expect(ann.map((a) => a.title)).toEqual(['here']);
   expect(ann[0]).not.toHaveProperty('branchId');
+});
+
+test('today view: now = ongoing, next = upcoming soonest first, results = completed latest first', async () => {
+  const w = await world('a');
+  const live = await w.m({ scheduledAt: '2026-12-11T09:00:00+05:30' });
+  await updateMatch(sa, w.b, w.e, id(live), { revision: 0, status: 'ongoing' });
+  const later = await w.m({ scheduledAt: '2026-12-12T09:00:00+05:30' });
+  const sooner = await w.m({ scheduledAt: '2026-12-11T15:00:00+05:30' });
+  const r1 = await w.m({ scheduledAt: '2026-12-10T09:00:00+05:30' });
+  const r2 = await w.m({ scheduledAt: '2026-12-10T12:00:00+05:30' });
+  for (const r of [r1, r2]) await updateMatch(sa, w.b, w.e, id(r), { revision: 0, status: 'completed', house1Score: 2, house2Score: 1, winnerHouseId: w.red });
+  await w.m({ status: 'postponed' });
+  const t = await getPublicToday(await pub(w));
+  expect(t.now.map(id)).toEqual([id(live)]);
+  expect(t.next.map(id)).toEqual([id(sooner), id(later)]);
+  expect(t.results.map(id)).toEqual([id(r2), id(r1)]);
+  expect(t.counts).toEqual({ now: 1, next: 2, results: 2 });
+});
+
+test('branch list counts ongoing published events only', async () => {
+  await world('a', { lifecycleStatus: 'ongoing' });
+  await mkEvent('a', { lifecycleStatus: 'ongoing' }); // draft
+  await world('b');
+  const list = await listPublicBranches();
+  expect(list.map((b) => [b.slug, b.liveEvents])).toEqual([['a', 1], ['b', 0]]);
 });
