@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 /** Label + control + hint/error. The control gets aria-describedby/aria-invalid from the caller via `id`. */
 export function FormField({ id, label, hint, error, children }: { id: string; label: string; hint?: ReactNode; error?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <Label htmlFor={id} className="font-semibold">{label}</Label>
       {children}
       {error ? (

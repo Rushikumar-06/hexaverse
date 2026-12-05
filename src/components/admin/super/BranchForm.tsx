@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField, fieldProps } from '../FormField';
+import { ConfirmDialog } from '../ConfirmDialog';
 import { api, ApiError, formObject } from '../api';
 
 type Branch = { _id: string; name: string; slug: string; description: string };
@@ -77,5 +78,24 @@ export function BranchForm({ branch }: { branch?: Branch }) {
         {!branch && <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>}
       </div>
     </form>
+  );
+}
+
+export function DeleteBranch({ branch }: { branch: { id: string; name: string } }) {
+  const router = useRouter();
+  return (
+    <ConfirmDialog
+      destructive
+      trigger="Delete branch"
+      title={`Delete ${branch.name}?`}
+      description={`This permanently deletes ${branch.name}: all its events with their houses, matches, points history, announcements and images, and its admin accounts (signed out at once). It disappears from the public site immediately. This cannot be undone.`}
+      confirmLabel="Delete branch permanently"
+      onConfirm={async () => {
+        await api(`/api/admin/branches/${branch.id}`, 'DELETE');
+        toast.success(`${branch.name} deleted`);
+        router.push('/super-admin/branches');
+        router.refresh();
+      }}
+    />
   );
 }

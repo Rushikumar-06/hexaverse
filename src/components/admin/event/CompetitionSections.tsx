@@ -1,0 +1,205 @@
+import Link from 'next/link';
+import { Trophy } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { selectClass } from '../FormField';
+import { getEventForAdmin } from '@/services/events';
+import { listHouses } from '@/services/houses';
+import { listSports } from '@/services/sports';
+import { listCategories } from '@/services/categories';
+import { listRounds } from '@/services/rounds';
+import { listMatchesAdmin, matchFilters } from '@/services/matches';
+import { getLeaderboard, listPoints } from '@/services/points';
+import { formatKolkata, kolkataParts } from '@/lib/time';
+import { HouseName, StatusBadge } from './bits';
+import { DeleteButton } from './DeleteButton';
+import { MatchForm, type MatchRefs } from './MatchForm';
+import { PointsForm } from './PointsForm';
+import type { SectionProps } from './MasterSections';
+
+const id = (d: { _id: unknown }) => String(d._id);
+type Search = Record<string, string | string[] | undefined>;
+
+export async function MatchesSection({ actor, branchId, eventId, api, search, path }: SectionProps & { search: Search; path: string }) {
+  const raw = Object.fromEntries(Object.entries(search).filter(([k, v]) => typeof v === 'string' && v && k in matchFilters.shape)) as Record<string, string>;
+  const parsed = matchFilters.safeParse(raw);
+  const filters = parsed.success ? parsed.data : {};
+  const [ev, houses, sports, cats, rounds, matches] = await Promise.all([
+    getEventForAdmin(actor, branchId, eventId), listHouses(actor, branchId, eventId), listSports(actor, branchId, eventId),
+    listCategories(actor, branchId, eventId), listRounds(actor, branchId, eventId), listMatchesAdmin(actor, branchId, eventId, filters),
+  ]);
+  const refs: MatchRefs = {
+    houses: houses.map((h) => ({ id: id(h), name: h.name })), sports: sports.map((s) => ({ id: id(s), name: s.name })),
+    categories: cats.map((c) => ({ id: id(c), name: c.name, sportId: String(c.sportId) })),
+    rounds: rounds.map((r) => ({ id: id(r), name: r.name, sportId: String(r.sportId), categoryId: r.categoryId ? String(r.categoryId) : null })),
+    startDate: ev.startDate, endDate: ev.endDate,
+  };
+  const house = new Map(houses.map((h) => [id(h), h]));
+  const name = (m: Map<string, { name: string }>, k: unknown) => (k ? m.get(String(k))?.name : undefined);
+  const sportM = new Map(sports.map((s) => [id(s), s])), catM = new Map(cats.map((c) => [id(c), c])), roundM = new Map(rounds.map((r) => [id(r), r]));
+  const filtered = Object.keys(filters).length > 0;
+  const ready = houses.length >= 2 && sports.length >= 1;
+
+  const select = (key: string, label: string, opts: { value: string; label: string }[]) => (
+    <label className="grid gap-1 text-sm font-semibold">
+      {label}
+      <select name={key} defaultValue={raw[key] ?? ''} className={selectClass}>
+        <option value="">All</option>
+        {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <div className="grid gap-6">
+      {ready ? (
+        <div><MatchForm endpoint={`${api}/matches`} refs={refs} label="match" /></div>
+      ) : (
+        <p className="rounded-xl bg-violet-100 p-4">
+          A match needs at least two houses and one sport. Add them under{' '}
+          <Link href={`${path}/houses`} className="font-semibold text-primary underline underline-offset-4">Houses</Link> and{' '}
+          <Link href={`${path}/sports`} className="font-semibold text-primary underline underline-offset-4">Sports</Link> first.
+        </p>
+      )}
+
+      <form method="get" className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
+        {select('sportId', 'Sport', refs.sports.map((s) => ({ value: s.id, label: s.name })))}
+        {select('categoryId', 'Category', refs.categories.map((c) => ({ value: c.id, label: `${name(sportM, c.sportId)} · ${c.name}` })))}
+        {select('roundId', 'Round', refs.rounds.map((r) => ({ value: r.id, label: `${name(sportM, r.sportId)} · ${r.name}` })))}
+        {select('houseId', 'House', refs.houses.map((h) => ({ value: h.id, label: h.name })))}
+        {select('status', 'Status', ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })))}
+        <label className="grid gap-1 text-sm font-semibold">
+          Date
+          <input type="date" name="date" min={ev.startDate} max={ev.endDate} defaultValue={raw.date ?? ''} className={selectClass} />
+        </label>
+        <div className="col-span-2 flex gap-2 sm:col-span-3 lg:col-span-6">
+          <button type="submit" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Apply filters</button>
+          {filtered && <Link href={`${path}/matches`} className={buttonVariants({ variant: 'link', size: 'sm' })}>Clear filters</Link>}
+        </div>
+      </form>
+
+      {matches.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">
+          {filtered ? 'No matches fit these filters.' : 'No matches scheduled yet.'}
+        </p>
+      ) : (
+        <div className="min-w-0 rounded-xl border border-border bg-card">
+          <Table>
+            <TableHeader className="bg-navy-100/60">
+              <TableRow><TableHead>When (IST)</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {matches.map((m) => {
+                const [h1, h2] = [house.get(String(m.house1Id)), house.get(String(m.house2Id))];
+                const label = `${h1?.name} vs ${h2?.name}`;
+                const side = (h: typeof h1, score: number | null | undefined, hid: unknown) => (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className={String(m.winnerHouseId) === String(hid) ? 'font-bold' : undefined}>
+                      {h && <HouseName name={h.name} colour={h.colour} />}
+                      {String(m.winnerHouseId) === String(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-violet-600" /><span className="sr-only"> (winner)</span></>}
+                    </span>
+                    <span className="font-semibold tabular-nums">{score ?? '–'}</span>
+                  </div>
+                );
+                const { date, time } = kolkataParts(m.scheduledAt);
+                return (
+                  <TableRow key={id(m)} data-testid="match-row">
+                    <TableCell className="whitespace-normal"><p className="whitespace-nowrap">{formatKolkata(m.scheduledAt)}</p><p className="text-muted-foreground">{m.playingArea}</p></TableCell>
+                    <TableCell className="min-w-56 whitespace-normal">{side(h1, m.house1Score, m.house1Id)}{side(h2, m.house2Score, m.house2Id)}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      <p>{name(sportM, m.sportId)}</p>
+                      <p className="text-muted-foreground">{[name(catM, m.categoryId), name(roundM, m.roundId)].filter(Boolean).join(' · ')}</p>
+                    </TableCell>
+                    <TableCell><StatusBadge status={m.status} /></TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={{
+                          id: id(m), revision: m.revision, sportId: String(m.sportId), categoryId: m.categoryId ? String(m.categoryId) : null,
+                          roundId: m.roundId ? String(m.roundId) : null, house1Id: String(m.house1Id), house2Id: String(m.house2Id), date, time,
+                          playingArea: m.playingArea, house1Score: m.house1Score ?? null, house2Score: m.house2Score ?? null,
+                          winnerHouseId: m.winnerHouseId ? String(m.winnerHouseId) : null, status: m.status,
+                        }} />
+                        <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
+                          description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatKolkata(m.scheduledAt)}. Points already posted stay as they are.`} />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export async function LeaderboardSection({ actor, branchId, eventId, api, search, path }: SectionProps & { search: Search; path: string }) {
+  const page = Number(search.page) || 1;
+  const [, board, ledger, houses] = await Promise.all([getEventForAdmin(actor, branchId, eventId), getLeaderboard(eventId), listPoints(actor, branchId, eventId, { page }), listHouses(actor, branchId, eventId)]);
+  const house = new Map(houses.map((h) => [id(h), h]));
+  const pages = Math.max(1, Math.ceil(ledger.total / ledger.pageSize));
+
+  return (
+    <div className="grid gap-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <section aria-labelledby="standings" className="min-w-0">
+          <h2 id="standings" className="mb-1 text-lg font-bold">Standings</h2>
+          <p className="mb-3 text-sm text-muted-foreground">Most points first. On a tie, the house that reached that total first ranks higher.</p>
+          {board.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">No houses yet.</p>
+          ) : (
+            <ol className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="leaderboard">
+              {board.map(({ rank, house: h }) => (
+                <li key={String(h._id)} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-4 py-3">
+                  <span className="text-lg font-bold tabular-nums text-muted-foreground">{rank}</span>
+                  <span className="font-semibold"><HouseName name={h.name} colour={h.colour} /></span>
+                  <span className="text-lg font-bold tabular-nums">{h.totalPoints}<span className="sr-only"> points</span></span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <PointsForm endpoint={`${api}/points`} houses={houses.map((h) => ({ id: id(h), name: h.name, totalPoints: h.totalPoints }))} />
+      </div>
+
+      <section aria-labelledby="history" className="min-w-0">
+        <h2 id="history" className="mb-1 text-lg font-bold">Points history <span className="font-normal text-muted-foreground">({ledger.total})</span></h2>
+        <p className="mb-3 text-sm text-muted-foreground">Entries can’t be edited or removed. To correct one, post a new entry the other way.</p>
+        {ledger.items.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">No points posted yet.</p>
+        ) : (
+          <div className="min-w-0 rounded-xl border border-border bg-card">
+            <Table>
+              <TableHeader className="bg-navy-100/60">
+                <TableRow><TableHead>When (IST)</TableHead><TableHead>House</TableHead><TableHead className="text-right">Change</TableHead><TableHead className="text-right">Total after</TableHead><TableHead>Reason</TableHead><TableHead>By</TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                {ledger.items.map((t) => {
+                  const h = house.get(String(t.houseId));
+                  return (
+                    <TableRow key={String(t._id)}>
+                      <TableCell>{formatKolkata(t.createdAt as Date)}</TableCell>
+                      <TableCell>{h ? <HouseName name={h.name} colour={h.colour} /> : 'Deleted house'}</TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`}<span className="sr-only">{t.amount > 0 ? ' added' : ' deducted'}</span></TableCell>
+                      <TableCell className="text-right tabular-nums">{t.balanceAfter}</TableCell>
+                      <TableCell className="max-w-md whitespace-normal">{t.reason}</TableCell>
+                      <TableCell>{t.adminName}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {pages > 1 && (
+          <nav aria-label="Points history pages" className="mt-3 flex items-center gap-3 text-sm">
+            {page > 1 && <Link href={`${path}/leaderboard?page=${page - 1}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Newer</Link>}
+            <span>Page {page} of {pages}</span>
+            {page < pages && <Link href={`${path}/leaderboard?page=${page + 1}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Older</Link>}
+          </nav>
+        )}
+      </section>
+    </div>
+  );
+}

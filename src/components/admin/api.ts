@@ -1,6 +1,6 @@
 // Client helper for the admin Route Handlers: JSON in/out, readable errors.
 export class ApiError extends Error {
-  constructor(message: string, public fields: Record<string, string> = {}) {
+  constructor(message: string, public fields: Record<string, string> = {}, public status = 0) {
     super(message);
   }
 }
@@ -21,7 +21,7 @@ export async function api<T = unknown>(path: string, method: 'POST' | 'PATCH' | 
   if (res.status === 401) window.location.assign('/admin/login');
   const issues: Issue[] = data?.issues ?? [];
   const fields = Object.fromEntries(issues.filter((i) => i.path?.length).map((i) => [String(i.path![0]), i.message]));
-  throw new ApiError(issues.length ? 'Fix the highlighted fields.' : (data?.error ?? 'Something went wrong. Try again.'), fields);
+  throw new ApiError(issues.length ? 'Fix the highlighted fields.' : (data?.error ?? 'Something went wrong. Try again.'), fields, res.status);
 }
 
 export const formObject = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;

@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import mongoose, { isValidObjectId, type ClientSession } from 'mongoose';
 import { Branch, Event, Media, User } from '@/models';
 import { connectDb } from '@/lib/db';
@@ -62,6 +63,9 @@ export async function withTx<T>(fn: (s: ClientSession) => Promise<T>): Promise<T
   return mongoose.connection.transaction(fn);
 }
 
+// One user read per server render, shared by the layout and the page.
+const renderActor = cache(() => requireActor());
+
 /**
  * requireActor for pages: 401 → login. With `role`, the other role is sent to its own home.
  * (Pages render in parallel with their layout, so each page checks for itself.)
@@ -70,7 +74,7 @@ export async function pageActor(role?: Actor['role']): Promise<Actor> {
   const { redirect } = await import('next/navigation');
   let actor: Actor;
   try {
-    actor = await requireActor();
+    actor = await renderActor();
   } catch (e) {
     if (e instanceof AppError && e.status === 401) redirect('/admin/login');
     throw e;

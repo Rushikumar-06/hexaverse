@@ -1,0 +1,182 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { FormField, fieldProps, selectClass } from '../FormField';
+import { api, ApiError } from '../api';
+import { ImageUpload } from './ImageUpload';
+
+export type Field = {
+  name: string;
+  label: string;
+  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'number' | 'select' | 'image';
+  options?: { value: string; label: string }[];
+  required?: boolean;
+  max?: number;
+  hint?: string;
+  /** Initial value when creating. */
+  initial?: string;
+  /** 'create': only when creating. 'edit': only when editing. 'frozen': shown read-only when editing. */
+  when?: 'create' | 'edit' | 'frozen';
+};
+export type Row = { id: string; name: string; values: Record<string, string | number | null>; cells: ReactNode[] };
+type Scope = { branchId: string; eventId: string };
+
+const toSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+const textareaClass = 'rounded-lg border border-input bg-card px-3 py-2 text-sm aria-invalid:border-destructive';
+
+/** FormData → JSON body typed by the field list ('' → null for optional numbers, selects and images). */
+function toBody(fields: Field[], f: FormData) {
+  const body: Record<string, unknown> = {};
+  for (const fl of fields) {
+    if (!f.has(fl.name)) continue;
+    const v = String(f.get(fl.name) ?? '');
+    if (fl.kind === 'number') body[fl.name] = v === '' ? null : Number(v);
+    else if (fl.kind === 'select' || fl.kind === 'image') body[fl.name] = v === '' ? null : v;
+    else body[fl.name] = v;
+  }
+  return body;
+}
+
+function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; values?: Row['values']; errors: Record<string, string>; editing: boolean; scope: Scope }) {
+  const [slug, setSlug] = useState(String(values?.slug ?? ''));
+  const [slugTouched, setSlugTouched] = useState(editing);
+  return fields.map((fl) => {
+    if (editing ? fl.when === 'create' : fl.when === 'edit') return null;
+    const v = values ? values[fl.name] : fl.initial;
+    const p = { ...fieldProps(fl.name, errors), required: fl.required };
+    if (editing && fl.when === 'frozen')
+      return (
+        <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint}>
+          <p id={fl.name} className="rounded-lg bg-navy-100/60 px-3 py-2 text-sm">{String(v ?? '')}</p>
+        </FormField>
+      );
+    if (fl.kind === 'image') return <ImageUpload key={fl.name} name={fl.name} label={fl.label} value={(v as string) ?? null} branchId={scope.branchId} eventId={scope.eventId} />;
+    const control =
+      fl.kind === 'textarea' ? <textarea {...p} rows={4} maxLength={fl.max} defaultValue={(v as string) ?? ''} className={textareaClass} />
+      : fl.kind === 'select' ? (
+        <select {...p} defaultValue={(v as string) ?? ''} className={selectClass}>
+          <option value="">{fl.required ? 'Choose…' : 'None'}</option>
+          {fl.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      )
+      : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-lg border border-input bg-card p-1" />
+      : fl.kind === 'number' ? <Input {...p} type="number" min={0} step={1} max={fl.max} defaultValue={v ?? ''} className="max-w-32 tabular-nums" />
+      : fl.kind === 'slug' ? (
+        <Input {...p} value={slug} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and single hyphens" onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} />
+      )
+      : (
+        <Input {...p} maxLength={fl.max} defaultValue={(v as string) ?? ''} autoComplete="off"
+          onChange={fl.name === 'name' && !slugTouched ? (e) => setSlug(toSlug(e.target.value)) : undefined} />
+      );
+    return <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint} error={errors[fl.name]}>{control}</FormField>;
+  });
+}
+
+/** List + create + edit + delete for one simple event-scoped collection. */
+export function RecordSection({
+  noun, endpoint, columns, rows, fields, scope, empty, deleteNote, intro,
+}: {
+  noun: string; endpoint: string; columns: string[]; rows: Row[]; fields: Field[]; scope: Scope; empty: string; deleteNote?: string; intro?: ReactNode;
+}) {
+  const router = useRouter();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [summary, setSummary] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const [open, setOpen] = useState(rows.length === 0);
+
+  async function create(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setPending(true);
+    setErrors({});
+    setSummary(null);
+    try {
+      await api(endpoint, 'POST', toBody(fields, new FormData(e.currentTarget)));
+      toast.success(`${noun[0].toUpperCase() + noun.slice(1)} added`);
+      setFormKey((k) => k + 1);
+      router.refresh();
+    } catch (err) {
+      const ae = err as ApiError;
+      setErrors(ae.fields ?? {});
+      if (/slug/i.test(ae.message)) setErrors({ slug: ae.message });
+      else setSummary(ae.message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-8">
+      {intro}
+      {open ? (
+        <form key={formKey} onSubmit={create} className="grid max-w-xl gap-5 rounded-xl border border-border bg-card p-6" aria-label={`Add a ${noun}`}>
+          <h2 className="text-lg font-bold">Add a {noun}</h2>
+          <Fields fields={fields} errors={errors} editing={false} scope={scope} />
+          {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
+          <div className="flex gap-3">
+            <Button type="submit" disabled={pending}>{pending ? 'Saving…' : `Add ${noun}`}</Button>
+            {rows.length > 0 && <Button type="button" variant="outline" onClick={() => setOpen(false)}>Close</Button>}
+          </div>
+        </form>
+      ) : (
+        <div><Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button></div>
+      )}
+
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="min-w-0 rounded-xl border border-border bg-card">
+          <Table>
+            <TableHeader className="bg-navy-100/60">
+              <TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}<TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  {r.cells.map((c, i) => <TableCell key={i} className="whitespace-normal">{c}</TableCell>)}
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      <ConfirmDialog
+                        trigger={<><Pencil aria-hidden />Edit<span className="sr-only"> {r.name}</span></>}
+                        title={`Edit ${r.name}`}
+                        description={`Changes show on the public site as soon as you save.`}
+                        confirmLabel="Save changes"
+                        onConfirm={async (f) => {
+                          await api(`${endpoint}/${r.id}`, 'PATCH', toBody(fields.filter((fl) => !fl.when || fl.when === 'edit'), f));
+                          toast.success(`${r.name} saved`);
+                          router.refresh();
+                        }}
+                      >
+                        <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1">
+                          <Fields fields={fields} values={r.values} errors={{}} editing scope={scope} />
+                        </div>
+                      </ConfirmDialog>
+                      <ConfirmDialog
+                        destructive
+                        trigger={<><Trash2 aria-hidden />Delete<span className="sr-only"> {r.name}</span></>}
+                        title={`Delete ${r.name}?`}
+                        description={`This permanently deletes the ${noun} ${r.name}. ${deleteNote ?? ''}`}
+                        confirmLabel={`Delete ${noun}`}
+                        onConfirm={async () => {
+                          await api(`${endpoint}/${r.id}`, 'DELETE');
+                          toast.success(`${r.name} deleted`);
+                          router.refresh();
+                        }}
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}

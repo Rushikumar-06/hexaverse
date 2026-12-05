@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { UserPlus } from 'lucide-react';
+import { CalendarDays, UserPlus } from 'lucide-react';
 import { Page } from '@/components/admin/Shell';
 import { ScopeBar } from '@/components/admin/ScopeBar';
-import { BranchForm } from '@/components/admin/super/BranchForm';
+import { BranchForm, DeleteBranch } from '@/components/admin/super/BranchForm';
 import { buttonVariants } from '@/components/ui/button';
 import { AppError } from '@/lib/errors';
 import { getBranch } from '@/services/branches';
@@ -19,7 +19,7 @@ export default async function BranchPage({ params }: PageProps<'/super-admin/bra
   return (
     <>
       <ScopeBar items={[{ label: 'All branches', href: '/super-admin/branches' }, { label: branch.name }]} />
-      <Page title={branch.name}>
+      <Page title={branch.name} action={<Link href={`/super-admin/branches/${branchId}/events`} className={buttonVariants()}><CalendarDays aria-hidden />Events</Link>}>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <section aria-labelledby="details">
             <h2 id="details" className="mb-3 text-lg font-bold">Details</h2>
@@ -45,6 +45,11 @@ export default async function BranchPage({ params }: PageProps<'/super-admin/bra
             </div>
           </section>
         </div>
+        <section aria-labelledby="danger" className="mt-12 grid max-w-xl gap-3 rounded-xl border border-destructive/40 bg-card p-6">
+          <h2 id="danger" className="text-lg font-bold">Delete this branch</h2>
+          <p className="text-sm text-muted-foreground">Removes the branch, every event in it and its admin accounts for good.</p>
+          <div><DeleteBranch branch={{ id: branchId, name: branch.name }} /></div>
+        </section>
       </Page>
     </>
   );

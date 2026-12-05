@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, LayoutDashboard, Users } from 'lucide-react';
+import { Building2, CalendarDays, LayoutDashboard, Users } from 'lucide-react';
 
-const icons = { dashboard: LayoutDashboard, branches: Building2, admins: Users };
+const icons = { dashboard: LayoutDashboard, branches: Building2, admins: Users, events: CalendarDays };
 export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 
 export function NavLinks({ items }: { items: NavItem[] }) {
