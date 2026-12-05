@@ -14,6 +14,7 @@ import * as sports from '@/app/api/admin/branches/[branchId]/events/[eventId]/sp
 import * as sport from '@/app/api/admin/branches/[branchId]/events/[eventId]/sports/[id]/route';
 import * as categories from '@/app/api/admin/branches/[branchId]/events/[eventId]/categories/route';
 import * as matches from '@/app/api/admin/branches/[branchId]/events/[eventId]/matches/route';
+import * as points from '@/app/api/admin/branches/[branchId]/events/[eventId]/points/route';
 import * as rounds from '@/app/api/admin/branches/[branchId]/events/[eventId]/rounds/route';
 
 beforeAll(startTestDb);
@@ -54,10 +55,12 @@ test('branch admin A → 403 on every branch B event route; nothing changes', as
     call(categories.POST, 'POST', B, { sportId: w.sB, name: 'x' }),
     call(rounds.POST, 'POST', B, { sportId: w.sB, name: 'x' }),
     call(matches.GET, 'GET', B),
+    call(points.GET, 'GET', B),
+    call(points.POST, 'POST', B, { houseId: w.hB, amount: 5, reason: 'x', requestId: 'abcdefgh-1' }),
     call(matches.POST, 'POST', B, { sportId: w.sB, house1Id: w.hB, house2Id: w.hB, scheduledAt: '2026-12-10T10:00:00Z' }),
   ];
   for (const res of await Promise.all(runs)) expect(res.status).toBe(403);
-  expect(await House.findById(w.hB).lean()).toMatchObject({ name: 'H' });
+  expect(await House.findById(w.hB).lean()).toMatchObject({ name: 'H', totalPoints: 0 });
   expect(await Event.findById(w.evB).lean()).toMatchObject({ name: 'EB', deletionState: 'active' });
   expect(await Sport.countDocuments()).toBe(1);
 });
