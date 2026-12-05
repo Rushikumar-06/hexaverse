@@ -44,7 +44,7 @@ export async function guardEvent(branchId: string, eventId: string, session: Cli
   const ev = await Event.findOneAndUpdate(
     { _id: eventId, branchId, deletionState: 'active' },
     { $inc: { guardVersion: 1 } },
-    { session, new: true },
+    { session, returnDocument: 'after' },
   );
   if (!ev) throw notFound();
   return ev;
@@ -52,7 +52,7 @@ export async function guardEvent(branchId: string, eventId: string, session: Cli
 
 export async function guardBranch(branchId: string, session: ClientSession) {
   if (!isValidObjectId(branchId)) throw notFound();
-  const b = await Branch.findOneAndUpdate({ _id: branchId, deletionState: 'active' }, { $inc: { guardVersion: 1 } }, { session, new: true });
+  const b = await Branch.findOneAndUpdate({ _id: branchId, deletionState: 'active' }, { $inc: { guardVersion: 1 } }, { session, returnDocument: 'after' });
   if (!b) throw notFound();
   return b;
 }
@@ -62,15 +62,21 @@ export async function withTx<T>(fn: (s: ClientSession) => Promise<T>): Promise<T
   return mongoose.connection.transaction(fn);
 }
 
-/** requireActor for pages: 401 → login. */
-export async function pageActor(): Promise<Actor> {
+/**
+ * requireActor for pages: 401 → login. With `role`, the other role is sent to its own home.
+ * (Pages render in parallel with their layout, so each page checks for itself.)
+ */
+export async function pageActor(role?: Actor['role']): Promise<Actor> {
   const { redirect } = await import('next/navigation');
+  let actor: Actor;
   try {
-    return await requireActor();
+    actor = await requireActor();
   } catch (e) {
     if (e instanceof AppError && e.status === 401) redirect('/admin/login');
     throw e;
   }
+  if (role && actor.role !== role) redirect(actor.role === 'super_admin' ? '/super-admin/dashboard' : '/admin/dashboard');
+  return actor;
 }
 
 export function assertSuperAdmin(actor: Actor): void {

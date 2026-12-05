@@ -1,7 +1,7 @@
 import 'server-only';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Branch, Media } from '@/models';
+import { Branch, Event, Media, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { assertSuperAdmin, guardBranch, withTx, type Actor } from './guard';
@@ -42,7 +42,7 @@ export async function updateBranch(actor: Actor, branchId: string, patch: unknow
       const ok = isValidObjectId(data.logoMediaId) && (await Media.exists({ _id: data.logoMediaId, branchId, eventId: null }).session(s));
       if (!ok) throw new AppError(404, 'Logo image not found');
     }
-    return (await Branch.findByIdAndUpdate(branchId, { $set: data }, { new: true, session: s }).lean())!;
+    return (await Branch.findByIdAndUpdate(branchId, { $set: data }, { returnDocument: 'after', session: s }).lean())!;
   });
 }
 
@@ -58,4 +58,24 @@ export async function listBranches(actor: Actor) {
   assertSuperAdmin(actor);
   await connectDb();
   return Branch.find({ deletionState: 'active' }).sort({ name: 1 }).lean();
+}
+
+/** Branch list with admin and event counts, for the Super Admin overview. */
+export async function branchSummaries(actor: Actor) {
+  const branches = await listBranches(actor);
+  const [admins, events] = await Promise.all([
+    User.aggregate<{ _id: unknown; total: number; active: number }>([
+      { $match: { role: 'branch_admin' } },
+      { $group: { _id: '$branchId', total: { $sum: 1 }, active: { $sum: { $cond: ['$active', 1, 0] } } } },
+    ]),
+    Event.aggregate<{ _id: unknown; n: number }>([{ $match: { deletionState: 'active' } }, { $group: { _id: '$branchId', n: { $sum: 1 } } }]),
+  ]);
+  const a = new Map(admins.map((x) => [String(x._id), x]));
+  const e = new Map(events.map((x) => [String(x._id), x.n]));
+  return branches.map((b) => ({
+    ...b,
+    admins: a.get(String(b._id))?.total ?? 0,
+    activeAdmins: a.get(String(b._id))?.active ?? 0,
+    events: e.get(String(b._id)) ?? 0,
+  }));
 }

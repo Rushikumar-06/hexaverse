@@ -105,6 +105,6 @@ export async function updateAdmin(actor: Actor, id: string, patch: unknown) {
     if (!before) throw new AppError(404, 'Not found');
     // Deactivation or reassignment must end every existing session.
     const revoke = (data.active === false && before.active) || (data.branchId && data.branchId !== String(before.branchId));
-    return (await User.findOneAndUpdate(filter, { $set: data, ...(revoke && { $inc: { sessionVersion: 1 } }) }, { new: true, session: s }).lean())!;
+    return (await User.findOneAndUpdate(filter, { $set: data, ...(revoke && { $inc: { sessionVersion: 1 } }) }, { returnDocument: 'after', session: s }).lean())!;
   });
 }

@@ -12,7 +12,7 @@ export async function hit(key: string, limit: number, windowSec: number): Promis
     count: { $cond: [live, { $add: ['$count', 1] }, 1] },
     expiresAt: { $cond: [live, '$expiresAt', new Date(now.getTime() + windowSec * 1000)] },
   } }];
-  const run = () => RateLimit.findOneAndUpdate({ key }, update, { upsert: true, new: true, updatePipeline: true }).lean();
+  const run = () => RateLimit.findOneAndUpdate({ key }, update, { upsert: true, returnDocument: 'after', updatePipeline: true }).lean();
   // Two first-hits can race on the unique key; the loser retries as an update.
   const doc = await run().catch((e) => (e?.code === 11000 ? run() : Promise.reject(e)));
   if (doc!.count > limit) throw new AppError(429, 'Too many attempts. Try again later.');

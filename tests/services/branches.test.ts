@@ -57,3 +57,20 @@ test('logo must be this branch\'s own branch-level media', async () => {
   const own = await media(b._id);
   expect((await updateBranch(sa, String(b._id), { logoMediaId: String(own._id) })).logoMediaId?.toString()).toBe(String(own._id));
 });
+
+test('branchSummaries counts admins (active/total) and events per branch', async () => {
+  const { User, Event } = await import('@/models');
+  const a = await createBranch(sa, { name: 'A', slug: 'a' });
+  await createBranch(sa, { name: 'B', slug: 'b' });
+  await User.create([
+    { name: 'x', email: 'x@x.in', passwordHash: 'h', role: 'branch_admin', branchId: a._id },
+    { name: 'y', email: 'y@x.in', passwordHash: 'h', role: 'branch_admin', branchId: a._id, active: false },
+  ]);
+  await Event.create({ branchId: a._id, name: 'E', slug: 'e', startDate: '2026-01-01', endDate: '2026-01-02' });
+  const { branchSummaries } = await import('@/services/branches');
+  expect(await branchSummaries(sa)).toEqual([
+    expect.objectContaining({ slug: 'a', admins: 2, activeAdmins: 1, events: 1 }),
+    expect.objectContaining({ slug: 'b', admins: 0, activeAdmins: 0, events: 0 }),
+  ]);
+  await expect(branchSummaries(ba)).rejects.toMatchObject({ status: 403 });
+});
