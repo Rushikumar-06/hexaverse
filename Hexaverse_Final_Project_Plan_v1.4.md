@@ -14,9 +14,9 @@ The platform should be designed for approximately 11-25 branches and 100-500 sim
 
 - Provide a central website for sports events across all branches.
 - Keep each branch's and each event's data independent.
-- Allow administrators to create sports, houses, categories and rounds dynamically, without requiring code changes.
-- Make match schedules, start times, playing areas, scores, results, announcements and leaderboards accessible to everyone.
-- Enable manual management of scores and leaderboard points, with automatic ranking and refresh-based public updates.
+- Allow administrators to create sports and houses dynamically, without requiring code changes.
+- Make match schedules, results (winners), announcements and leaderboards accessible to everyone.
+- Enable manual management of match results and leaderboard points, with automatic ranking and refresh-based public updates.
 - Provide secure, simple administrative tools and shareable public URLs.
 - Support future events without rebuilding the website.
 
@@ -27,8 +27,8 @@ Hexaverse
   |-- Branch A
   |     |-- Event A1
   |     |     |-- Houses
-  |     |     |-- Sports, categories and rounds
-  |     |     |-- Matches and scores
+  |     |     |-- Sports
+  |     |     |-- Matches and results
   |     |     |-- Leaderboard and points history
   |     |     |-- Announcements
   |     |-- Event A2 (independent data)
@@ -37,7 +37,7 @@ Hexaverse
         |-- Event B2 (independent data)
 ```
 
-Every event has its own houses, sports, categories, rounds, matches, points and announcements. No house balance, score, sport entry or announcement is automatically carried over to another event or branch.
+Every event has its own houses, sports, matches, points and announcements. No house balance, result, sport entry or announcement is automatically carried over to another event or branch.
 
 Use one MongoDB database with branch- and event-scoped records and server-side authorization. Separate databases for each branch are not required. Data isolation must be enforced on every applicable read and write, not merely by filtering the frontend.
 
@@ -50,7 +50,7 @@ Use one MongoDB database with branch- and event-scoped records and server-side a
 - Create and manage Branch Admin accounts.
 - Assign each Branch Admin to exactly one branch.
 - Allow multiple Branch Admins within a single branch.
-- Reset Branch Admin passwords and revoke access when necessary.
+- Set Branch Admin passwords and revoke access when necessary.
 - Access the full management workspace of any branch.
 - Perform all event, house, sport, match, points and announcement management operations across branches.
 
@@ -58,17 +58,17 @@ Use one MongoDB database with branch- and event-scoped records and server-side a
 
 - Access only the assigned branch's administrative workspace.
 - Create and manage multiple events under that branch.
-- Create, edit and delete event-specific houses, sports, categories, rounds, matches and announcements.
+- Create, edit and delete event-specific houses, sports, matches and announcements.
 - Manage event branding, dates, guidelines and publication status.
-- Schedule matches and manually update numerical scores and results.
+- Schedule matches and manually record results (the winning house).
 - Add or deduct leaderboard points with a required reason.
 - View the event's points transaction history.
-- Cannot create branches, create admin accounts, reset other admins' passwords or modify another branch's data.
+- Cannot create branches, create admin accounts, set other admins' passwords or modify another branch's data.
 
 ### 4.3 Public Visitors (Not An Authenticated Role)
 
 - View all public branches and published events.
-- View houses, sports, schedules, scores, winners, leaderboards, announcements and event guidelines.
+- View houses, sports, schedules, winners, leaderboards, announcements and event guidelines.
 - Filter matches and share event or match links.
 - No registration, account, login or editing access.
 
@@ -98,16 +98,16 @@ Admins set lifecycle manually. Dates are inclusive college-local calendar dates 
 
 Houses are created separately for each event. Competitions use a house versus house format; houses internally choose their participants.
 
-Fields: house name, event-scoped slug, logo, colour and description. Every new house starts with zero leaderboard points. There are no participant accounts, rosters, team registrations or captain profiles.
+Fields: house name, event-scoped slug, logo, colour and description. A logo can be added when the house is created or later. Every new house starts with zero leaderboard points. There are no participant accounts, rosters, team registrations or captain profiles.
 
 ### 5.4 Sports Management
 
 Admins can create any sport, including sports not initially anticipated.
-Fields: sport name, event-scoped slug, image, description and rules. Categories are associated with sports (for example, Men's, Women's or Mixed), and are dynamically created by admins rather than hardcoded. The same house represents itself across all applicable categories. Sport pages display their associated competitions and matches.
+Fields: sport name, event-scoped slug, image, description and rules. Each match of a sport can carry a fixed category (Men's or Women's). The same house represents itself across both categories. Sport pages display their associated competitions and matches.
 
-### 5.5 Category And Round Management
+### 5.5 Category And Round
 
-Admins can create, edit and delete custom categories and match rounds for each event/competition. Examples include Qualifier, Semi-final and Final, but none are mandatory. No fixed progression or automatic fixture generation is required. Proposed: an optional display order for rounds, to keep match listings understandable.
+Category and round are fixed options picked on each match, not records that admins create. Category: Men's or Women's. Round: Qualifier, Semi-final or Final. Both are optional. No fixed progression or automatic fixture generation is required.
 
 ### 5.6 Match Management
 
@@ -115,28 +115,25 @@ Matches are created and scheduled manually by an admin. Every match must involve
 
 Fields:
 - Branch and event references
-- Required sport and optional category and round. Both must belong to the selected sport. A category-specific round requires its matching category.
+- Required sport; optional category (Men's / Women's) and optional round (Qualifier / Semi-final / Final)
 - House 1 and House 2
-- Match date and start time
-- Playing area (free-text input, e.g. Court 1, Ground 2, Block B)
-- House 1 score and House 2 score (numerical, initially unset)
+- Match date (a day within the event; no start time)
 - Winning house (manually selected; required for completed matches)
 - Match status: Upcoming / Ongoing / Completed / Postponed / Cancelled
 
-The system must support rescheduling by editing the date, start time or playing area. All statuses appear in the public matches list and can be filtered. No match end time, court-conflict checks, venue map or playing-area directory is required. No automatic brackets or advancement.
+The system must support rescheduling by editing the date. All statuses appear in the public matches list and can be filtered. A match is shown as house vs house only: no scores, start or end time, playing area, court-conflict checks or venue map. No automatic brackets or advancement.
 
-### 5.7 Score And Result Management
+### 5.7 Result Management
 
-- Admins manually enter and periodically update numerical scores.
-- Admins manually select exactly one of the two participating houses as the winner and mark matches completed. A completed match requires both final numerical scores and a winner.
-- The winning house and scores appear on the public matches listing and individual match page.
+- Matches have no numerical scores; the result is the winning house.
+- Admins manually select exactly one of the two participating houses as the winner and mark matches completed. A completed match requires a winner.
+- The winning house appears on the public matches listing and individual match page.
 - Completed results remain editable by authorized admins.
 - Match results do not automatically award leaderboard points.
 - Public pages show the latest committed data on refresh or a new navigation. No WebSockets, polling, automatic client refresh or real-time push is required.
-- Scores use numeric values, not complex sport-specific score strings. Proposed validation: finite, non-negative numbers; unset differs from zero.
-- Draws are not allowed. A match may have equal scores while ongoing, but cannot be completed without a decisive winner. Reject equal final scores; if a sport needs a separate tie-break, record the decisive final numerical scores. Never infer the winner from scores alone, because different sports may have different scoring conventions. Upcoming, ongoing, postponed and cancelled matches may have no winner.
+- Draws are not allowed: a match cannot be completed without a winner. Upcoming, ongoing, postponed and cancelled matches have no winner.
 
-Save both scores, winner and status together when finalizing or correcting a result. Every match edit must supply the revision the admin opened. Validate the complete resulting record and update only if that revision still matches. Return HTTP 409 on a stale edit and let the admin reload the current record. Clear the winner when reopening a completed match.
+Save winner and status together when finalizing or correcting a result. Every match edit must supply the revision the admin opened. Validate the complete resulting record and update only if that revision still matches. Return HTTP 409 on a stale edit and let the admin reload the current record. Clear the winner when reopening a completed match.
 
 ### 5.8 Leaderboard And Points Management
 
@@ -182,9 +179,9 @@ Tie-break rule for implementation: reaching a balance means the most recent time
 
 ### 5.10 Deletion And History
 
-Deletion is permanent. There is no trash or restore interface. Provide confirmation dialogs for destructive actions. Use deliberate cascading cleanup for deleting an event or branch and its dependent data. Block deletion of a house, sport, category or round referenced by existing matches/points until the admin resolves those references; show the reason. This is a proposed safeguard against orphaned data. A general activity log is not required; points history is required.
+Deletion is permanent. There is no trash or restore interface. Provide confirmation dialogs for destructive actions. Use deliberate cascading cleanup for deleting an event or branch and its dependent data. Block deletion of a house or sport referenced by existing matches/points until the admin resolves those references; show the reason. This is a proposed safeguard against orphaned data. A general activity log is not required; points history is required.
 
-Branch deletion includes its assigned admin accounts and sessions, all events, points history and media. Event deletion includes its ledger. Show these consequences and the affected event or branch name in the confirmation. A deleted admin’s actions on retained events remain in their points history with a historical actor identifier. Within a retained event, a house with ledger history must be kept even at zero balance. Block deleting a sport or category with dependent categories or rounds until those children are removed.
+Branch deletion includes its assigned admin accounts and sessions, all events, points history and media. Event deletion includes its ledger. Show these consequences and the affected event or branch name in the confirmation. A deleted admin’s actions on retained events remain in their points history with a historical actor identifier. Within a retained event, a house with ledger history must be kept even at zero balance.
 
 For branch and event cascades, mark the parent as deleting first and immediately exclude it from public and admin access. Serialize child writes against that transition using a shared parent write guard in the same transaction. Apply equivalent coordination to reference creation and restricted child deletion. Remove descendants in retryable batches. Persist Cloudinary asset identifiers until external deletion succeeds, retain failed cleanup for operator retry, and remove the parent last.
 
@@ -195,17 +192,17 @@ For branch and event cascades, mark the parent as deleting first and immediately
 | Homepage | Display all branches |
 | Branch page | Published events for selected branch |
 | Event overview | Banner, dates, status, key event info |
-| Matches | All matches, scores, results and filters |
+| Matches | All matches, results and filters |
 | Match details | Shareable individual match information |
 | Leaderboard | House standings and numerical points |
 | Houses | House logos, colours, names and details |
 | House details | House information and relevant matches |
 | Sports | All sports within the selected event |
-| Sport details | Rules, categories and related matches |
+| Sport details | Rules and related matches |
 | Announcements | Event-specific announcements |
 | Guidelines | Event rules and participation guidelines |
 
-Match filters: sport, category, round, date, house and status. Use an All option and clear filters. Proposed: preserve filters in URL query parameters for navigation and sharing. Display the match date, start time, playing area, houses, scores, status and winner where applicable. Provide appropriate empty, loading, error and not-found states.
+Match filters: sport, category, round, date, house and status. Use an All option and clear filters. Proposed: preserve filters in URL query parameters for navigation and sharing. Display the match date, houses, category, round, status and winner where applicable. Provide appropriate empty, loading, error and not-found states.
 
 The interface must use the existing Hexaverse brand kit once supplied. Design mobile-first, with responsive layouts for desktop and tablet. Use accessible contrast, keyboard navigation, readable typography and text labels in addition to house colours. Do not invent final brand colours or logos before receiving the brand kit.
 
@@ -215,7 +212,7 @@ The interface must use the existing Hexaverse brand kit once supplied. Design mo
 
 - Overview of branches, events and admin accounts
 - Branch management
-- Branch Admin account creation, assignment, password reset and access management
+- Branch Admin account creation, assignment, password setting and access management
 - Branch selector and full branch/event workspace access
 
 ### Branch Admin Dashboard
@@ -223,8 +220,8 @@ The interface must use the existing Hexaverse brand kit once supplied. Design mo
 - Overview of assigned branch and its events
 - Event list, event creation, edit, draft and publish actions
 - Event settings and branding
-- House, sport, category and round management
-- Match creation, scheduling, filtering, score and result editing
+- House and sport management
+- Match creation, scheduling, filtering and result editing
 - Leaderboard management, add/deduct points and transaction history
 - Announcement creation, editing and deletion
 
@@ -284,7 +281,7 @@ Proposed MongoDB collections and key fields:
 ```text
 users
   _id, name, email (unique), passwordHash, role, branchId (nullable
-  only for super admins), active, sessionVersion, mustChangePassword, temporaryPasswordExpiresAt, timestamps
+  only for super admins), active, sessionVersion, timestamps
 
 branches
   _id, name, slug (globally unique), description, logo, timestamps
@@ -301,17 +298,10 @@ sports
   _id, branchId, eventId, name, slug, image, description, rules,
   timestamps
 
-categories
-  _id, branchId, eventId, sportId, name, timestamps
-
-rounds
-  _id, branchId, eventId, sportId, optional categoryId, name,
-  optional displayOrder, timestamps
-
 matches
-  _id, branchId, eventId, sportId, optional categoryId, optional roundId, revision, house1Id,
-  house2Id, scheduledAt, playingArea, house1Score, house2Score,
-  winnerHouseId, status, timestamps
+  _id, branchId, eventId, sportId, optional category (mens | womens), optional round
+  (qualifier | semi-final | final), revision, house1Id, house2Id,
+  scheduledAt (match day), winnerHouseId, status, timestamps
 
 pointTransactions
   _id, branchId, eventId, houseId, amount, reason, adminId,
@@ -339,7 +329,6 @@ Indexes (initial proposals):
 - branches: unique slug
 - events: unique (branchId, slug); (branchId, publicationState, startDate)
 - houses and sports: unique (eventId, slug)
-- categories and rounds: scoped unique names in their parent contexts
 - matches: (eventId, scheduledAt), (eventId, sportId, status), plus additional indexes only after query profiling
 - houses: (eventId, totalPoints descending, pointsReachedOrder ascending, _id ascending)
 - pointTransactions: (eventId, houseId, createdAt descending); unique (eventId, requestId)
@@ -379,8 +368,6 @@ Maintain a materialized house total for fast leaderboard reads, with pointTransa
     /settings
     /houses
     /sports
-    /categories
-    /rounds
     /matches
     /leaderboard
     /announcements
@@ -424,17 +411,13 @@ Illustrative route families; finalize request/response schemas during implementa
 ```text
   /api/admin/branches                        (Super Admin only)
   /api/admin/users                           (Super Admin only)
-  /api/admin/users/[id]/reset-password        (Super Admin only)
+  /api/admin/users/[id]/reset-password        (Super Admin only; sets a new password)
   /api/admin/branches/[branchId]/media
   /api/admin/branches/[branchId]/events
   /api/admin/branches/[branchId]/events/[eventId]
     /houses
     /sports
-    /categories
-    /rounds
     /matches
-    /matches/[id]/score
-    /matches/[id]/result
     /points
     /announcements
 ```
@@ -447,7 +430,7 @@ Use GET for reads, POST for creation and points transactions, PATCH for updates 
 - Hash passwords securely; never store plaintext passwords.
 - Use secure, HttpOnly session cookies and appropriate CSRF protection.
 - On privileged requests, verify the account remains active, its role, and its current branch assignment using server-side authorization.
-- Password reset or admin deactivation must invalidate old sessions. Issue a single-use temporary password valid for 24 hours. Restrict its session to password change and logout. On password change, reset, deactivation or reassignment, increment sessionVersion and compare it with the session on every privileged request. Share login attempt limits across server instances.
+- Setting a new password or deactivating an admin must invalidate old sessions. The Super Admin sets a Branch Admin's password directly, at creation and later through a set-password action; there are no temporary passwords or forced password changes. Passwords need at least 6 characters. On password change, password set, deactivation or reassignment, increment sessionVersion and compare it with the session on every privileged request. Share login attempt limits across server instances.
 - Scope every Branch Admin read/write to the assigned branch and event.
 - Public queries return only published events and public fields.
 - Never expose database credentials, password hashes, session secrets or other privileged environment variables to the browser.
@@ -474,9 +457,9 @@ Admin -> authenticated write -> MongoDB commit -> invalidate affected public cac
 
 - Use Next.js Server Components for public pages where possible; use client components only where interaction is needed. Serve cacheable public content through Vercel's CDN and Next.js server cache. Do not perform an extra internal HTTP/API call when a Server Component can use the shared server-side data service directly.
 - Cache published data with branch- and event-specific keys/tags, including relevant match filters and pagination parameters. Do not cache authenticated admin responses, private drafts or permission-dependent data in a shared public cache. Keep admin session reads out of the public rendering path.
-- Use on-demand invalidation after successful database commits for changes to scores, winners, points, schedules, announcements, houses, sports and event publication. Invalidate affected detail pages, lists, event overview, leaderboard and branch/home listings where applicable. Include old paths when a slug changes or a record is deleted. Do not globally purge unrelated events.
+- Use on-demand invalidation after successful database commits for changes to winners, points, schedules, announcements, houses, sports and event publication. Invalidate affected detail pages, lists, event overview, leaderboard and branch/home listings where applicable. Include old paths when a slug changes or a record is deleted. Do not globally purge unrelated events.
 - Select the immediate-expiration mechanism supported by the installed Next.js version and mutation context (e.g. `updateTag` from Server Actions, or appropriate immediate-expiration `revalidateTag`/path invalidation for Route Handlers). A stale-while-revalidate-only policy is insufficient for the refresh requirement. Verify CDN, server, browser and client-router caches together; avoid stale independent cache layers on mutable public data.
-- After an admin's successful update, a visitor's next full refresh must display the latest committed scores, points and leaderboard ranking. No push, WebSockets, polling or auto-refresh. Existing open pages need not change until refreshed or navigated again.
+- After an admin's successful update, a visitor's next full refresh must display the latest committed results, points and leaderboard ranking. No push, WebSockets, polling or auto-refresh. Existing open pages need not change until refreshed or navigated again.
 - Treat cache invalidation failures as observable errors; retry or bypass affected stale caches rather than silently serving outdated results. If immediate refresh freshness cannot be guaranteed with a particular cache configuration, use uncached reads for that data and retest capacity. Protect against cache stampedes during cold starts and simultaneous refreshes after invalidation; validate whether request coalescing or other supported cache controls are needed.
 - Cache immutable static assets for longer periods, use bounded cache lifetimes as a recovery safeguard, and avoid unnecessary client refetches, duplicate API calls and speculative prefetches on large lists. Public routes must never leak draft or private data through cached responses.
 
@@ -497,7 +480,7 @@ Admin -> authenticated write -> MongoDB commit -> invalidate affected public cac
 
 ### 13.4 Capacity And Load Testing (Mandatory Before Launch)
 
-Use k6 against an authorized production-like deployment with representative event data, safe test accounts and controlled writes. Use separate test data and avoid disrupting live events. Test public branch/event pages, match listings and filters, individual match pages, announcements and leaderboards. Include occasional authorized admin score and points updates during public traffic. Use realistic navigation and think times as well as synchronized refresh bursts; 350 concurrent visitors does not automatically mean 350 requests per second.
+Use k6 against an authorized production-like deployment with representative event data, safe test accounts and controlled writes. Use separate test data and avoid disrupting live events. Test public branch/event pages, match listings and filters, individual match pages, announcements and leaderboards. Include occasional authorized admin result and points updates during public traffic. Use realistic navigation and think times as well as synchronized refresh bursts; 350 concurrent visitors does not automatically mean 350 requests per second.
 
 | Concurrent virtual users | Test purpose |
 |---:|---|
@@ -507,11 +490,11 @@ Use k6 against an authorized production-like deployment with representative even
 | 500 | Safety margin |
 | 1,000 | Optional controlled stress test to find limits; not a launch capacity requirement |
 
-Proposed test protocol: ramp gradually to each level, sustain 350 and 500 users for at least 10 minutes each, then cool down. Separately test warm caches, cold caches, simultaneous 350-user refreshes after an admin points update, and concurrent score/points mutations. Exercise traffic across branches as well as all users viewing a single event. Respect service testing policies and quotas; run the optional 1,000-user test only when authorized and affordable.
+Proposed test protocol: ramp gradually to each level, sustain 350 and 500 users for at least 10 minutes each, then cool down. Separately test warm caches, cold caches, simultaneous 350-user refreshes after an admin points update, and concurrent result/points mutations. Exercise traffic across branches as well as all users viewing a single event. Respect service testing policies and quotas; run the optional 1,000-user test only when authorized and affordable.
 
 Launch acceptance targets (proposed):
 - Public page/API HTTP response latency p95 below 1 second and unexpected request error rate below 1% at sustained 350 and 500 concurrent users, measured from a representative region. Measure browser loading separately; HTTP latency does not include complete browser rendering.
-- Correct, current rankings and scores on refresh after committed changes, including cache invalidation under peak traffic; no cross-event or cross-branch leakage, negative points or inconsistent balances.
+- Correct, current rankings and results on refresh after committed changes, including cache invalidation under peak traffic; no cross-event or cross-branch leakage, negative points or inconsistent balances.
 - No sustained database throttling, connection exhaustion or function timeouts at the required sustained load. Record cold-cache and synchronized-burst results separately; improve and retest unacceptable spikes.
 - Capture request throughput, p50/p95/p99 latency, HTTP errors (including 429/5xx), cache hit/miss rates where observable, database operations/connections, CPU and data transfer/usage. Document test environment, data size, scenario, limitations and results. Review monthly usage projections and quota headroom before event day.
 
@@ -545,24 +528,24 @@ Exit criteria: protected routes and tested role/data isolation.
 ### Phase 2 - Super Admin
 
 - Build the Super Admin dashboard and branch creation and editing. Enable permanent branch deletion in Phase 3 once cascading cleanup is tested.
-- Implement Branch Admin creation, branch assignment and password reset.
+- Implement Branch Admin creation, branch assignment and password setting.
 - Implement cross-branch workspace access for Super Admin.
 Exit criteria: Super Admin can create branches and assign multiple admins; each Branch Admin is restricted to exactly one branch.
 
 ### Phase 3 - Event And Master Data
 
 - Build event management, draft/publish controls and event branding.
-- Build house, sport, category and round management.
+- Build house and sport management.
 - Implement authorized Cloudinary image/logo upload and delivery, restricted log archive storage workflow and permanent deletion safeguards.
 Exit criteria: admins can create a complete independent event setup.
 
 ### Phase 4 - Competition Management
 
 - Build manual match creation, scheduling and rescheduling.
-- Implement scores, mandatory winners for completed matches, no-draw validation, match statuses and result editing.
+- Implement mandatory winners for completed matches, no-draw validation, match statuses and result editing.
 - Implement points transactions, non-negative balances, automatic leaderboard sorting and first-to-reach tie-breaking.
 - Implement announcement management.
-- On staging, expose a representative published match and leaderboard to a separate visitor session. Warm the cache, change a score, post points and unpublish. Verify full refresh and fresh navigation after each operation. Simulate invalidation failure and verify freshness and draft protection. Start with uncached mutable reads where needed. Measure the resulting database operations before extending this approach to all public pages.
+- On staging, expose a representative published match and leaderboard to a separate visitor session. Warm the cache, change a result, post points and unpublish. Verify full refresh and fresh navigation after each operation. Simulate invalidation failure and verify freshness and draft protection. Start with uncached mutable reads where needed. Measure the resulting database operations before extending this approach to all public pages.
 
 Exit criteria: an admin can run a full house-versus-house competition.
 
@@ -600,14 +583,13 @@ Exit criteria: acceptance criteria below pass and the pilot is usable.
 - [ ] Events within one branch do not share houses, points or matches.
 - [ ] Draft events and associated records are inaccessible publicly.
 - [ ] Published and completed events are publicly accessible.
-- [ ] Admins can create custom sports, categories and rounds.
+- [ ] Admins can create custom sports and houses.
 - [ ] Every match has exactly two distinct houses from its own event.
-- [ ] Match date, start time and free-text playing area are displayed.
+- [ ] Match date, houses, category and round are displayed.
 - [ ] Simultaneous matches and rescheduling are supported.
 - [ ] All match statuses can be viewed and filtered.
-- [ ] Scores and winners can be edited after completion.
-- [ ] Completed matches require a valid winning house and decisive final numerical scores; draws cannot be published.
-- [ ] Ongoing matches can have equal scores without being treated as draws.
+- [ ] Winners can be edited after completion.
+- [ ] Completed matches require a valid winning house; draws cannot be published.
 - [ ] Match results never automatically change leaderboard points.
 - [ ] Points can be added/deducted with a required reason and history.
 - [ ] Deductions that would produce negative points are rejected.
@@ -636,10 +618,10 @@ Exit criteria: acceptance criteria below pass and the pilot is usable.
 - [ ] Load-test measurements, cache behavior, resource headroom, hosting eligibility and remediation decisions are documented before launch.
 
 - [ ] A saved public media path, including each supported derivative, denies anonymous access immediately after unpublishing. Test with a warm cache and a separate browser session.
-- [ ] Two admins opening the same match revision cannot overwrite each other. An old session loses access after branch reassignment and a temporary credential expires or is consumed.
+- [ ] Two admins opening the same match revision cannot overwrite each other. An old session loses access after branch reassignment or a password change.
 - [ ] A lost points response followed by retry returns one receipt and one ledger entry. Reusing the key for another amount fails without changing standings.
 - [ ] Deletion racing a child write leaves no orphan. Interrupted media cleanup can resume, and deleting a branch revokes its admins’ access.
-- [ ] An event without categories or rounds supports a complete match. A category-specific round rejects a mismatched category.
+- [ ] A match without a category or round can be completed.
 - [ ] An operator successfully restores event data and media and demonstrates restricted log export and deletion.
 
 ## 16. Out Of Scope For Initial Release
@@ -651,9 +633,9 @@ Exit criteria: acceptance criteria below pass and the pilot is usable.
 - Automatic leaderboard points based on match outcomes
 - Separate venue maps or playing-area management directories
 - Match end times and automatic schedule conflict detection
-- Sport-specific complex textual score formats
+- Match scores, start times and playing areas
 - Draws or tied match results
-- WebSockets, polling or automatic real-time score/leaderboard push
+- WebSockets, polling or automatic real-time result/leaderboard push
 - Cross-event or cross-branch cumulative leaderboards
 - General administrator activity logs and recoverable trash
 - Certificates, medals, individual player statistics and notification integrations unless separately requested as future features
@@ -669,8 +651,8 @@ College decisions before launch also include the hosting account and budget, ope
 Implementation defaults for v1.4:
 - Supporting stack beyond confirmed Next.js, MongoDB and Cloudinary, including Atlas, Mongoose, Auth.js and initial deployment provider. Next.js runtime logs are retained for diagnostics; Cloudinary stores images, logos and restricted technical log archives. The deployment owner exports sanitized archives on demand and removes each archive within 30 days by default. Record the expiry at export and verify removal during operator review.
 - One multi-tenant database, with server-side scope enforcement.
-- Points transaction history plus an atomic materialized balance and event-scoped sequence for first-to-reach tie-breaking. Pilot defaults: use most recent arrival at a balance, zero-point creation order, reject equal final scores.
-- Stable URLs, optional round order, scoped categories and rounds.
+- Points transaction history plus an atomic materialized balance and event-scoped sequence for first-to-reach tie-breaking. Pilot defaults: use most recent arrival at a balance, zero-point creation order, no draws.
+- Stable URLs; fixed category and round options on matches.
 - Safe deletion of dependencies and compensating points corrections.
 - Local timezone, secure admin password reset and session handling.
 - API shapes, database indexes, validation and phased delivery approach. Section 13 defines the proposed 350-user peak, 500-user margin, cache/pool strategy and performance acceptance targets; exact cache lifetimes, pool sizes, deployment regions and plan tiers must be tuned using measurements.
@@ -683,7 +665,7 @@ The tie-break policy and prohibition on draws are confirmed. Use the documented 
 - MongoDB models, indexes and initial Super Admin setup procedure.
 - Fully functional Super Admin and Branch Admin dashboards.
 - Responsive public Hexaverse sports event website.
-- Working dynamic routes, match management, score updates, automatic leaderboard with first-to-reach tie-breaking and refresh-based public updates, and announcement functionality.
+- Working dynamic routes, match management, result updates, automatic leaderboard with first-to-reach tie-breaking and refresh-based public updates, and announcement functionality.
 - Cloudinary integration for images and logos, with a documented private technical log archive workflow.
 - Environment variable example file without secrets.
 - Test suite, k6 load-test scripts/scenarios and documented results for 350/500 concurrent visitors, including latency, errors, cache behavior, database capacity and deployment readiness.

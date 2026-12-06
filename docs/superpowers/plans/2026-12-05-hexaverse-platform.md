@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. UI tasks (marked 🎨) REQUIRED SUB-SKILL: impeccable:impeccable. Every code task: ponytail full mode (stdlib/native/installed deps first, no speculative abstractions).
 
-**Goal:** Multi-branch college sports event platform: public site, Branch Admin and Super Admin dashboards, manual matches/scores, ledger-backed house leaderboard with first-to-reach tie-break.
+**Goal:** Multi-branch college sports event platform: public site, Branch Admin and Super Admin dashboards, manual house-vs-house matches with winners, ledger-backed house leaderboard with first-to-reach tie-break.
 
 **Architecture:** One Next.js App Router app. Server Components read through shared `src/services/*` functions; admin UI writes through thin Route Handlers that call the same services. One MongoDB (Atlas, replica set) with branch/event-scoped docs; every event-scoped write runs in a transaction that bumps the event's `guardVersion` (serializes writes against deletion and reference races). Cloudinary `authenticated` assets streamed through an app route that re-checks publication per request.
 
@@ -14,13 +14,15 @@
 
 - Timezone: `Asia/Kolkata`. Event `startDate`/`endDate` stored as `YYYY-MM-DD` strings (inclusive calendar dates); `scheduledAt` stored as UTC `Date`.
 - Points: signed whole numbers, nonzero, `Number.isSafeInteger`; total never negative, never exceeds `Number.MAX_SAFE_INTEGER`.
-- Scores: finite, non-negative numbers; `null` = unset (≠ 0).
+- Matches: house vs house only — no scores, start time or playing area. `scheduledAt` holds the match day (Kolkata midnight). A completed match needs a winner.
+- Category and round are fixed options in code (`src/lib/utils.ts`): category `mens | womens`, round `qualifier | semi-final | final`, both optional. No category/round collections.
+- Passwords: at least 6 characters (admins and Super Admin). The Super Admin sets Branch Admin passwords directly; no temporary passwords or forced change.
 - Match statuses: `upcoming | ongoing | completed | postponed | cancelled`. Event publication: `draft | published`; lifecycle: `upcoming | ongoing | completed` (manual).
 - Draft events and all their children/media: 404 for anonymous users on pages, APIs and media.
 - Errors: 400 validation, 401 unauthenticated, 403 out of scope, 404 not found/hidden, 409 conflict (stale revision, idempotency mismatch, blocked delete), 500 generic (no internals).
 - No WebSockets, polling, Redis, Express, microservices. Refresh/navigation shows committed data.
 - Never commit secrets or default passwords; `.env.example` only.
-- Brand colours: `brand/tokens.css` (navy + azure + ultraviolet + magenta). Never use yellow, red or green in UI; the logo `brand/hexaverse-logo.png` is used as-is and is the only exception; house colours are admin data. Light theme is the public default (phones outdoors). Typography still pending.
+- Brand: `brand/tokens.css`, "floodlit night stadium" (logo navy fields, cobalt actions, signal ice-blue owns every live state). Never use yellow, red or green in UI; the logo `brand/hexaverse-logo.png` (plus crest-only `public/brand/hexaverse-mark.png`) is used as-is and is the only exception; house colours are admin data. Light porcelain content ground for phones outdoors. Fonts: Big Shoulders (display) + Hanken Grotesk (body) via `next/font`. Motion is CSS-only and off under `prefers-reduced-motion`. UI name is "Hexaverse", never "Hexaverse 3.0".
 - Git commits: **no co-author trailers** (user's global rule).
 - Upload cap: 4 MB (Vercel function body limit 4.5 MB); types: JPEG, PNG, WebP (magic-byte checked).
 
@@ -48,14 +50,14 @@ src/
   auth.ts               Auth.js config (credentials)
   services/
     guard.ts            requireActor, assertBranch, guardEvent, guardBranch
-    users.ts branches.ts events.ts houses.ts sports.ts categories.ts rounds.ts
+    users.ts branches.ts events.ts houses.ts sports.ts
     matches.ts points.ts announcements.ts media.ts deletion.ts public.ts
   app/(public)/...      §10 public routes
   app/admin/...  app/super-admin/...   thin pages over components/admin/*
   app/api/...           §11 route handlers (thin)
   components/admin/event/*   shared section components for both admin roles
   components/public/*
-scripts/ setup-super-admin.ts, export-logs.ts, delete-expired-logs.ts
+scripts/ setup-super-admin.mts, export-logs.mts, delete-expired-logs.mts, resume-deletions.mts, seed-demo.mts
 tests/ helpers/db.ts, services/*.test.ts
 e2e/*.spec.ts   k6/*.js   docs/*.md
 ```
@@ -70,11 +72,11 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 **Interfaces:** Produces: `startTestDb(): Promise<void>`, `stopTestDb()`, `clearTestDb()` in `tests/helpers/db.ts` (MongoMemoryReplSet, 1 member, sets `process.env.MONGODB_URI`).
 
-- [ ] **Step 1:** `git init`; `npx create-next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias "@/*"`
-- [ ] **Step 2:** Install: `mongoose next-auth@beta bcryptjs zod react-hook-form @hookform/resolvers cloudinary lucide-react`; dev: `vitest mongodb-memory-server @playwright/test`. `npx shadcn@latest init`.
-- [ ] **Step 3:** Write `tests/smoke.test.ts`: starts test DB, runs `mongoose.connection.transaction(async s => Model.create([{}], {session: s}))`, asserts 1 doc. (Proves transactions work — §14 Phase 1.)
-- [ ] **Step 4:** Run `npx vitest run` → PASS. `npm run lint && npm run build` → success.
-- [ ] **Step 5:** `.env.example`: `MONGODB_URI= AUTH_SECRET= CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= APP_ORIGIN=`. Commit `chore: scaffold`.
+- [x] **Step 1:** `git init`; `npx create-next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias "@/*"`
+- [x] **Step 2:** Install: `mongoose next-auth@beta bcryptjs zod react-hook-form @hookform/resolvers cloudinary lucide-react`; dev: `vitest mongodb-memory-server @playwright/test`. `npx shadcn@latest init`.
+- [x] **Step 3:** Write `tests/smoke.test.ts`: starts test DB, runs `mongoose.connection.transaction(async s => Model.create([{}], {session: s}))`, asserts 1 doc. (Proves transactions work — §14 Phase 1.)
+- [x] **Step 4:** Run `npx vitest run` → PASS. `npm run lint && npm run build` → success.
+- [x] **Step 5:** `.env.example`: `MONGODB_URI= AUTH_SECRET= CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= APP_ORIGIN=`. Commit `chore: scaffold`.
 
 ### Task 2: Env + DB connection
 
@@ -82,27 +84,27 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 **Interfaces:** Produces `env` (typed), `connectDb(): Promise<typeof mongoose>`.
 
-- [ ] **Step 1:** Test: `Promise.all([connectDb(), connectDb(), connectDb()])` → all resolve to same instance and `mongoose.connections.length === 1`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement: cache promise on `globalThis.__mongoose`; options `{ maxPoolSize: 10, minPoolSize: 0, serverSelectionTimeoutMS: 5000, waitQueueTimeoutMS: 5000 }` (`// ponytail: pool sizes are starting values, tune after k6 (Task 30)`). `env.ts` parses with zod, throws on missing; import `server-only`.
-- [ ] **Step 4:** Run → PASS. Commit `feat: cached db connection`.
+- [x] **Step 1:** Test: `Promise.all([connectDb(), connectDb(), connectDb()])` → all resolve to same instance and `mongoose.connections.length === 1`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Implement: cache promise on `globalThis.__mongoose`; options `{ maxPoolSize: 10, minPoolSize: 0, serverSelectionTimeoutMS: 5000, waitQueueTimeoutMS: 5000 }` (`// ponytail: pool sizes are starting values, tune after k6 (Task 28)`). `env.ts` parses with zod, throws on missing; import `server-only`.
+- [x] **Step 4:** Run → PASS. Commit `feat: cached db connection`.
 
 ### Task 3: Models + indexes
 
-**Files:** Create `src/models/{User,Branch,Event,House,Sport,Category,Round,Match,PointTransaction,Announcement,Media,LogArchive,RateLimit}.ts`; Test `tests/models/indexes.test.ts`
+**Files:** Create `src/models/{User,Branch,Event,House,Sport,Match,PointTransaction,Announcement,Media,LogArchive,RateLimit}.ts`; Test `tests/models/indexes.test.ts`
 
 **Interfaces:** Produces Mongoose models with §9 fields plus these decisions:
 - `Branch`, `Event`: `deletionState: 'active'|'deleting'` (default active), `guardVersion: number` (default 0).
 - `Event`: `firstPublishedAt: Date|null`, `pointsSequence: number` (default 0), `startDate`/`endDate: string`.
-- `User`: `+ temporaryPasswordConsumedAt: Date|null`, `role: 'super_admin'|'branch_admin'`.
-- `Match`: `revision: number` default 0; scores `number|null`.
+- `User`: `role: 'super_admin'|'branch_admin'`, `sessionVersion`; no temporary-password fields.
+- `Match`: `revision: number` default 0; `category`/`round` string enums (nullable); no scores or playing area.
 - `PointTransaction`: `adminId`, `adminName` (historical actor id survives deletion).
 - `Media`: `pendingDeletion: boolean`.
 - `RateLimit`: `{ key (unique), count, expiresAt }` TTL index `expireAfterSeconds: 0`.
-- Indexes exactly as §9 list; categories unique `(eventId, sportId, name)`, rounds unique `(eventId, sportId, categoryId, name)`.
+- Indexes exactly as §9 list.
 
-- [ ] **Step 1:** Test: after `Promise.all(models.map(m => m.syncIndexes()))`, inserting two branches with same slug throws code 11000; same house slug in two different events succeeds; same house slug in one event throws.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement models (`timestamps: true`; reuse `mongoose.models.X ??` pattern for HMR). **Step 4:** Run → PASS. **Step 5:** Commit `feat: models and indexes`.
+- [x] **Step 1:** Test: after `Promise.all(models.map(m => m.syncIndexes()))`, inserting two branches with same slug throws code 11000; same house slug in two different events succeeds; same house slug in one event throws.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement models (`timestamps: true`; reuse `mongoose.models.X ??` pattern for HMR). **Step 4:** Run → PASS. **Step 5:** Commit `feat: models and indexes`.
 
 ### Task 4: Errors + route wrapper + time helper
 
@@ -113,31 +115,31 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 - `route(handler: (req: Request, ctx) => Promise<unknown>): (req, ctx) => Promise<Response>` — JSON-encodes result; maps `AppError`→its status, `ZodError`→400 with `issues`, Mongo 11000→409, else 500 `{error:'Internal error'}` + `console.error`. For non-GET: reject 403 if `Origin` header ≠ `env.APP_ORIGIN` (CSRF).
 - `toKolkataDate(d: Date): string` via `Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kolkata'})`.
 
-- [ ] **Step 1:** Tests: `toKolkataDate(new Date('2026-03-01T19:00:00Z')) === '2026-03-02'`; wrapper returns 400 for ZodError, 409 for `{code:11000}`, 500 body without stack, 403 for POST with `Origin: https://evil.test`.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit.
+- [x] **Step 1:** Tests: `toKolkataDate(new Date('2026-03-01T19:00:00Z')) === '2026-03-02'`; wrapper returns 400 for ZodError, 409 for `{code:11000}`, 500 body without stack, 403 for POST with `Origin: https://evil.test`.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit.
 
 ### Task 5: Authentication
 
 **Files:** Create `src/auth.ts`, `src/app/api/auth/[...nextauth]/route.ts`, `src/lib/ratelimit.ts`, `src/services/users.ts` (auth part), `src/app/admin/login/page.tsx`, `src/app/admin/change-password/page.tsx`, `scripts/setup-super-admin.ts`; Test `tests/services/auth.test.ts`
 
 **Interfaces:** Produces
-- `verifyLogin(email, password, ip): Promise<{id, sessionVersion, mustChangePassword}>` — throws 401 generic; temp password expired or consumed → 401; on temp login sets `temporaryPasswordConsumedAt`.
+- `verifyLogin(email, password, ip): Promise<{id, sessionVersion}>` — throws 401 generic (wrong password, unknown or inactive user).
 - `hit(key: string, limit: number, windowSec: number): Promise<void>` throws 429-style `AppError` (add 429 to AppError union). Login: `login:${email}` 5/900s and `login-ip:${ip}` 20/900s.
-- `changePassword(userId, current, next)`: min length 12, bcrypt cost 12, clears temp fields, `sessionVersion++`.
+- `changePassword(userId, current, next)`: min length 6, bcrypt cost 12, `sessionVersion++`, limited `hit('pwchange:'+userId, 5, 900)`.
 - JWT carries `{ uid, sv }` only. Cookies: Auth.js defaults (HttpOnly, Secure in prod, SameSite=Lax).
 - `scripts/setup-super-admin.ts`: reads email/name from argv, password prompted from stdin, refuses if any super admin exists (one-time).
 
-- [ ] **Step 1:** Tests: correct password ok; wrong → 401; 6th attempt in window → 429 even with right password; temp password works once then 401; temp after 24h → 401; changePassword bumps `sessionVersion`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Login page: email/password form (RHF+zod), generic error. Commit `feat: admin auth`.
+- [x] **Step 1:** Tests: correct password ok; wrong → 401; 6th attempt in window → 429 even with right password; inactive user → 401; changePassword bumps `sessionVersion`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5:** Login page: email/password form (RHF+zod), generic error. Commit `feat: admin auth`.
 
 ### Task 6: Authorization guards
 
-**Files:** Create `src/services/guard.ts`, `src/middleware.ts` (only redirect unauthenticated `/admin/*`, `/super-admin/*` to login — not the security boundary); Test `tests/services/guard.test.ts`
+**Files:** Create `src/services/guard.ts`, `src/proxy.ts` (Next 16 name for middleware; only redirect unauthenticated `/admin/*`, `/super-admin/*` to login — not the security boundary); Test `tests/services/guard.test.ts`
 
 **Interfaces:** Produces
 - `type Actor = { id: string; name: string; role: 'super_admin'|'branch_admin'; branchId: string|null }`
-- `requireActor(opts?: {allowMustChange?: boolean}): Promise<Actor>` — reads Auth.js session, loads user lean; 401 if missing/inactive/`sv !== sessionVersion`/branch admin whose branch is `deleting`; 403 if `mustChangePassword` and not allowed.
+- `requireActor(): Promise<Actor>` — reads Auth.js session, loads user lean; 401 if missing/inactive/`sv !== sessionVersion`/branch admin whose branch is `deleting`.
 - `requireSuperAdmin(): Promise<Actor>`
 - `assertBranch(actor, branchId): void` — 403 unless super admin or `actor.branchId === branchId`.
 - `guardEvent(branchId, eventId, session): Promise<EventDoc>` — `findOneAndUpdate({_id: eventId, branchId, deletionState:'active'}, {$inc:{guardVersion:1}}, {session, new:true})`; null → 404. `// ponytail: serializes all writes per event; fine at college write volume`
@@ -145,8 +147,8 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 - `withTx<T>(fn: (s: ClientSession) => Promise<T>): Promise<T>` = `mongoose.connection.transaction`.
 - For unit tests `requireActor` takes an injectable `getSession` default param.
 
-- [ ] **Step 1:** Tests: branch admin A `assertBranch(A, B)` → 403; deactivated user → 401; bumped sessionVersion → 401; reassigned admin (branchId changed + sv bump) → 401; `guardEvent(branchB, eventOfA)` → 404; `guardEvent` on deleting event → 404.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit `feat: rbac guards`.
+- [x] **Step 1:** Tests: branch admin A `assertBranch(A, B)` → 403; deactivated user → 401; bumped sessionVersion → 401; reassigned admin (branchId changed + sv bump) → 401; `guardEvent(branchB, eventOfA)` → 404; `guardEvent` on deleting event → 404.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit `feat: rbac guards`.
 
 ### Task 7: Phase-1 gate (manual)
 
@@ -162,23 +164,23 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 **Interfaces:** `branchInput = z.object({ name: z.string().trim().min(1).max(100), slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(60), description: z.string().max(2000).optional(), logoMediaId: z.string().optional() })`; `createBranch(actor, input)`, `updateBranch(actor, id, patch)` (slug immutable — branches are public on creation), `listBranches(actor)`. Delete wired in Task 14.
 
-- [ ] Tests: non-super-admin → 403; duplicate slug → 409; patch with `slug` → 400 "slug cannot change". FAIL → implement → PASS → commit.
+- [x] Tests: non-super-admin → 403; duplicate slug → 409; patch with `slug` → 400 "slug cannot change". FAIL → implement → PASS → commit.
 
 ### Task 9: Admin accounts
 
-**Files:** `src/services/users.ts` (management), `src/app/api/admin/users/route.ts`, `[id]/route.ts`, `[id]/reset-password/route.ts`; Test `tests/services/users.test.ts`
+**Files:** `src/services/users.ts` (management), `src/app/api/admin/users/route.ts`, `[id]/route.ts`, `[id]/reset-password/route.ts` (sets a new password); Test `tests/services/users.test.ts`
 
-**Interfaces:** `createBranchAdmin(actor, {name,email,branchId}) -> {user, temporaryPassword}`; `resetPassword(actor, id) -> {temporaryPassword}`; `updateAdmin(actor, id, {active?, branchId?, name?})`. Temp password = `crypto.randomBytes(12).toString('base64url')`, `mustChangePassword: true`, expires now+24h. Reset/deactivate/reassign → `sessionVersion++`. Super-admin-only. `passwordHash` never returned (`select: false`). Sensitive-action limit: `hit('reset:'+actor.id, 10, 3600)`.
+**Interfaces:** `createBranchAdmin(actor, {name,email,branchId,password}) -> {user}`; `setPassword(actor, id, {password})`; `updateAdmin(actor, id, {active?, branchId?, name?})`. The Super Admin types the password (min 6); no temporary passwords. Set password/deactivate/reassign → `sessionVersion++`. Super-admin-only. `passwordHash` never returned (`select: false`). Sensitive-action limit: `hit('reset:'+actor.id, 10, 3600)`.
 
-- [ ] Tests: two admins same branch OK; admin requires existing active branch; reset bumps sv and old temp fields replaced; response JSON contains no `passwordHash`. FAIL → implement → PASS → commit.
+- [x] Tests: two admins same branch OK; admin requires existing active branch; set password bumps sv and the new password logs in; password under 6 chars → 400; response JSON contains no `passwordHash`. FAIL → implement → PASS → commit.
 
 ### Task 10: 🎨 Admin shell + Super Admin UI
 
 **Files:** `src/components/admin/{Shell,ScopeBar,ConfirmDialog,FormField}.tsx`, `src/app/super-admin/{dashboard,branches,branches/new,branches/[branchId],admins}/page.tsx`
 
-- [ ] **Step 1:** Run `impeccable:impeccable` to set the admin design direction (neutral tokens; brand kit pending). Install shadcn components needed (button, input, form, table, dialog, select, badge, sonner).
-- [ ] **Step 2:** Build pages: overview counts, branch list/create/edit, admins list/create (shows temp password once with copy button)/reset/deactivate/reassign. `ScopeBar` always shows current branch/event (§7).
-- [ ] **Step 3:** Playwright `e2e/super-admin.spec.ts`: login super admin → create branch → create admin → logout → login as admin with temp → forced change-password → lands on `/admin/dashboard`. Run `npx playwright test e2e/super-admin.spec.ts` → PASS. Commit.
+- [x] **Step 1:** Run `impeccable:impeccable` to set the admin design direction (neutral tokens; brand kit pending). Install shadcn components needed (button, input, form, table, dialog, select, badge, sonner).
+- [x] **Step 2:** Build pages: overview counts, branch list/create/edit, admins list (first, add form beside it)/create with password/set password/deactivate/reassign. `ScopeBar` always shows current branch/event (§7).
+- [x] **Step 3:** Playwright `e2e/super-admin.spec.ts`: login super admin → create branch → create admin with a password → logout → login as that admin → lands on `/admin/dashboard`. Run `npx playwright test e2e/super-admin.spec.ts` → PASS. Commit.
 
 ---
 
@@ -190,20 +192,20 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 **Interfaces:** `createEvent(actor, branchId, input)`, `updateEvent(actor, branchId, eventId, patch)`, `listEvents(actor, branchId)`, `getEventForAdmin(actor, branchId, eventId)`. Rules: `endDate >= startDate`; slug unique per branch; slug change 400 if `firstPublishedAt`; first publish sets `firstPublishedAt`; date edit rejected 409 if any match has `toKolkataDate(scheduledAt)` outside new window (message names count); all writes via `withTx` + `guardBranch`.
 
-- [ ] Tests: end<start → 400; Branch Admin of other branch → 403; publish then slug edit → 400, name edit → OK; date shrink excluding a match → 409; publication and lifecycle change independently. FAIL → implement → PASS → commit.
+- [x] Tests: end<start → 400; Branch Admin of other branch → 403; publish then slug edit → 400, name edit → OK; date shrink excluding a match → 409; publication and lifecycle change independently. FAIL → implement → PASS → commit.
 
-### Task 12: Houses, sports, categories, rounds
+### Task 12: Houses, sports
 
-**Files:** `src/services/{houses,sports,categories,rounds}.ts`, matching `api/admin/.../[eventId]/{houses,sports,categories,rounds}/route.ts` + `[id]/route.ts`; Tests per service
+**Files:** `src/services/{houses,sports}.ts`, matching `api/admin/.../[eventId]/{houses,sports}/route.ts` + `[id]/route.ts`; Tests per service
 
 **Interfaces:** CRUD `create/update/remove/list` with signature `(actor, branchId, eventId, ...)`. Decisions:
-- `createHouse`: inside tx, `ev = guardEvent(...)`, `$inc pointsSequence`, house gets `totalPoints:0, pointsReachedOrder: ev.pointsSequence, pointsReachedAt: now`.
+- `createHouse`: inside tx, `ev = guardEvent(...)`, `$inc pointsSequence`, house gets `totalPoints:0, pointsReachedOrder: ev.pointsSequence, pointsReachedAt: now`; optional `logoMediaId` accepted on create (checked with `assertMedia`).
 - House/sport slug editable only while `event.firstPublishedAt == null`.
-- Category requires `sportId` in same event. Round: `sportId` required, `categoryId` optional but must belong to that sport.
-- `remove*` → 409 with reason when referenced: house by matches or pointTransactions; sport by categories/rounds/matches; category by rounds/matches; round by matches. Check inside the same tx after `guardEvent`.
+- Categories and rounds are not records (fixed options on the match, Task 17).
+- `remove*` → 409 with reason when referenced: house by matches or pointTransactions; sport by matches. Check inside the same tx after `guardEvent`.
 - Every referenced id is looked up with `{_id, eventId}` → 404 otherwise.
 
-- [ ] Tests: new house sequence > previous house's; sport from event B used in category of event A → 404; round with category of another sport → 400; delete sport with category → 409; delete house with ledger history → 409. FAIL → implement → PASS → commit.
+- [x] Tests: new house sequence > previous house's; logo (on create or edit) must be media of this event; delete sport with a match → 409; delete house with ledger history → 409. FAIL → implement → PASS → commit.
 
 ### Task 13: Media
 
@@ -214,7 +216,7 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 - `canServeMedia(mediaId, actor|null): Promise<{publicId}|null>` — branch media: branch active; event media: event published & active, or actor in scope.
 - Media route: `?w=` ∈ {320, 640, 1280} (default 640), signed URL `{type:'authenticated', sign_url:true, width:w, crop:'limit', fetch_format:'auto', quality:'auto'}`, `fetch` and stream body; headers `Cache-Control: private, no-store`. 404 when not servable. Use `<img>` / `next/image unoptimized` for these.
 
-- [ ] Tests: 5 MB → 400; PNG renamed with `.exe` content → 400; draft event media anonymous → null; published → ok; unpublish → null again; branch admin B uploading to branch A → 403. FAIL → implement → PASS → commit.
+- [x] Tests: 5 MB → 400; PNG renamed with `.exe` content → 400; draft event media anonymous → null; published → ok; unpublish → null again; branch admin B uploading to branch A → 403. FAIL → implement → PASS → commit.
 
 ### Task 14: Deletion cascades
 
@@ -226,14 +228,14 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 3. Media: set `pendingDeletion`, call Cloudinary `destroy`, delete doc only on success; failures stay for `resumeDeletions`.
 4. Delete parent last (only if no media left).
 
-- [ ] Tests: event deletion removes houses/matches/points/announcements of that event only; concurrent `createHouse` racing `deleteEvent` → either house deleted or 404, never orphan (run both with `Promise.allSettled`, then assert `House.countDocuments({eventId}) === 0`); Cloudinary destroy failing → parent kept, `resumeDeletions` finishes it; deleted branch's admin → `requireActor` 401. FAIL → implement → PASS → commit.
+- [x] Tests: event deletion removes houses/matches/points/announcements of that event only; concurrent `createHouse` racing `deleteEvent` → either house deleted or 404, never orphan (run both with `Promise.allSettled`, then assert `House.countDocuments({eventId}) === 0`); Cloudinary destroy failing → parent kept, `resumeDeletions` finishes it; deleted branch's admin → `requireActor` 401. FAIL → implement → PASS → commit.
 
 ### Task 15: 🎨 Admin event workspace (shared by both roles)
 
-**Files:** `src/components/admin/event/{EventForm,HousesSection,SportsSection,CategoriesSection,RoundsSection,ImageUpload}.tsx`; pages `src/app/admin/{dashboard,events,events/new,events/[eventId]/[section]}/page.tsx` and `src/app/super-admin/branches/[branchId]/events/[[...rest]]/page.tsx` rendering the same components.
+**Files:** `src/components/admin/event/{EventArea,EventForm,MasterSections,RecordSection,ImageUpload}.tsx` (houses + sports in `MasterSections`); pages `src/app/admin/(branch)/{dashboard,events/[[...rest]]}/page.tsx` and `src/app/super-admin/branches/[branchId]/events/[[...rest]]/page.tsx` rendering the same components.
 
-- [ ] Use `impeccable:impeccable` for layout. Every form: zod resolver, inline errors, saving/saved state, server 400/409 message shown. Destructive actions use `ConfirmDialog` naming the target and consequences (§5.10).
-- [ ] Playwright: branch admin creates event, 2 houses, sport, category, round, publishes. PASS → commit.
+- [x] Use `impeccable:impeccable` for layout. Every form: zod resolver, inline errors, saving/saved state, server 400/409 message shown. Destructive actions use `ConfirmDialog` naming the target and consequences (§5.10).
+- [x] Playwright: branch admin creates event, 2 houses, sport, publishes. PASS → commit.
 
 ### Task 16: Log archive scripts
 
@@ -241,7 +243,7 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 **Interfaces:** `export-logs <file>`: reads exported Vercel log file, redacts (`/(password|token|secret|authorization|cookie)\S*/gi`, emails), uploads as `resource_type:'raw', type:'authenticated'`, creates `LogArchive` with `expiresAt = now + 30d`. `delete-expired-logs`: destroys expired archives.
 
-- [ ] Test `tests/scripts/redact.test.ts`: `redact('password=abc a@b.com')` contains neither `abc` nor `a@b.com`. PASS → commit.
+- [x] Test `tests/scripts/redact.test.ts`: `redact('password=abc a@b.com')` contains neither `abc` nor `a@b.com`. PASS → commit.
 
 ---
 
@@ -252,15 +254,14 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 **Files:** `src/services/matches.ts`, `api/admin/.../matches/route.ts`, `[id]/route.ts`; Test `tests/services/matches.test.ts`
 
 **Interfaces:** `createMatch(actor, branchId, eventId, input)`, `updateMatch(actor, branchId, eventId, matchId, patch & {revision:number})`, `listMatchesAdmin(...filters)`. Validation of the **resulting** record (`validateMatch(m, refs)`):
-- house1 ≠ house2, both in event; sport in event; category/round belong to sport; round with categoryId requires same categoryId.
+- house1 ≠ house2, both in event; sport in event; category ∈ `mens|womens`, round ∈ `qualifier|semi-final|final` (or null).
 - `toKolkataDate(scheduledAt)` within event dates (else 400 "extend event dates first").
-- scores finite ≥ 0 or null.
-- `completed` ⇒ both scores set, scores unequal, winner ∈ {house1, house2}. Winner never inferred.
+- `completed` ⇒ winner ∈ {house1, house2}. Winner never inferred.
 - non-completed status from completed ⇒ winner cleared.
 - Update: `findOneAndUpdate({_id, eventId, revision}, {$set: next, $inc:{revision:1}})` in tx with `guardEvent`; null ⇒ 409 "Match changed — reload".
 - Never touches points.
 
-- [ ] Tests: same house twice → 400; house from other event → 404; complete with equal scores → 400; complete without winner → 400; ongoing equal scores OK; stale revision → 409; reopen clears winner; completing does not change any `totalPoints`; match with no category/round valid. FAIL → implement → PASS → commit.
+- [x] Tests: same house twice → 400; house from other event → 404; complete without winner → 400; winner not in match → 400; unknown category → 400; stale revision → 409; reopen clears winner; completing does not change any `totalPoints`; match with no category/round valid. FAIL → implement → PASS → commit.
 
 ### Task 18: Points + leaderboard
 
@@ -281,7 +282,7 @@ create PointTransaction{..., balanceAfter, pointsReachedOrder, adminName}
 ```
 Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, _id:1}).select(public fields).lean()`, rank = index+1.
 
-- [ ] Tests (spec values): Red +100 → 100, −20 → 80, −90 → 400 and balance 80; amount 0 → 400; empty reason → 400; Red reaches 100 then Blue reaches 100 → Red rank 1; Blue +20 → Blue rank 1; Red leaves 100 and returns → ranks behind a house that sat at 100 earlier; replay same requestId → same receipt, one ledger row; same requestId different amount → 409, balance unchanged; 10 concurrent −30 on balance 100 → final ≥ 0 and ledger sum = balance. FAIL → implement → PASS → commit.
+- [x] Tests (spec values): Red +100 → 100, −20 → 80, −90 → 400 and balance 80; amount 0 → 400; empty reason → 400; Red reaches 100 then Blue reaches 100 → Red rank 1; Blue +20 → Blue rank 1; Red leaves 100 and returns → ranks behind a house that sat at 100 earlier; replay same requestId → same receipt, one ledger row; same requestId different amount → 409, balance unchanged; 10 concurrent −30 on balance 100 → final ≥ 0 and ledger sum = balance. FAIL → implement → PASS → commit.
 
 ### Task 19: Announcements
 
@@ -289,14 +290,14 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 **Interfaces:** CRUD `(actor, branchId, eventId, ...)`; fields title ≤ 200, message ≤ 5000 (plain text, rendered as text — no HTML), optional `displayOrder`. List order: `displayOrder` asc (nulls last), then `createdAt` desc.
 
-- [ ] Tests: scoped to event; other branch → 403; ordering as above. PASS → commit.
+- [x] Tests: scoped to event; other branch → 403; ordering as above. PASS → commit.
 
 ### Task 20: 🎨 Admin competition UI
 
-**Files:** `src/components/admin/event/{MatchesSection,MatchForm,PointsSection,AnnouncementsSection}.tsx`
+**Files:** `src/components/admin/event/{CompetitionSections,MatchForm,PointsForm}.tsx` (matches, points, announcements)
 
-- [ ] `impeccable:impeccable` pass. MatchForm sends `revision`; on 409 shows "reload" action. PointsSection: add/deduct toggle, required reason, `requestId = crypto.randomUUID()` generated once per form open (reused on retry), ledger table paginated.
-- [ ] Playwright: schedule match, enter scores, complete with winner, add/deduct points, leaderboard order updates. PASS → commit.
+- [x] `impeccable:impeccable` pass. MatchForm: houses, sport, category/round selects, date (`type="date"` within event dates), status, winner; sends `revision`; on 409 shows "reload" action. PointsSection: add/deduct toggle, required reason, `requestId = crypto.randomUUID()` generated once per form open (reused on retry), ledger table paginated.
+- [x] Playwright: schedule match, complete with winner, add/deduct points, leaderboard order updates. PASS → commit.
 
 ---
 
@@ -308,31 +309,34 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 **Interfaces:** `listPublicBranches()`, `getPublicBranch(slug)`, `getPublicEvent(branchSlug, eventSlug)` (published & active only, else `notFound`), `listPublicMatches(event, filters: {sport?, category?, round?, date?, house?, status?, page?})` (50/page, indexed query), `getPublicMatch(event, id)`, `listPublicHouses/Sports(event)`, `getPublicHouse/Sport(event, slug)`, `listPublicAnnouncements(event)`. All lean + projection of public fields only (no `adminId`, `guardVersion`, etc.). Invalid ObjectId → notFound.
 
-- [ ] Tests: draft event → null; match id from another event under this event's slug → null; projection lacks `adminId`; filters combine. PASS → commit.
+- [x] Tests: draft event → null; match id from another event under this event's slug → null; projection lacks `adminId`; filters combine. PASS → commit.
 
 ### Task 22: 🎨 Public pages
 
-**Files:** `src/app/(public)/page.tsx`, `branches/page.tsx`, `branches/[branchSlug]/page.tsx`, `branches/[branchSlug]/[eventSlug]/{page,layout}.tsx` + `matches`, `matches/[matchId]`, `leaderboard`, `houses`, `houses/[houseSlug]`, `sports`, `sports/[sportSlug]`, `announcements`, `guidelines`; `loading.tsx`, `error.tsx`, `not-found.tsx`; `src/components/public/{MatchFilters,MatchCard,AnnouncementTicker,LeaderboardTable}.tsx`
+**Files:** `src/app/(public)/page.tsx`, `branches/page.tsx`, `branches/[branchSlug]/page.tsx`, `branches/[branchSlug]/[eventSlug]/{page,layout}.tsx` + `matches`, `matches/[matchId]`, `leaderboard`, `houses`, `houses/[houseSlug]`, `sports`, `sports/[sportSlug]`, `announcements`, `guidelines`; `error.tsx` (no `loading.tsx`: a Suspense boundary streams HTTP 200 before `notFound()`, so draft URLs would not 404; the event tabs show a pending bar instead); `src/components/public/{MatchFilters,MatchCard,AnnouncementTicker,LeaderboardTable}.tsx`
 
-- [ ] `impeccable:impeccable` for the public direction (mobile-first, neutral tokens). Pages are Server Components with `export const dynamic = 'force-dynamic'` for now (uncached reads; caching in Task 25).
-- [ ] MatchFilters: plain `<form method="get">` with `<select>`s → URL query params (native, works without JS); "All" options + clear link.
-- [ ] AnnouncementTicker: CSS animation, pause `<button aria-pressed>`, `@media (prefers-reduced-motion: reduce)` → static; full list in section page.
-- [ ] House colours always paired with name text. Rules/guidelines rendered as plain text with `whitespace-pre-wrap`.
-- [ ] Commit.
+- [x] `impeccable:impeccable` for the public direction (mobile-first, neutral tokens). Pages are Server Components with `export const dynamic = 'force-dynamic'` for now (uncached reads; caching in Task 25).
+- [x] MatchFilters: plain `<form method="get">` with `<select>`s → URL query params (native, works without JS); "All" options + clear link.
+- [x] AnnouncementTicker: CSS animation, pause `<button aria-pressed>`, `@media (prefers-reduced-motion: reduce)` → static; full list in section page.
+- [x] House colours always paired with name text. Rules/guidelines rendered as plain text with `whitespace-pre-wrap`.
+- [x] Commit.
 
 ### Task 23: Public E2E + freshness
 
-**Files:** `e2e/public.spec.ts`, `e2e/freshness.spec.ts`, `e2e/seed.ts`
+**Files:** `e2e/public.spec.ts`, `e2e/freshness.spec.ts`, `e2e/seed.ts`, `scripts/seed-demo.mts` (demo data for local runs)
 
-- [ ] Tests: anonymous browse home→branch→event→matches→match (direct URL works); filters persist in URL; draft event URL 404 and absent from branch page; completed event visible; mismatched `/branches/a/eventOfB` 404; separate context: load leaderboard, admin posts points, reload → new order; admin unpublishes → reload 404 and media URL 404. PASS → commit.
+- [x] Tests: anonymous browse home→branch→event→matches→match (direct URL works); filters persist in URL; draft event URL 404 and absent from branch page; completed event visible; mismatched `/branches/a/eventOfB` 404; separate context: load leaderboard, admin posts points, reload → new order; admin unpublishes → reload 404 and media URL 404. PASS → commit.
 
 ---
 
 ## Phase 6 — Branding, caching, polish (exit: consistent branding, usable mobile/desktop)
 
-### Task 24: 🎨 Brand kit (colours + logo supplied; fonts pending)
+### Task 24: 🎨 Brand kit + redesign
 
-- [ ] Copy `brand/` assets to `public/brand/`; import `brand/tokens.css` into `globals.css` and map to Tailwind `@theme`; pick a display face; `impeccable:impeccable` critique + audit on public and admin; fix findings. Commit.
+- [x] Copy `brand/` assets to `public/brand/` (transparent logo with glow + crest-only mark); import `brand/tokens.css` into `globals.css` and map to Tailwind `@theme`; fonts Big Shoulders + Hanken Grotesk.
+- [x] Public: hero home with crest, branch cards, scoreboard-style match cards and match page, standings with point bars, house tiles. CSS-only motion (entrance, list deal-in, live ping, tab ink, standings bars), off under reduced motion.
+- [x] Admin: branch control-room dashboard (live counts, shortcuts to update results, award points, post news); event tabs grouped "During the fest" / "Setup"; draft banner; sticky save bar on settings; Super Admin overview with stat tiles and branch cards.
+- [ ] Write `DESIGN.md` from the shipped design.
 
 ### Task 25: Public caching + invalidation
 
@@ -375,5 +379,4 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 ## Pending inputs (blockers)
 
-- Typography → Task 24 (colours and logo done).
 - Hosting account/budget, deployment owner, recovery targets → Tasks 7, 28, 29.
