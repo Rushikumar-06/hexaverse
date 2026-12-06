@@ -29,9 +29,10 @@ test('admin requires an existing active branch', async () => {
   await expect(createBranchAdmin(sa, { name: 'X', email: 'x@x.in', branchId: d, password: PW })).rejects.toMatchObject({ status: 404 });
 });
 
-test('password shorter than 12 → ZodError', async () => {
+test('password under 6 → ZodError; 6 is fine', async () => {
   const b = await mkBranch('a');
-  await expect(createBranchAdmin(sa, { name: 'X', email: 'x@x.in', branchId: b, password: 'short' })).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(createBranchAdmin(sa, { name: 'X', email: 'x@x.in', branchId: b, password: 'abc12' })).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(createBranchAdmin(sa, { name: 'Y', email: 'y@x.in', branchId: b, password: 'six-ch' })).resolves.toBeTruthy();
 });
 
 test('duplicate email → 409', async () => {
@@ -55,7 +56,8 @@ test('setPassword replaces the password and bumps sessionVersion', async () => {
   await setPassword(sa, String(user._id), { password: 'another-password-2' });
   await expect(verifyLogin('one@x.in', PW, 'ip')).rejects.toMatchObject({ status: 401 });
   expect((await verifyLogin('one@x.in', 'another-password-2', 'ip')).sessionVersion).toBe(1);
-  await expect(setPassword(sa, String(user._id), { password: 'short' })).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(setPassword(sa, String(user._id), { password: 'abc12' })).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(createBranchAdmin(sa, { name: 'Y', email: 'y@x.in', branchId: b, password: 'six-ch' })).resolves.toBeTruthy();
 });
 
 test('deactivate and reassign bump sessionVersion; old session rejected', async () => {

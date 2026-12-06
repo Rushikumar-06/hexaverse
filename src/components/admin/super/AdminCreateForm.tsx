@@ -55,8 +55,8 @@ export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchO
           {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       </FormField>
-      <FormField id="password" label="Password" error={errors.password} hint="At least 12 characters. Share it with the admin privately.">
-        <Input {...fieldProps('password', errors)} type="text" required minLength={12} maxLength={200} autoComplete="new-password" spellCheck={false} />
+      <FormField id="password" label="Password" error={errors.password} hint="At least 6 characters. Share it with the admin privately.">
+        <Input {...fieldProps('password', errors)} type="text" required minLength={6} maxLength={200} autoComplete="new-password" spellCheck={false} />
       </FormField>
       {summary && <p role="alert" className="text-sm font-semibold text-destructive sm:col-span-2">{summary}</p>}
       <div className="sm:col-span-2">

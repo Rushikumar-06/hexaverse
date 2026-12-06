@@ -48,7 +48,7 @@ test('visitor reload shows new standings, then 404 after unpublish', async ({ br
   const admin = await adminCtx.newPage();
   await admin.goto('/admin/login');
   await admin.getByLabel('Email').fill(ADMIN.email);
-  await admin.getByLabel('Password').fill(ADMIN.password);
+  await admin.getByLabel('Password', { exact: true }).fill(ADMIN.password);
   await admin.getByRole('button', { name: 'Sign in' }).click();
   await expect(admin).toHaveURL(/\/admin\/dashboard$/);
   const api = `/api/admin/branches/${S.branchId}/events/${S.live._id}`;

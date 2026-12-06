@@ -7,7 +7,7 @@ import { changePasswordAction, logoutAction } from './actions';
 
 const fields = [
   { name: 'current', label: 'Current password', auto: 'current-password' },
-  { name: 'next', label: 'New password (12+ characters)', auto: 'new-password' },
+  { name: 'next', label: 'New password (6+ characters)', auto: 'new-password' },
   { name: 'confirm', label: 'Confirm new password', auto: 'new-password' },
 ];
 
@@ -20,7 +20,7 @@ export default function ChangePasswordPage() {
         {fields.map((f) => (
           <div key={f.name} className="grid gap-2">
             <Label htmlFor={f.name}>{f.label}</Label>
-            <Input id={f.name} name={f.name} type="password" autoComplete={f.auto} minLength={f.name === 'current' ? 1 : 12} required />
+            <Input id={f.name} name={f.name} type="password" autoComplete={f.auto} minLength={f.name === 'current' ? 1 : 6} required />
           </div>
         ))}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

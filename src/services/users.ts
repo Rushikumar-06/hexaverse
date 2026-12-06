@@ -28,7 +28,7 @@ export async function verifyLogin(emailRaw: string, password: string, ip: string
 
 export async function changePassword(userId: string, current: string, next: string) {
   await connectDb();
-  if (next.length < 12) throw new AppError(400, 'New password must be at least 12 characters');
+  if (next.length < 6) throw new AppError(400, 'New password must be at least 6 characters');
   await hit(`pwchange:${userId}`, 5, 900); // stops a stolen session from guessing the current password
   const user = await User.findById(userId).select('+passwordHash').lean();
   if (!user || !user.active) throw new AppError(401, 'Unauthenticated');
@@ -46,7 +46,7 @@ export async function changePassword(userId: string, current: string, next: stri
 // ---- Branch Admin account management (Super Admin only) ----
 // Passwords are set explicitly by the Super Admin; there are no temporary passwords.
 
-const password = z.string().min(12, 'Password must be at least 12 characters').max(200);
+const password = z.string().min(6, 'Password must be at least 6 characters').max(200);
 const adminFilter = (id: string) => {
   if (!isValidObjectId(id)) throw new AppError(404, 'Not found');
   return { _id: id, role: 'branch_admin' as const };

@@ -29,8 +29,8 @@ export function AdminRowActions({ admin, branches }: { admin: { id: string; name
         }}
       >
         <label className="grid gap-1.5 text-sm font-semibold">
-          New password (12+ characters)
-          <Input name="password" type="text" required minLength={12} maxLength={200} autoComplete="new-password" spellCheck={false} />
+          New password (6+ characters)
+          <Input name="password" type="text" required minLength={6} maxLength={200} autoComplete="new-password" spellCheck={false} />
         </label>
       </ConfirmDialog>
       {admin.active && others.length > 0 && (

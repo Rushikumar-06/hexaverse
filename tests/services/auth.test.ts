@@ -48,15 +48,16 @@ test('rate limit window expires', async () => {
   await expect(hit('k', 1, 1)).resolves.toBeUndefined();
 });
 
-test('changePassword: verifies current, min 12, bumps sessionVersion', async () => {
+test('changePassword: verifies current, min 6, bumps sessionVersion', async () => {
   const u = await mkUser();
   await expect(changePassword(u.id, 'wrong', 'a-long-new-password')).rejects.toMatchObject({ status: 400 });
-  await expect(changePassword(u.id, PW, 'short')).rejects.toMatchObject({ status: 400 });
+  await expect(changePassword(u.id, PW, 'abc12')).rejects.toMatchObject({ status: 400 });
   await changePassword(u.id, PW, 'a-long-new-password');
+  await changePassword(u.id, 'a-long-new-password', 'six-ch');
   const after = await User.findById(u.id).lean();
-  expect(after).toMatchObject({ sessionVersion: 1 });
+  expect(after).toMatchObject({ sessionVersion: 2 });
   expect(after).not.toHaveProperty('mustChangePassword');
-  expect((await verifyLogin('a@niat.in', 'a-long-new-password', 'ip')).sessionVersion).toBe(1);
+  expect((await verifyLogin('a@niat.in', 'six-ch', 'ip')).sessionVersion).toBe(2);
 });
 
 test('changePassword is rate limited: 6th attempt in window → 429', async () => {
