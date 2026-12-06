@@ -46,7 +46,8 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
 
   const football = scoped(live._id, { name: 'Football', slug: 'football', imageMediaId: null, description: 'Seven-a-side on Ground 2.', rules: 'Two halves of 20 minutes.' });
   const volleyball = scoped(live._id, { name: 'Volleyball', slug: 'volleyball', imageMediaId: null, description: '', rules: '' });
-  await db.collection('sports').insertMany([football, volleyball]);
+  const draftSport = scoped(draft._id, { name: 'Hidden Sport', slug: 'hidden-sport', imageMediaId: null, description: '', rules: '' });
+  await db.collection('sports').insertMany([football, volleyball, draftSport]);
 
   const match = (o: Record<string, unknown>) =>
     scoped(live._id, { sportId: football._id, category: null, round: null, revision: 0, winnerHouseId: null, status: 'upcoming', ...o });

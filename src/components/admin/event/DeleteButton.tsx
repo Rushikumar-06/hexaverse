@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { api } from '../api';
+import { deleteWithToast } from '../api';
 
 export function DeleteButton({ endpoint, name, description, confirmLabel }: { endpoint: string; name: string; description: string; confirmLabel: string }) {
   const router = useRouter();
@@ -16,8 +16,7 @@ export function DeleteButton({ endpoint, name, description, confirmLabel }: { en
       description={description}
       confirmLabel={confirmLabel}
       onConfirm={async () => {
-        await api(endpoint, 'DELETE');
-        toast.success(`${name} deleted`);
+        await deleteWithToast(endpoint, name, toast);
         router.refresh();
       }}
     />

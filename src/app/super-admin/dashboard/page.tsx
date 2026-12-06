@@ -5,13 +5,15 @@ import { ScopeBar } from '@/components/admin/ScopeBar';
 import { BranchTable } from '@/components/admin/super/BranchTable';
 import { buttonVariants } from '@/components/ui/button';
 import { branchSummaries } from '@/services/branches';
+import { countPendingDeletions } from '@/services/deletion';
 import { pageActor } from '@/services/guard';
 
 export const metadata = { title: 'Dashboard' };
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 export default async function Dashboard() {
-  const rows = await branchSummaries(await pageActor('super_admin'));
+  const actor = await pageActor('super_admin');
+  const [rows, pendingDeletions] = await Promise.all([branchSummaries(actor), countPendingDeletions(actor)]);
   const active = rows.reduce((n, b) => n + b.activeAdmins, 0);
   const events = rows.reduce((n, b) => n + b.events, 0);
   const unstaffed = rows.filter((b) => b.activeAdmins === 0);
@@ -35,6 +37,13 @@ export default async function Dashboard() {
             <Stat label="Events" value={events} />
             <Stat label="Need an admin" value={unstaffed.length} tone="warn" />
           </div>
+        )}
+
+        {pendingDeletions > 0 && (
+          <p role="status" className="mb-10 flex items-start gap-3 rounded-2xl border border-destructive/30 bg-magenta-100/50 p-5 text-sm">
+            <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
+            <span>{plural(pendingDeletions, 'deleted branch or event', 'deleted branches or events')} still {pendingDeletions === 1 ? 'has' : 'have'} images waiting to be removed. They are already hidden from the site. Ask the operator to run <code>scripts/resume-deletions.mts</code>.</span>
+          </p>
         )}
 
         {rows.length === 0 ? (

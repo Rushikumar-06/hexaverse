@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import bcrypt from 'bcryptjs';
-import { User } from '@/models';
+import { Branch, User } from '@/models';
 import { changePassword, verifyLogin } from '@/services/users';
 import { hit } from '@/lib/ratelimit';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
@@ -33,6 +33,27 @@ test('6th attempt in window → 429 even with the right password', async () => {
   await mkUser();
   for (let i = 0; i < 5; i++) await expect(verifyLogin('a@niat.in', 'bad', 'ip')).rejects.toMatchObject({ status: 401 });
   await expect(verifyLogin('a@niat.in', PW, 'ip')).rejects.toMatchObject({ status: 429 });
+});
+
+test('a lockout from one ip does not lock the admin out from another', async () => {
+  await mkUser();
+  for (let i = 0; i < 5; i++) await expect(verifyLogin('a@niat.in', 'bad', 'attacker')).rejects.toMatchObject({ status: 401 });
+  await expect(verifyLogin('a@niat.in', PW, 'attacker')).rejects.toMatchObject({ status: 429 });
+  await expect(verifyLogin('a@niat.in', PW, 'admin-ip')).resolves.toMatchObject({ sessionVersion: 0 });
+});
+
+test('per-email cap still applies across many ips', async () => {
+  await mkUser();
+  for (let i = 0; i < 50; i++) await hit('login:a@niat.in', 50, 900);
+  await expect(verifyLogin('a@niat.in', PW, 'fresh-ip')).rejects.toMatchObject({ status: 429 });
+});
+
+test('branch admin of a deleting branch cannot log in', async () => {
+  const b = await Branch.create({ name: 'B', slug: 'b', deletionState: 'deleting' });
+  await mkUser({ role: 'branch_admin', branchId: b._id });
+  await expect(verifyLogin('a@niat.in', PW, 'ip')).rejects.toMatchObject({ status: 401 });
+  await Branch.updateOne({ _id: b._id }, { deletionState: 'active' });
+  await expect(verifyLogin('a@niat.in', PW, 'ip')).resolves.toBeTruthy();
 });
 
 test('ip limit spans emails', async () => {

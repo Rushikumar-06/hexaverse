@@ -54,3 +54,11 @@ test('APP_ORIGIN with trailing slash still matches the browser Origin', async ()
     process.env.APP_ORIGIN = prev;
   }
 });
+
+test('writes from this Vercel deployment URL are allowed; other origins are not', async () => {
+  vi.stubEnv('VERCEL_URL', 'hexaverse-abc123.vercel.app');
+  const ok = await route(async () => ({ ok: 1 }))(req('POST', 'https://hexaverse-abc123.vercel.app'), {});
+  expect(ok.status).toBe(200);
+  expect((await route(async () => ({ ok: 1 }))(req('POST', 'https://other.vercel.app'), {})).status).toBe(403);
+  vi.unstubAllEnvs();
+});

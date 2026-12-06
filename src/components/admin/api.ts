@@ -25,3 +25,10 @@ export async function api<T = unknown>(path: string, method: 'POST' | 'PATCH' | 
 }
 
 export const formObject = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
+
+/** Toast for a DELETE that may leave image cleanup for the operator (`{ complete: false }`). */
+export async function deleteWithToast(path: string, name: string, toast: { success(m: string): unknown; warning(m: string): unknown }) {
+  const r = await api<{ complete?: boolean } | null>(path, 'DELETE');
+  if (r?.complete === false) toast.warning(`${name} deleted. Some images are still being removed; the Super Admin dashboard shows this until it finishes.`);
+  else toast.success(`${name} deleted`);
+}

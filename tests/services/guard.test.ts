@@ -8,7 +8,7 @@ beforeAll(startTestDb);
 afterAll(stopTestDb);
 beforeEach(clearTestDb);
 
-const session = (uid: string, sv = 0) => async () => ({ uid, sv, expires: '' });
+const session = (uid: string, sv = 0) => async () => ({ uid, sv, at: Date.now(), expires: '' });
 const mkBranch = (slug: string) => Branch.create({ name: slug, slug });
 const mkAdmin = (branchId: Types.ObjectId, extra = {}) =>
   User.create({ name: 'Ann', email: `${Math.random()}@x.in`, passwordHash: 'h', role: 'branch_admin', branchId, ...extra });
@@ -25,6 +25,13 @@ test('no session / unknown user → 401', async () => {
   await expect(requireActor(async () => null)).rejects.toMatchObject({ status: 401 });
   await expect(requireActor(session('64b000000000000000000000'))).rejects.toMatchObject({ status: 401 });
   await expect(requireActor(session('not-an-id'))).rejects.toMatchObject({ status: 401 });
+});
+
+test('session past the absolute 12h lifetime → 401', async () => {
+  const b = await mkBranch('a');
+  const u = await mkAdmin(b._id);
+  await expect(requireActor(async () => ({ uid: u.id, sv: 0, at: Date.now() - 13 * 3600_000 }))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(async () => ({ uid: u.id, sv: 0 }))).rejects.toMatchObject({ status: 401 });
 });
 
 test('deactivated user → 401', async () => {

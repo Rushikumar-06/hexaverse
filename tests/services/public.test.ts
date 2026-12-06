@@ -104,11 +104,15 @@ test('filters combine; invalid values are ignored; scoped to the event', async (
   expect(await ids({ status: 'ongoing' })).toEqual([id(c)]);
   expect(await ids({ date: '2026-12-12' })).toEqual([id(b)]);
   expect(await ids({ status: 'bogus', house: 'x', date: '2026-02-31', sport: ['zzz', w.g] })).toHaveLength(3);
+  // Well-formed ids from another event are dropped, not silently filtered to nothing.
+  const foreign = await listPublicMatches(ev, { house: other.red, sport: other.f });
+  expect(foreign.items).toHaveLength(3);
+  expect(foreign.filters).toMatchObject({ house: undefined, sport: undefined });
   const r = await listPublicMatches(ev, { house: w.gold, page: '1' });
   expect(r).toMatchObject({ total: 2, page: 1, pageSize: 50, filters: { house: w.gold } });
 });
 
-test('pagination: 50 per page; page past the end is empty', async () => {
+test('pagination: 50 per page; page past the end shows the last page', async () => {
   const w = await world('a');
   await Promise.all(Array.from({ length: 51 }, () => w.m()));
   const ev = await pub(w);
@@ -116,6 +120,9 @@ test('pagination: 50 per page; page past the end is empty', async () => {
   expect(await listPublicMatches(ev, { page: '2' })).toMatchObject({ total: 51, page: 2 });
   expect((await listPublicMatches(ev, { page: '2' })).items).toHaveLength(1);
   expect((await listPublicMatches(ev, { page: '-3' })).page).toBe(1);
+  const past = await listPublicMatches(ev, { page: '99' });
+  expect(past).toMatchObject({ total: 51, page: 2 });
+  expect(past.items).toHaveLength(1);
 });
 
 test('lookups, house, sport, leaderboard and announcements are event-scoped', async () => {

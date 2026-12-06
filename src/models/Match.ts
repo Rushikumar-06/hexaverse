@@ -20,6 +20,7 @@ const schema = new Schema(
 );
 schema.index({ eventId: 1, scheduledAt: 1 });
 schema.index({ eventId: 1, sportId: 1, status: 1 });
+schema.index({ eventId: 1, status: 1, scheduledAt: 1 }); // public today view
 
 export type MatchDoc = InferSchemaType<typeof schema> & { _id: mongoose.Types.ObjectId };
 export const Match = (mongoose.models.Match as mongoose.Model<MatchDoc>) ?? mongoose.model<MatchDoc>('Match', schema);

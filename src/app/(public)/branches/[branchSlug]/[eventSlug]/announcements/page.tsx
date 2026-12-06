@@ -21,7 +21,7 @@ export default async function AnnouncementsPage({ params }: PageProps<'/branches
             <h3 className="display text-3xl text-balance">{a.title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Posted {formatKolkata(a.createdAt)}
-              {a.updatedAt.getTime() - a.createdAt.getTime() > 60_000 && ` · updated ${formatKolkata(a.updatedAt)}`}
+              {Date.parse(String(a.updatedAt)) - Date.parse(String(a.createdAt)) > 60_000 && ` · updated ${formatKolkata(a.updatedAt)}`}
             </p>
             <div className="mt-3"><Prose text={a.message} /></div>
           </li>

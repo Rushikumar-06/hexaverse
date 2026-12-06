@@ -76,6 +76,14 @@ export async function deleteBranch(actor: Actor, branchId: string): Promise<{ co
   return { complete: await purgeBranch(branchId) };
 }
 
+/** Branches + events whose deletion stopped part-way (media cleanup failed); shown on the Super Admin dashboard. */
+export async function countPendingDeletions(actor: Actor): Promise<number> {
+  assertSuperAdmin(actor);
+  await connectDb();
+  const [b, e] = await Promise.all([Branch.countDocuments({ deletionState: 'deleting' }), Event.countDocuments({ deletionState: 'deleting' })]);
+  return b + e;
+}
+
 /** Operator entry (scripts/resume-deletions.mts): finishes deletions that stopped part-way. */
 export async function resumeDeletions(): Promise<{ pending: number }> {
   await connectDb();

@@ -28,13 +28,14 @@ export async function postPoints(actor: Actor, branchId: string, eventId: string
   if (!isValidObjectId(eventId) || !isValidObjectId(d.houseId)) throw new AppError(404, 'Not found');
   const attempt = () =>
     withTx(async (s) => {
+      // Scope first: a replay must not answer for an event that is out of scope or being deleted.
+      const ev = await guardEvent(branchId, eventId, s, { pointsSequence: 1 });
       const existing = await PointTransaction.findOne({ eventId, requestId: d.requestId }).session(s).lean();
       if (existing) {
         const same = String(existing.adminId) === actor.id && String(existing.houseId) === d.houseId && existing.amount === d.amount && existing.reason === d.reason;
         if (!same) throw new AppError(409, 'This request was already used for a different points entry');
         return receipt(existing);
       }
-      const ev = await guardEvent(branchId, eventId, s, { pointsSequence: 1 });
       const now = new Date();
       // The bounds keep the total within 0..MAX_SAFE_INTEGER atomically.
       const house = await House.findOneAndUpdate(

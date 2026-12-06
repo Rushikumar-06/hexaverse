@@ -3,14 +3,14 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { Branch, User } from '@/models';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 
-const session = vi.hoisted(() => ({ current: null as null | { uid: string; sv: number } }));
+const session = vi.hoisted(() => ({ current: null as null | { uid: string; sv: number; at: number } }));
 vi.mock('@/auth', () => ({ auth: async () => session.current }));
 
 import * as branches from '@/app/api/admin/branches/route';
 import * as branch from '@/app/api/admin/branches/[branchId]/route';
 import * as users from '@/app/api/admin/users/route';
 import * as user from '@/app/api/admin/users/[id]/route';
-import * as setPw from '@/app/api/admin/users/[id]/reset-password/route';
+import * as setPw from '@/app/api/admin/users/[id]/password/route';
 
 beforeAll(startTestDb);
 afterAll(stopTestDb);
@@ -45,7 +45,7 @@ const cases = (w: Awaited<ReturnType<typeof world>>) => [
 
 test('branch admin gets 403 with no data on every super-admin route, and nothing changes', async () => {
   const w = await world();
-  session.current = { uid: w.adminA, sv: 0 };
+  session.current = { uid: w.adminA, sv: 0, at: Date.now() };
   for (const [name, run] of cases(w)) {
     const res = await run();
     expect(res.status, name).toBe(403);
@@ -64,13 +64,13 @@ test('no session → 401 on every route', async () => {
 test('stale session (sessionVersion bumped) → 401', async () => {
   const w = await world();
   await User.updateOne({ _id: w.sa }, { $inc: { sessionVersion: 1 } });
-  session.current = { uid: w.sa, sv: 0 };
+  session.current = { uid: w.sa, sv: 0, at: Date.now() };
   expect((await call(branches.GET, 'GET')).status).toBe(401);
 });
 
 test('cross-origin writes → 403 even for super admin', async () => {
   const w = await world();
-  session.current = { uid: w.sa, sv: 0 };
+  session.current = { uid: w.sa, sv: 0, at: Date.now() };
   expect((await call(branches.POST, 'POST', {}, { name: 'X', slug: 'x' }, 'https://evil.test')).status).toBe(403);
   expect(await Branch.countDocuments()).toBe(2);
   expect((await call(branches.GET, 'GET')).status).toBe(200);

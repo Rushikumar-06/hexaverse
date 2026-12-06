@@ -17,7 +17,7 @@ if (await User.exists({ role: 'super_admin' })) {
   process.exit(1);
 }
 const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: false });
-const password = (await rl.question('Password (6+ chars): ')).trim();
+const password = await rl.question('Password (6+ chars): '); // readline already drops the newline; keep spaces
 rl.close();
 if (password.length < 6) throw new Error('Password must be at least 6 characters');
 await User.create({ name, email, role: 'super_admin', passwordHash: await bcrypt.hash(password, BCRYPT_COST) });

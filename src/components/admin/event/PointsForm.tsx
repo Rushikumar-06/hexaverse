@@ -41,7 +41,11 @@ export function PointsForm({ endpoint, houses }: { endpoint: string; houses: { i
       // Validation and rule errors mean this entry was not recorded: the next try is a new entry.
       if (ae.status >= 400 && ae.status < 500) requestId.current = null;
       setErrors(ae.fields ?? {});
-      setSummary(ae.message);
+      if (ae.status === 409) {
+        // An earlier try with this id was recorded (the reply was lost, then the form was edited).
+        setSummary('An earlier attempt was already recorded. Check the points history before posting again.');
+        router.refresh();
+      } else setSummary(ae.message);
     } finally {
       setPending(false);
     }

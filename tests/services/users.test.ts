@@ -67,7 +67,7 @@ test('deactivate and reassign bump sessionVersion; old session rejected', async 
   const u1 = await updateAdmin(sa, id, { branchId: c });
   expect(u1).toMatchObject({ sessionVersion: 1 });
   expect(String(u1.branchId)).toBe(c);
-  await expect(requireActor(async () => ({ uid: id, sv: 0 }))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(async () => ({ uid: id, sv: 0, at: Date.now() }))).rejects.toMatchObject({ status: 401 });
   expect((await updateAdmin(sa, id, { name: 'Renamed' })).sessionVersion).toBe(1); // name-only: no bump
   expect((await updateAdmin(sa, id, { active: false })).sessionVersion).toBe(2);
   await expect(updateAdmin(sa, id, { branchId: new Types.ObjectId().toString() })).rejects.toMatchObject({ status: 404 });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { House, PointTransaction } from '@/models';
+import { Event, House, PointTransaction } from '@/models';
 import { createHouse } from '@/services/houses';
 import { getLeaderboard, listPoints, postPoints } from '@/services/points';
 import type { Actor } from '@/services/guard';
@@ -69,6 +69,14 @@ test('replaying a requestId returns the same receipt and writes one row', async 
   expect(r2).toEqual(r1);
   expect(await PointTransaction.countDocuments()).toBe(1);
   expect((await House.findById(w.red))!.totalPoints).toBe(30);
+});
+
+test('replay for an event being deleted → 404, not the old receipt', async () => {
+  const w = await setup();
+  const rid = randomUUID();
+  await w.post(w.red, 30, 'Relay', w.act, rid);
+  await Event.updateOne({ _id: w.e }, { deletionState: 'deleting' });
+  await expect(w.post(w.red, 30, 'Relay', w.act, rid)).rejects.toMatchObject({ status: 404 });
 });
 
 test('same requestId with a different amount → 409, balance unchanged', async () => {

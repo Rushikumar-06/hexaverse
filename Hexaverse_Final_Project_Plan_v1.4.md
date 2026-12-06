@@ -411,7 +411,7 @@ Illustrative route families; finalize request/response schemas during implementa
 ```text
   /api/admin/branches                        (Super Admin only)
   /api/admin/users                           (Super Admin only)
-  /api/admin/users/[id]/reset-password        (Super Admin only; sets a new password)
+  /api/admin/users/[id]/password              (Super Admin only; sets a new password)
   /api/admin/branches/[branchId]/media
   /api/admin/branches/[branchId]/events
   /api/admin/branches/[branchId]/events/[eventId]

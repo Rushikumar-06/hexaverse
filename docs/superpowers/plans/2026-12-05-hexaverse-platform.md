@@ -168,7 +168,7 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 ### Task 9: Admin accounts
 
-**Files:** `src/services/users.ts` (management), `src/app/api/admin/users/route.ts`, `[id]/route.ts`, `[id]/reset-password/route.ts` (sets a new password); Test `tests/services/users.test.ts`
+**Files:** `src/services/users.ts` (management), `src/app/api/admin/users/route.ts`, `[id]/route.ts`, `[id]/password/route.ts` (sets a new password); Test `tests/services/users.test.ts`
 
 **Interfaces:** `createBranchAdmin(actor, {name,email,branchId,password}) -> {user}`; `setPassword(actor, id, {password})`; `updateAdmin(actor, id, {active?, branchId?, name?})`. The Super Admin types the password (min 6); no temporary passwords. Set password/deactivate/reassign → `sessionVersion++`. Super-admin-only. `passwordHash` never returned (`select: false`). Sensitive-action limit: `hit('reset:'+actor.id, 10, 3600)`.
 

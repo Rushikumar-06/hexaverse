@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField, fieldProps } from '../FormField';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { api, ApiError, formObject } from '../api';
+import { api, ApiError, deleteWithToast, formObject } from '../api';
 
 type Branch = { _id: string; name: string; slug: string; description: string };
 const toSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -91,8 +91,7 @@ export function DeleteBranch({ branch }: { branch: { id: string; name: string } 
       description={`This permanently deletes ${branch.name}: all its events with their houses, matches, points history, announcements and images, and its admin accounts (signed out at once). It disappears from the public site immediately. This cannot be undone.`}
       confirmLabel="Delete branch permanently"
       onConfirm={async () => {
-        await api(`/api/admin/branches/${branch.id}`, 'DELETE');
-        toast.success(`${branch.name} deleted`);
+        await deleteWithToast(`/api/admin/branches/${branch.id}`, branch.name, toast);
         router.push('/super-admin/branches');
         router.refresh();
       }}

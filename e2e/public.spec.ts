@@ -81,6 +81,7 @@ test('draft, mismatched and invalid URLs are 404 and leak nothing', async ({ pag
     `${A.eventPath}/matches/${A.otherEventMatch._id}`, // match of A's draft event
     `${A.eventPath}/matches/not-an-id`,
     `${A.eventPath}/houses/hidden`, // house of the draft event
+    `${A.eventPath}/sports/hidden-sport`, // sport of the draft event
     '/branches/nope',
   ]) {
     const res = await page.goto(url);
@@ -89,8 +90,11 @@ test('draft, mismatched and invalid URLs are 404 and leak nothing', async ({ pag
     await expect(page.getByText('Secret Draft Cup')).toHaveCount(0);
   }
   // B's event slug equals A's, but the branch decides which event loads.
-  await page.goto(`/branches/pub-b/${A.live.slug}/matches/${A.matches.live._id}`);
+  const cross = await page.goto(`/branches/pub-b/${A.live.slug}/matches/${A.matches.live._id}`);
+  expect(cross?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  // Public 404s keep the site header.
+  await expect(page.getByRole('link', { name: /Hexaverse/ }).first()).toBeVisible();
 });
 
 test('completed event stays public', async ({ page }) => {

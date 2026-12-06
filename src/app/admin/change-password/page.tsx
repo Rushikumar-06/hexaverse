@@ -3,7 +3,8 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { changePasswordAction, logoutAction } from './actions';
+import { logoutAction } from '@/components/admin/actions';
+import { changePasswordAction } from './actions';
 
 const fields = [
   { name: 'current', label: 'Current password', auto: 'current-password' },

@@ -6,7 +6,9 @@ import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 
 export type Actor = { id: string; name: string; role: 'super_admin' | 'branch_admin'; branchId: string | null };
-type GetSession = () => Promise<{ uid?: string; sv?: number } | null>;
+type GetSession = () => Promise<{ uid?: string; sv?: number; at?: number } | null>;
+
+export const SESSION_MAX_AGE_SEC = 12 * 60 * 60;
 
 // Lazy so unit tests can inject a session without loading Auth.js.
 const authSession: GetSession = async () => (await import('@/auth')).auth();
@@ -17,6 +19,8 @@ const unauthenticated = () => new AppError(401, 'Unauthenticated');
 export async function requireActor(getSession: GetSession = authSession): Promise<Actor> {
   const s = await getSession();
   if (!s?.uid || !isValidObjectId(s.uid)) throw unauthenticated();
+  // Absolute lifetime: a session older than 12h ends even if it was used all along.
+  if (!s.at || Date.now() - s.at > SESSION_MAX_AGE_SEC * 1000) throw unauthenticated();
   await connectDb();
   const u = await User.findById(s.uid).lean();
   if (!u || !u.active || u.sessionVersion !== s.sv) throw unauthenticated();

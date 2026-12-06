@@ -24,7 +24,7 @@ async function load(params: Props['params']) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const d = await load(params);
-  return { title: d ? `${d.h1?.name} vs ${d.h2?.name}` : 'Not found' };
+  return { title: d ? `${d.h1?.name ?? 'House'} vs ${d.h2?.name ?? 'House'}` : 'Not found' };
 }
 
 export default async function MatchPage({ params }: Props) {
@@ -83,7 +83,7 @@ export default async function MatchPage({ params }: Props) {
         </dl>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-sm text-muted-foreground">As of {formatKolkata(new Date())}. Refresh for the latest.</p>
-          <ShareButton title={`${h1?.name} vs ${h2?.name} · ${ev.name}`} />
+          <ShareButton title={`${h1?.name ?? 'House'} vs ${h2?.name ?? 'House'} · ${ev.name}`} />
         </div>
         </div>
       </article>

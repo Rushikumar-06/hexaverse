@@ -2,7 +2,7 @@ import 'server-only';
 import bcrypt from 'bcryptjs';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { User } from '@/models';
+import { Branch, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { hit, resetLimit } from '@/lib/ratelimit';
@@ -15,14 +15,19 @@ const invalid = () => new AppError(401, 'Invalid email or password');
 export async function verifyLogin(emailRaw: string, password: string, ip: string) {
   await connectDb();
   const email = emailRaw.trim().toLowerCase();
-  await hit(`login:${email}`, 5, 900);
+  // Strict per email+ip; the looser per-email cap stops distributed guessing without
+  // letting one attacker lock the real admin out from their own IP.
+  await hit(`login:${email}:${ip}`, 5, 900);
+  await hit(`login:${email}`, 50, 900);
   await hit(`login-ip:${ip}`, 20, 900);
 
   const user = await User.findOne({ email }).select('+passwordHash').lean();
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok || !user.active) throw invalid();
+  // A Branch Admin whose branch is gone or being deleted gets the same answer as a wrong password.
+  if (user.role === 'branch_admin' && !(user.branchId && (await Branch.exists({ _id: user.branchId, deletionState: 'active' })))) throw invalid();
 
-  await resetLimit(`login:${email}`);
+  await resetLimit(`login:${email}:${ip}`);
   return { id: String(user._id), sessionVersion: user.sessionVersion };
 }
 

@@ -7,24 +7,31 @@ import { kolkataStart, nextDay } from '@/lib/time';
 import { CATEGORIES, ROUNDS } from '@/lib/utils';
 import { dateSchema } from './events';
 import { getLeaderboard } from './points';
+import { cached, eventTag, PUBLIC_TAG } from '@/lib/invalidate';
 
 /*
  * Anonymous reads. Everything event-scoped takes the event returned by getPublicEvent,
  * which is the only gate: published, active event of an active branch. Every query
  * projects public fields only.
+ *
+ * Reads are cached (lib/invalidate.ts) and purged by every admin write, so a refresh
+ * after a committed write shows it. Cached values are JSON: ids and dates are strings.
  */
 
 const BRANCH = 'name slug description logoMediaId';
 const EVENT = 'branchId name slug description bannerMediaId rules guidelines startDate endDate lifecycleStatus';
+const EVENT_CARD = 'name slug bannerMediaId startDate endDate lifecycleStatus';
 const HOUSE = 'name slug colour logoMediaId description totalPoints';
 const SPORT = 'name slug imageMediaId description rules';
 const MATCH = 'sportId category round house1Id house2Id scheduledAt winnerHouseId status updatedAt';
 const PAGE_SIZE = 50;
+const byEvent = (eventId: string) => eventTag(eventId);
+const all = () => PUBLIC_TAG;
 
 export type PublicEvent = NonNullable<Awaited<ReturnType<typeof getPublicEvent>>>;
 
 /** Active branches, each with how many of its published events are ongoing. */
-export async function listPublicBranches() {
+export const listPublicBranches = cached('branches', all, async () => {
   await connectDb();
   const [branches, live] = await Promise.all([
     Branch.find({ deletionState: 'active' }).sort({ name: 1, _id: 1 }).select(BRANCH).lean(),
@@ -35,7 +42,7 @@ export async function listPublicBranches() {
   ]);
   const n = new Map(live.map((l) => [String(l._id), l.n]));
   return branches.map((b) => ({ ...b, liveEvents: n.get(String(b._id)) ?? 0 }));
-}
+});
 
 async function activeBranch(slug: string) {
   await connectDb();
@@ -43,23 +50,23 @@ async function activeBranch(slug: string) {
 }
 
 /** Branch with its published events, newest first. */
-export const getPublicBranch = cache(async (slug: string) => {
+export const getPublicBranch = cache(cached('branch', all, async (slug: string) => {
   const branch = await activeBranch(slug);
   if (!branch) return null;
   const events = await Event.find({ branchId: branch._id, publicationState: 'published', deletionState: 'active' })
     .sort({ startDate: -1, _id: 1 })
-    .select(EVENT)
+    .select(EVENT_CARD)
     .lean();
   return { branch, events };
-});
+}));
 
 /** React.cache dedupes the layout's and page's lookup within one request. */
-export const getPublicEvent = cache(async (branchSlug: string, eventSlug: string) => {
+export const getPublicEvent = cache(cached('event', all, async (branchSlug: string, eventSlug: string) => {
   const branch = await activeBranch(branchSlug);
   if (!branch) return null;
   const ev = await Event.findOne({ branchId: branch._id, slug: eventSlug, publicationState: 'published', deletionState: 'active' }).select(EVENT).lean();
   return ev ? { ...ev, branch } : null;
-});
+}));
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const oid = (v: string | undefined) => (v && isValidObjectId(v) ? v : undefined);
@@ -82,9 +89,10 @@ export function parseMatchFilters(sp: Record<string, string | string[] | undefin
   };
 }
 
-export async function listPublicMatches(ev: PublicEvent, sp: Record<string, string | string[] | undefined>) {
-  const { page, ...filters } = parseMatchFilters(sp);
-  const q: Record<string, unknown> = { eventId: ev._id };
+type MatchFilter = Omit<ReturnType<typeof parseMatchFilters>, 'page'>;
+
+const matchesPage = cached('matches', byEvent, async (eventId: string, filters: MatchFilter, page: number) => {
+  const q: Record<string, unknown> = { eventId };
   if (filters.sport) q.sportId = filters.sport;
   if (filters.category) q.category = filters.category;
   if (filters.round) q.round = filters.round;
@@ -92,60 +100,75 @@ export async function listPublicMatches(ev: PublicEvent, sp: Record<string, stri
   if (filters.house) q.$or = [{ house1Id: filters.house }, { house2Id: filters.house }];
   if (filters.date) q.scheduledAt = { $gte: kolkataStart(filters.date), $lt: kolkataStart(nextDay(filters.date)) };
   await connectDb();
-  const [items, total] = await Promise.all([
-    Match.find(q).sort({ scheduledAt: 1, _id: 1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).select(MATCH).lean(),
-    Match.countDocuments(q),
-  ]);
-  return { items, total, page, pageSize: PAGE_SIZE, filters };
+  const total = await Match.countDocuments(q);
+  const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const p = Math.min(page, last); // ?page past the end shows the last page
+  const items = await Match.find(q).sort({ scheduledAt: 1, _id: 1 }).skip((p - 1) * PAGE_SIZE).limit(PAGE_SIZE).select(MATCH).lean();
+  return { items, total, page: p };
+});
+
+export async function listPublicMatches(ev: PublicEvent, sp: Record<string, string | string[] | undefined>) {
+  const { page, ...filters } = parseMatchFilters(sp);
+  // A well-formed id from another event would filter to nothing while every select shows "All": drop it.
+  const { houses, sports } = await getPublicLookups(ev);
+  if (filters.sport && !sports.some((x) => String(x._id) === filters.sport)) filters.sport = undefined;
+  if (filters.house && !houses.some((x) => String(x._id) === filters.house)) filters.house = undefined;
+  const r = await matchesPage(String(ev._id), filters, page);
+  return { ...r, pageSize: PAGE_SIZE, filters };
 }
 
 const TODAY_LIMIT = 20;
 
 /** The event's opening view: live now, the next upcoming, the latest results. */
-export async function getPublicToday(ev: PublicEvent) {
+const today = cached('today', byEvent, async (eventId: string) => {
   await connectDb();
   type S = 'ongoing' | 'upcoming' | 'completed';
   const by = (status: S, dir: 1 | -1) =>
-    Match.find({ eventId: ev._id, status }).sort({ scheduledAt: dir, _id: dir }).limit(TODAY_LIMIT).select(MATCH).lean();
-  const count = (status: S) => Match.countDocuments({ eventId: ev._id, status });
+    Match.find({ eventId, status }).sort({ scheduledAt: dir, _id: dir }).limit(TODAY_LIMIT).select(MATCH).lean();
+  const count = (status: S) => Match.countDocuments({ eventId, status });
   const [now, next, results, nNow, nNext, nResults] = await Promise.all([
     by('ongoing', 1), by('upcoming', 1), by('completed', -1), count('ongoing'), count('upcoming'), count('completed'),
   ]);
   return { now, next, results, counts: { now: nNow, next: nNext, results: nResults } };
-}
+});
+export const getPublicToday = (ev: PublicEvent) => today(String(ev._id));
 
-export async function getPublicMatch(ev: PublicEvent, matchId: string) {
-  if (!isValidObjectId(matchId)) return null;
+const match = cached('match', byEvent, async (eventId: string, matchId: string) => {
   await connectDb();
-  return Match.findOne({ _id: matchId, eventId: ev._id }).select(MATCH).lean();
-}
+  return Match.findOne({ _id: matchId, eventId }).select(MATCH).lean();
+});
+export const getPublicMatch = async (ev: PublicEvent, matchId: string) => (isValidObjectId(matchId) ? match(String(ev._id), matchId) : null);
 
 /** Every name a match list needs, loaded once per page instead of per match. */
-export const getPublicLookups = cache(async (ev: PublicEvent) => {
+const lookups = cached('lookups', byEvent, async (eventId: string) => {
   await connectDb();
   const [houses, sports] = await Promise.all([
-    House.find({ eventId: ev._id }).sort({ name: 1, _id: 1 }).select(HOUSE).lean(),
-    Sport.find({ eventId: ev._id }).sort({ name: 1, _id: 1 }).select(SPORT).lean(),
+    House.find({ eventId }).sort({ name: 1, _id: 1 }).select(HOUSE).lean(),
+    Sport.find({ eventId }).sort({ name: 1, _id: 1 }).select(SPORT).lean(),
   ]);
   return { houses, sports };
 });
+export const getPublicLookups = cache((ev: PublicEvent) => lookups(String(ev._id)));
 
-export async function getPublicHouse(ev: PublicEvent, slug: string) {
+const house = cached('house', byEvent, async (eventId: string, slug: string) => {
   await connectDb();
-  return House.findOne({ eventId: ev._id, slug }).select(HOUSE).lean();
-}
+  return House.findOne({ eventId, slug }).select(HOUSE).lean();
+});
+export const getPublicHouse = (ev: PublicEvent, slug: string) => house(String(ev._id), slug);
 
-export async function getPublicSport(ev: PublicEvent, slug: string) {
+const sport = cached('sport', byEvent, async (eventId: string, slug: string) => {
   await connectDb();
-  return Sport.findOne({ eventId: ev._id, slug }).select(SPORT).lean();
-}
+  return Sport.findOne({ eventId, slug }).select(SPORT).lean();
+});
+export const getPublicSport = (ev: PublicEvent, slug: string) => sport(String(ev._id), slug);
 
-export const getPublicLeaderboard = (ev: PublicEvent) => getLeaderboard(String(ev._id));
+const leaderboard = cached('leaderboard', byEvent, getLeaderboard);
+export const getPublicLeaderboard = (ev: PublicEvent) => leaderboard(String(ev._id));
 
 /** Pinned (displayOrder) first, then newest. */
-export const listPublicAnnouncements = cache(async (ev: PublicEvent) => {
+const announcements = cached('announcements', byEvent, async (eventId: string) => {
   await connectDb();
-  const list = await Announcement.find({ eventId: ev._id }).sort({ createdAt: -1, _id: -1 }).select('title message displayOrder createdAt updatedAt').lean();
+  const list = await Announcement.find({ eventId }).sort({ createdAt: -1, _id: -1 }).select('title message displayOrder createdAt updatedAt').lean();
   return list.sort((a, b) => (a.displayOrder ?? Infinity) - (b.displayOrder ?? Infinity));
 });
-
+export const listPublicAnnouncements = cache((ev: PublicEvent) => announcements(String(ev._id)));

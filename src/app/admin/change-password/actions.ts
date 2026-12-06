@@ -1,6 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { signIn, signOut } from '@/auth';
+import { AuthError } from 'next-auth';
+import { signIn } from '@/auth';
 import { AppError } from '@/lib/errors';
 import { changePassword } from '@/services/users';
 import { requireActor } from '@/services/guard';
@@ -17,10 +18,12 @@ export async function changePasswordAction(_: string | null, form: FormData): Pr
     redirect('/admin/login');
   }
   // sessionVersion changed, so the old JWT is now invalid: sign in again with the new password.
-  await signIn('credentials', { email, password: next, redirectTo: '/admin' });
+  // The password is already changed; if this sign-in fails (e.g. rate limited), send them to log in by hand.
+  try {
+    await signIn('credentials', { email, password: next, redirectTo: '/admin' });
+  } catch (e) {
+    if (e instanceof AuthError) redirect('/admin/login');
+    throw e; // includes the success redirect
+  }
   return null;
-}
-
-export async function logoutAction() {
-  await signOut({ redirectTo: '/admin/login' });
 }

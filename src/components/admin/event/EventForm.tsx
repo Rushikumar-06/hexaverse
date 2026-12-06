@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { FormField, fieldProps, selectClass } from '../FormField';
-import { api, ApiError, formObject } from '../api';
+import { api, ApiError, deleteWithToast, formObject } from '../api';
 import { ImageUpload } from './ImageUpload';
 
 export type EventValues = {
@@ -133,8 +133,7 @@ export function DeleteEvent({ branchId, base, event }: { branchId: string; base:
       description={`This permanently deletes ${event.name} with all its houses, sports, matches, points history, announcements and images. It disappears from the public site at once. This cannot be undone.`}
       confirmLabel="Delete event permanently"
       onConfirm={async () => {
-        await api(`/api/admin/branches/${branchId}/events/${event.id}`, 'DELETE');
-        toast.success(`${event.name} deleted`);
+        await deleteWithToast(`/api/admin/branches/${branchId}/events/${event.id}`, event.name, toast);
         router.push(base);
         router.refresh();
       }}

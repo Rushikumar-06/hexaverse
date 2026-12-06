@@ -3,7 +3,7 @@ import Link from 'next/link';
 import logo from '../../../public/brand/hexaverse-logo.png';
 import mark from '../../../public/brand/hexaverse-mark.png';
 
-// Uncached reads for now: every request shows committed data (caching lands in Task 25).
+// Rendered per request; the data reads underneath are cached and purged on every admin write (lib/invalidate.ts).
 export const dynamic = 'force-dynamic';
 
 export default function PublicLayout({ children }: LayoutProps<'/'>) {

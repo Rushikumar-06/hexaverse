@@ -98,8 +98,8 @@ export const matchFilters = z.object({
 });
 
 export async function listMatchesAdmin(actor: Actor, branchId: string, eventId: string, filters: unknown = {}) {
+  await getEventForAdmin(actor, branchId, eventId); // authorize before validating: out of scope is 403/404, never 400
   const f = matchFilters.parse(filters);
-  await getEventForAdmin(actor, branchId, eventId);
   const q: Record<string, unknown> = { eventId };
   for (const k of ['sportId', 'category', 'round', 'status'] as const) if (f[k]) q[k] = f[k];
   if (f.houseId) q.$or = [{ house1Id: f.houseId }, { house2Id: f.houseId }];

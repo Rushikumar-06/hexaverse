@@ -88,7 +88,7 @@ test('branch deletion: super admin only; removes events, children, media, admin 
   const u = await User.create({ name: 'AA', email: 'aa@x.in', passwordHash: 'h', role: 'branch_admin', branchId: A.b });
   await expect(deleteBranch(admin(A.b), A.b)).rejects.toMatchObject({ status: 403 });
   await deleteBranch(sa, A.b);
-  await expect(requireActor(async () => ({ uid: String(u._id), sv: 0 }))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(async () => ({ uid: String(u._id), sv: 0, at: Date.now() }))).rejects.toMatchObject({ status: 401 });
   expect(await Branch.exists({ _id: A.b })).toBeNull();
   expect(await Event.countDocuments({ branchId: A.b })).toBe(0);
   expect(await User.countDocuments({ branchId: A.b })).toBe(0);
@@ -104,7 +104,7 @@ test('branch deletion with Cloudinary down: branch hidden, admins locked out at 
   cld.fail = true;
   await deleteBranch(sa, A.b);
   expect(await Branch.findById(A.b).lean()).toMatchObject({ deletionState: 'deleting' });
-  await expect(requireActor(async () => ({ uid: String(u._id), sv: 0 }))).rejects.toMatchObject({ status: 401 });
+  await expect(requireActor(async () => ({ uid: String(u._id), sv: 0, at: Date.now() }))).rejects.toMatchObject({ status: 401 });
   cld.fail = false;
   await resumeDeletions();
   expect(await Branch.exists({ _id: A.b })).toBeNull();

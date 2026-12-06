@@ -24,7 +24,7 @@ export function AdminRowActions({ admin, branches }: { admin: { id: string; name
         description={`${admin.name} is signed out everywhere and must use the new password from now on.`}
         confirmLabel="Set password"
         onConfirm={async (f) => {
-          await api(`/api/admin/users/${admin.id}/reset-password`, 'POST', { password: f.get('password') });
+          await api(`/api/admin/users/${admin.id}/password`, 'POST', { password: f.get('password') });
           toast.success(`Password changed for ${admin.name}`);
         }}
       >
