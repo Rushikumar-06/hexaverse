@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hexaverse
 
-## Getting Started
+Sports event platform for NIAT's multi-branch college fest. Each branch runs its own events, houses, matches, results, leaderboard and announcements; visitors browse without logging in, Branch Admins run their branch, and a Super Admin manages branches and admin accounts.
 
-First, run the development server:
+Stack: Next.js 16 (App Router), TypeScript, Tailwind, MongoDB (Mongoose, replica set for transactions), Auth.js v5 credentials, Cloudinary (authenticated images), Vitest, Playwright, k6.
+
+Spec: `Hexaverse_Final_Project_Plan_v1.4.md` · Plan: `docs/superpowers/plans/2026-12-05-hexaverse-platform.md` · Product notes: `PRODUCT.md` · Design: `DESIGN.md`
+
+## Local setup
 
 ```bash
+npm install
+npm install-scripts approve mongodb-memory-server esbuild   # npm 11 blocks their install scripts
+cp .env.example .env.local                                   # fill in the values (see below)
+node scripts/dev-db.mjs                                      # throwaway replica-set MongoDB on :27117 (in-memory)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | What |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string. Must be a replica set (transactions). Locally: `mongodb://127.0.0.1:27117/hexaverse?replicaSet=rs0` |
+| `AUTH_SECRET` | Random secret for session tokens: `openssl rand -base64 32` |
+| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | Cloudinary account for images and log archives |
+| `APP_ORIGIN` | The site's public origin, e.g. `https://hexaverse.example`. Admin writes from any other origin get 403 (Vercel preview URLs are allowed automatically) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+First Super Admin (password read from stdin, at least 6 characters):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+read -rs PW; echo "$PW" | npx tsx --conditions=react-server --env-file=.env.local scripts/setup-super-admin.mts you@niat.in "Your Name"
+```
 
-## Learn More
+Demo data (3 branches, each with a live, a draft and a past event, admins `blr@niat.in` / `chn@niat.in` / `pune@niat.in`, password `demo123`; local only):
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx tsx --env-file=.env.local scripts/seed-demo.mts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tests
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm test                      # unit + service + route security tests (in-memory MongoDB)
+npx playwright test           # e2e against next dev on :3100 with its own DB
+E2E_PROD=1 npx playwright test  # same against a production build (public cache fully on)
+npm run lint && npx tsc --noEmit
+```
 
-## Deploy on Vercel
+## Operations
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Deploy: `docs/deployment.md`
+- Admin how-to: `docs/admin-guide.md`
+- Backup, restore drill, ledger check: `docs/backup-restore.md`
+- Log archives: `docs/log-archives.md`
+- Hosting checks still owed: `docs/hosting-checks.md`
+- Load tests: `docs/load-test-results.md`

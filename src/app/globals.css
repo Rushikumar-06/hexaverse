@@ -74,6 +74,9 @@
     scrollbar-color: var(--navy-200) transparent;
     -webkit-font-smoothing: antialiased;
   }
+  p, li, dd {
+    text-wrap: pretty;
+  }
   h1, h2, h3 {
     font-family: var(--font-heading);
     letter-spacing: 0.005em;

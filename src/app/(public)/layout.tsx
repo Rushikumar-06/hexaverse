@@ -18,8 +18,8 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
               <span className="kicker block text-[0.6875rem] text-muted-on-navy">NIAT Sports Fest</span>
             </span>
           </Link>
-          <Link href="/branches" className="draw hidden pb-0.5 text-sm font-semibold text-muted-on-navy hover:text-white sm:inline">
-            All branches
+          <Link href="/branches" className="hidden h-11 items-center text-sm font-semibold text-muted-on-navy hover:text-white sm:inline-flex">
+            <span className="draw pb-0.5">All branches</span>
           </Link>
         </div>
       </header>

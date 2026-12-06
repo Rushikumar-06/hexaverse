@@ -336,19 +336,21 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 - [x] Copy `brand/` assets to `public/brand/` (transparent logo with glow + crest-only mark); import `brand/tokens.css` into `globals.css` and map to Tailwind `@theme`; fonts Big Shoulders + Hanken Grotesk.
 - [x] Public: hero home with crest, branch cards, scoreboard-style match cards and match page, standings with point bars, house tiles. CSS-only motion (entrance, list deal-in, live ping, tab ink, standings bars), off under reduced motion.
 - [x] Admin: branch control-room dashboard (live counts, shortcuts to update results, award points, post news); event tabs grouped "During the fest" / "Setup"; draft banner; sticky save bar on settings; Super Admin overview with stat tiles and branch cards.
-- [ ] Write `DESIGN.md` from the shipped design.
+- [x] Write `DESIGN.md` from the shipped design.
 
 ### Task 25: Public caching + invalidation
 
-**Files:** `src/services/public.ts` (add `cacheTag`), `src/lib/invalidate.ts`, every mutating service (call after commit); Test `tests/services/invalidate.test.ts`
+**Files:** `src/services/public.ts`, `src/lib/invalidate.ts`, `src/lib/errors.ts` (`route()` purges after every successful admin write); Test `tests/lib/invalidate.test.ts`
+
+**As built:** Next 16 keeps `cacheComponents` off here, so `cacheTag` is unavailable; public reads use `unstable_cache` (shared across Vercel instances) with tags `public` (branches, branch pages, event lookup) and `event:{id}` (everything inside an event). The purge lives in one place, `route()`, mapping the write URL to tags; 4xx rejections never purge. 5-minute safety TTL for out-of-band writes.
 
 **Interfaces:** Tags: `branches`, `branch:{branchId}`, `event:{eventId}`. `invalidate(...tags)` uses the installed Next.js immediate-expiration API (`revalidateTag(tag, {expire: 0})` in Route Handlers); called **after** tx commit; failure → `console.error` and rethrow 500 so admin sees it. Event-level tag is the granularity (`// ponytail: per-event purge; finer tags only if k6 shows need`). Slug changes are blocked post-publish, so no old-path purge needed except deletions (purge `branch:` + `branches`).
 
-- [ ] Tests: each mutating service calls `invalidate` with its event tag (spy). Re-run `e2e/freshness.spec.ts` with caching on → PASS. If freshness fails for any page, keep it `force-dynamic` and note in `docs/caching.md`. Commit.
+- [x] Tests: route purges the right tags (spy); `E2E_PROD=1 npx playwright test` (production build, cache on) → PASS. Commit.
 
 ### Task 26: Polish
 
-- [ ] `impeccable:impeccable` audit: responsive at 360/768/1280, keyboard nav, contrast, focus states, empty/loading/error states on every list, image `width/height` reserved, `loading="lazy"` off-screen, `srcset` via media route `w=`. Check public bundle has no admin/RHF code (`next build` output). Commit.
+- [x] `impeccable:impeccable` audit: responsive at 360/768/1280, keyboard nav, contrast, focus states, empty/loading/error states on every list, image `width/height` reserved, `loading="lazy"` off-screen, `srcset` via media route `w=`. Check public bundle has no admin/RHF code (`next build` output). Commit.
 
 ---
 
@@ -358,21 +360,21 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 **Files:** `tests/security/isolation.test.ts`
 
-- [ ] For every admin route family: Branch Admin A against branch B ids → 403/404 and no body data; mismatched child ids → 404; unauthenticated → 401; cross-origin POST → 403. Two admins same match revision → second 409. Run full `npx vitest run` + `npx playwright test` → all PASS. Commit.
+- [x] For every admin route family: Branch Admin A against branch B ids → 403/404 and no body data; mismatched child ids → 404; unauthenticated → 401; cross-origin POST → 403. Two admins same match revision → second 409. Run full `npx vitest run` + `npx playwright test` → all PASS. Commit.
 
 ### Task 28: k6 load tests
 
 **Files:** `k6/public-browse.js`, `k6/refresh-burst.js`, `k6/admin-writes.js`, `docs/load-test-results.md`
 
-- [ ] Scenarios per §13.4: ramp 50→100→350 (hold 10m)→500 (hold 10m); think time 15s; cross-branch and single-event mixes; refresh burst of 350 after a points post; occasional admin writes. Thresholds: `http_req_duration{p(95)}<1000`, `http_req_failed<0.01`.
+- [x] Scenarios per §13.4: ramp 50→100→350 (hold 10m)→500 (hold 10m); think time 15s; cross-branch and single-event mixes; refresh burst of 350 after a points post; occasional admin writes. Thresholds: `http_req_duration{p(95)}<1000`, `http_req_failed<0.01`.
 - [ ] Run against staging (authorized), record p50/p95/p99, errors, cache hits, Atlas ops/connections; tune pool/caching; rerun until thresholds pass. Commit results.
 
 ### Task 29: Docs + deploy
 
 **Files:** `README.md`, `docs/deployment.md`, `docs/admin-guide.md`, `docs/backup-restore.md`
 
-- [ ] Docs: setup, env, `setup-super-admin`, deploy (Vercel region near Atlas Mumbai), backup (`mongodump` + Cloudinary asset list), restore drill steps, log export/retention.
-- [ ] Restore drill: restore one event + media to isolated DB, reconcile `sum(pointTransactions.amount) === house.totalPoints` per house (`scripts/reconcile.ts`), record recovery time. 
+- [x] Docs: setup, env, `setup-super-admin`, deploy (Vercel region near Atlas Mumbai), backup (`mongodump` + Cloudinary asset list), restore drill steps, log export/retention.
+- [ ] Restore drill: restore one event + media to isolated DB, reconcile `sum(pointTransactions.amount) === house.totalPoints` per house (`scripts/reconcile.mts`, written; drill itself pending Atlas access), record recovery time. 
 - [ ] Deploy production, seed super admin, create pilot event. Walk §15 checklist and tick each. Commit.
 
 ---

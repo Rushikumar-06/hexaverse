@@ -13,7 +13,7 @@ export function ScopeBar({ items }: { items: { label: string; href?: string }[] 
             <li key={i} className="flex items-center gap-1">
               {i > 0 && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
               {it.href && !last ? (
-                <Link href={it.href} className="rounded-md px-1 text-muted-foreground transition-colors hover:bg-navy-50 hover:text-foreground">{it.label}</Link>
+                <Link href={it.href} className="inline-flex min-h-7 items-center rounded-md px-1 text-muted-foreground transition-colors hover:bg-navy-50 hover:text-foreground">{it.label}</Link>
               ) : (
                 <span aria-current={last ? 'location' : undefined} className={last ? 'px-1 font-semibold' : 'px-1 text-muted-foreground'}>{it.label}</span>
               )}
