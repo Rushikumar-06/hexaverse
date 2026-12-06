@@ -47,24 +47,19 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
   const football = scoped(live._id, { name: 'Football', slug: 'football', imageMediaId: null, description: 'Seven-a-side on Ground 2.', rules: 'Two halves of 20 minutes.' });
   const volleyball = scoped(live._id, { name: 'Volleyball', slug: 'volleyball', imageMediaId: null, description: '', rules: '' });
   await db.collection('sports').insertMany([football, volleyball]);
-  const men = scoped(live._id, { sportId: football._id, name: 'Men' });
-  const women = scoped(live._id, { sportId: football._id, name: 'Women' });
-  await db.collection('categories').insertMany([men, women]);
-  const final = scoped(live._id, { sportId: football._id, categoryId: men._id, name: 'Final', displayOrder: 2 });
-  await db.collection('rounds').insertOne(final);
 
   const match = (o: Record<string, unknown>) =>
-    scoped(live._id, { sportId: football._id, categoryId: null, roundId: null, revision: 0, playingArea: 'Ground 2', house1Score: null, house2Score: null, winnerHouseId: null, status: 'upcoming', ...o });
+    scoped(live._id, { sportId: football._id, category: null, round: null, revision: 0, winnerHouseId: null, status: 'upcoming', ...o });
   const matches = {
-    live: match({ categoryId: men._id, roundId: final._id, house1Id: agni, house2Id: vayu, scheduledAt: at(-0.5), status: 'ongoing', house1Score: 2, house2Score: 1 }),
-    liveVolley: match({ sportId: volleyball._id, house1Id: jal, house2Id: prithvi, scheduledAt: at(-0.25), status: 'ongoing', house1Score: 18, house2Score: 21, playingArea: 'Court 1' }),
-    next: match({ categoryId: women._id, house1Id: jal, house2Id: agni, scheduledAt: at(2) }),
-    later: match({ sportId: volleyball._id, house1Id: vayu, house2Id: prithvi, scheduledAt: at(5), playingArea: 'Court 1' }),
-    done: match({ sportId: volleyball._id, house1Id: prithvi, house2Id: vayu, scheduledAt: at(-3), status: 'completed', house1Score: 25, house2Score: 19, winnerHouseId: prithvi, playingArea: 'Court 1' }),
-    postponed: match({ house1Id: vayu, house2Id: jal, scheduledAt: at(-20), status: 'postponed', playingArea: '' }),
+    live: match({ category: 'mens', round: 'final', house1Id: agni, house2Id: vayu, scheduledAt: at(-0.5), status: 'ongoing' }),
+    liveVolley: match({ sportId: volleyball._id, house1Id: jal, house2Id: prithvi, scheduledAt: at(-0.25), status: 'ongoing' }),
+    next: match({ category: 'womens', house1Id: jal, house2Id: agni, scheduledAt: at(2) }),
+    later: match({ sportId: volleyball._id, house1Id: vayu, house2Id: prithvi, scheduledAt: at(5) }),
+    done: match({ sportId: volleyball._id, house1Id: prithvi, house2Id: vayu, scheduledAt: at(-3), status: 'completed', winnerHouseId: prithvi }),
+    postponed: match({ house1Id: vayu, house2Id: jal, scheduledAt: at(-20), status: 'postponed' }),
   };
   await db.collection('matches').insertMany(Object.values(matches));
-  const otherEventMatch = scoped(draft._id, { sportId: football._id, categoryId: null, roundId: null, revision: 0, house1Id: draftHouse._id, house2Id: draftHouse._id, scheduledAt: now, playingArea: '', house1Score: null, house2Score: null, winnerHouseId: null, status: 'upcoming' });
+  const otherEventMatch = scoped(draft._id, { sportId: football._id, category: null, round: null, revision: 0, house1Id: draftHouse._id, house2Id: draftHouse._id, scheduledAt: now, winnerHouseId: null, status: 'upcoming' });
   await db.collection('matches').insertOne(otherEventMatch);
 
   await db.collection('announcements').insertMany([

@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { Category, Match, Round, Sport } from '@/models';
+import { Match, Sport } from '@/models';
 import type { SportDoc } from '@/models/Sport';
 import { AppError, onDuplicate } from '@/lib/errors';
 import { slugSchema } from './branches';
@@ -43,8 +43,6 @@ export async function removeSport(actor: Actor, branchId: string, eventId: strin
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     await inEvent(Sport, sportId, eventId, s, 'Sport');
-    if (await Category.exists({ eventId, sportId }).session(s)) throw new AppError(409, 'This sport has categories. Delete them first.');
-    if (await Round.exists({ eventId, sportId }).session(s)) throw new AppError(409, 'This sport has rounds. Delete them first.');
     if (await Match.exists({ eventId, sportId }).session(s)) throw new AppError(409, 'This sport has matches. Delete them first.');
     await Sport.deleteOne({ _id: sportId, eventId }, { session: s });
   });

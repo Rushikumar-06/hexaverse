@@ -44,7 +44,7 @@ export default async function BranchDashboard() {
         </div>
 
         {running.length > 0 && (
-          <Section id="running" title="Running now" note="Shortcuts for what changes during the fest: scores, points and news." className="mb-12">
+          <Section id="running" title="Running now" note="Shortcuts for what changes during the fest: results, points and news." className="mb-12">
             <ul className="grid gap-4 lg:grid-cols-2">
               {running.map((e, i) => {
                 const base = `/admin/events/${e._id}`;
@@ -63,7 +63,7 @@ export default async function BranchDashboard() {
                     </div>
                     <div className="grid grid-cols-3 divide-x divide-border">
                       {[
-                        { href: `${base}/matches${liveCounts[i] ? '?status=ongoing' : ''}`, icon: Swords, label: 'Update scores' },
+                        { href: `${base}/matches${liveCounts[i] ? '?status=ongoing' : ''}`, icon: Swords, label: 'Update matches' },
                         { href: `${base}/leaderboard`, icon: Trophy, label: 'Award points' },
                         { href: `${base}/announcements`, icon: Megaphone, label: 'Post news' },
                       ].map((a) => (

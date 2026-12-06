@@ -3,8 +3,6 @@ export { Branch } from './Branch';
 export { Event } from './Event';
 export { House } from './House';
 export { Sport } from './Sport';
-export { Category } from './Category';
-export { Round } from './Round';
 export { Match } from './Match';
 export { PointTransaction } from './PointTransaction';
 export { Announcement } from './Announcement';

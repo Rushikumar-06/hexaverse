@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { Event, Match, Sport } from '@/models';
 import { createSport, listSports, removeSport, updateSport } from '@/services/sports';
-import { createCategory } from '@/services/categories';
-import { createRound } from '@/services/rounds';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 import { admin, mkEvent, oid, sa } from '../helpers/world';
 
@@ -29,14 +27,8 @@ test('other branch admin → 403; duplicate slug → 409', async () => {
   await expect(createSport(sa, A.b, A.e, football)).rejects.toMatchObject({ status: 409 });
 });
 
-test('delete sport with a category → 409; with a round → 409; with a match → 409; else deleted', async () => {
+test('delete sport with a match → 409; else deleted', async () => {
   const { b, e } = await mkEvent();
-  const s1 = await createSport(sa, b, e, football);
-  await createCategory(sa, b, e, { sportId: String(s1._id), name: "Men's" });
-  await expect(removeSport(sa, b, e, String(s1._id))).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/categor/) });
-  const s2 = await createSport(sa, b, e, { name: 'Chess', slug: 'chess' });
-  await createRound(sa, b, e, { sportId: String(s2._id), name: 'Final' });
-  await expect(removeSport(sa, b, e, String(s2._id))).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/round/) });
   const s3 = await createSport(sa, b, e, { name: 'Kho', slug: 'kho' });
   await Match.create({ branchId: b, eventId: e, sportId: s3._id, house1Id: oid(), house2Id: oid(), scheduledAt: new Date() });
   await expect(removeSport(sa, b, e, String(s3._id))).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/match/) });

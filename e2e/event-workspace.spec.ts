@@ -78,20 +78,6 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await page.getByRole('link', { name: 'Sports', exact: true }).click();
   await addRecord(page, 'sport', 'Football', async (f) => { await f.getByLabel('Sport name').fill('Football'); });
 
-  await page.getByRole('link', { name: 'Categories', exact: true }).click();
-  await addRecord(page, 'category', "Men's", async (f) => {
-    await f.getByLabel('Sport').selectOption({ label: 'Football' });
-    await f.getByLabel('Category name').fill("Men's");
-  });
-
-  await page.getByRole('link', { name: 'Rounds', exact: true }).click();
-  await addRecord(page, 'round', 'Final', async (f) => {
-    await f.getByLabel('Sport').selectOption({ label: 'Football' });
-    await f.getByLabel('Round name').fill('Final');
-    await f.getByLabel('Order (optional)').fill('1');
-  });
-  if (shots) await page.screenshot({ path: `${shots}/rounds.png`, fullPage: true });
-
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Visibility').selectOption('published');
   await page.getByRole('button', { name: 'Save changes' }).click();
@@ -110,19 +96,15 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: 'Red House' });
   await dlg.getByLabel('House 2', { exact: true }).selectOption({ label: 'Blue House' });
   await dlg.getByLabel('Date').fill('2026-12-11');
-  await dlg.getByLabel('Start time (IST)').fill('10:30');
-  await dlg.getByLabel('Playing area').fill('Ground 2');
   await dlg.getByRole('button', { name: 'Schedule match' }).click();
   await expect(page.getByText('Match scheduled')).toBeVisible();
   const row = page.getByTestId('match-row');
-  await expect(row).toContainText('Ground 2');
+  await expect(row).toContainText("Men's · Final");
   await expect(row).toContainText('Upcoming');
 
-  // Enter scores while ongoing (equal is fine), then complete with a winner.
+  // Ongoing, then complete with a winner.
   await row.getByRole('button', { name: /Edit/ }).click();
   await dlg.getByLabel('Status').selectOption('ongoing');
-  await dlg.getByLabel('Red House score').fill('1');
-  await dlg.getByLabel('Blue House score').fill('1');
   await dlg.getByRole('button', { name: 'Save match' }).click();
   await expect(row).toContainText('Ongoing');
 
@@ -135,9 +117,6 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: 'Red House' });
   await dlg.getByLabel('Winner').selectOption({ label: 'Red House' });
   if (shots) await dlg.screenshot({ path: `${shots}/match-edit.png` });
-  await dlg.getByRole('button', { name: 'Save match' }).click();
-  await expect(dlg.getByText('Final scores cannot be equal')).toBeVisible();
-  await dlg.getByLabel('Red House score').fill('3');
   await dlg.getByRole('button', { name: 'Save match' }).click();
   await expect(row).toContainText('Completed');
   await expect(row).toContainText('(winner)');

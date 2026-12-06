@@ -4,7 +4,7 @@ import { requireActor } from '@/services/guard';
 
 type Ctx = RouteContext<'/api/admin/branches/[branchId]/events/[eventId]/matches/[id]'>;
 
-/** Body must include the `revision` the admin opened; a stale one → 409. Scores, winner and status are saved together. */
+/** Body must include the `revision` the admin opened; a stale one → 409. Winner and status are saved together. */
 export const PATCH = route(async (req, { params }: Ctx) => {
   const { branchId, eventId, id } = await params;
   return updateMatch(await requireActor(), branchId, eventId, id, await readJson(req));

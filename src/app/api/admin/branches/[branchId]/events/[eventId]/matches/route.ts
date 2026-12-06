@@ -4,7 +4,7 @@ import { requireActor } from '@/services/guard';
 
 type Ctx = RouteContext<'/api/admin/branches/[branchId]/events/[eventId]/matches'>;
 
-/** Filters as query params: sportId, categoryId, roundId, houseId, status, date (YYYY-MM-DD). */
+/** Filters as query params: sportId, category, round, houseId, status, date (YYYY-MM-DD). */
 export const GET = route(async (req, { params }: Ctx) => {
   const { branchId, eventId } = await params;
   return listMatchesAdmin(await requireActor(), branchId, eventId, Object.fromEntries(new URL(req.url).searchParams));

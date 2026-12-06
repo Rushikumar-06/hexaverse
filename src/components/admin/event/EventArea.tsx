@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowRight, Boxes, CalendarRange, EyeOff, ExternalLink, Layers, Megaphone, Plus, Settings2, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
+import { ArrowRight, CalendarRange, EyeOff, ExternalLink, Megaphone, Plus, Settings2, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
 import { cn } from 'cn';
 import { Page } from '../Shell';
 import { ScopeBar } from '../ScopeBar';
@@ -12,18 +12,18 @@ import { getEventForAdmin, listEvents } from '@/services/events';
 import { assertBranch, type Actor } from '@/services/guard';
 import { StatusBadge, Visibility } from './bits';
 import { DeleteEvent, EventForm } from './EventForm';
-import { AnnouncementsSection, CategoriesSection, HousesSection, RoundsSection, SportsSection } from './MasterSections';
+import { AnnouncementsSection, HousesSection, SportsSection } from './MasterSections';
 import { LeaderboardSection, MatchesSection } from './CompetitionSections';
 
 const SECTIONS = {
-  settings: 'Settings', houses: 'Houses', sports: 'Sports', categories: 'Categories', rounds: 'Rounds',
+  settings: 'Settings', houses: 'Houses', sports: 'Sports',
   matches: 'Matches', leaderboard: 'Leaderboard', announcements: 'Announcements',
 } as const;
 type Section = keyof typeof SECTIONS;
 /** Tabs in two groups: what changes during the fest first, one-time setup after. */
 const GROUPS: { label: string; tabs: { id: Section; icon: typeof Swords }[] }[] = [
   { label: 'During the fest', tabs: [{ id: 'matches', icon: Swords }, { id: 'leaderboard', icon: Trophy }, { id: 'announcements', icon: Megaphone }] },
-  { label: 'Setup', tabs: [{ id: 'houses', icon: Shield }, { id: 'sports', icon: Volleyball }, { id: 'categories', icon: Boxes }, { id: 'rounds', icon: Layers }, { id: 'settings', icon: Settings2 }] },
+  { label: 'Setup', tabs: [{ id: 'houses', icon: Shield }, { id: 'sports', icon: Volleyball }, { id: 'settings', icon: Settings2 }] },
 ];
 type Crumb = { label: string; href?: string };
 type Search = Record<string, string | string[] | undefined>;
@@ -136,8 +136,6 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
         )}
         {section === 'houses' && <HousesSection {...props} />}
         {section === 'sports' && <SportsSection {...props} />}
-        {section === 'categories' && <CategoriesSection {...props} />}
-        {section === 'rounds' && <RoundsSection {...props} />}
         {section === 'matches' && <MatchesSection {...props} search={search} path={path} />}
         {section === 'leaderboard' && <LeaderboardSection {...props} search={search} path={path} />}
         {section === 'announcements' && <AnnouncementsSection {...props} />}

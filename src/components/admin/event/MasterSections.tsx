@@ -1,8 +1,6 @@
 import type { Actor } from '@/services/guard';
 import { listHouses } from '@/services/houses';
 import { listSports } from '@/services/sports';
-import { listCategories } from '@/services/categories';
-import { listRounds } from '@/services/rounds';
 import { listAnnouncements } from '@/services/announcements';
 import { formatKolkata } from '@/lib/time';
 import { HouseName } from './bits';
@@ -31,7 +29,7 @@ export async function HousesSection({ actor, branchId, eventId, api, published }
         { name: 'name', label: 'House name', required: true, max: 100 },
         slugField(published, 'the house page link'),
         { name: 'colour', label: 'Colour', kind: 'colour', required: true, initial: SUGGESTED[houses.length % SUGGESTED.length], hint: 'Shown beside the name; the name is always shown too.' },
-        { name: 'logoMediaId', label: 'Logo (optional)', kind: 'image', when: 'edit' },
+        { name: 'logoMediaId', label: 'Logo (optional)', kind: 'image' },
         { name: 'description', label: 'Description (optional)', kind: 'textarea', max: 2000 },
       ]}
       rows={houses.map((h) => ({
@@ -49,7 +47,7 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
     <RecordSection
       noun="sport" endpoint={`${api}/sports`} scope={{ branchId, eventId }}
       empty="No sports yet. Add any sport this event runs."
-      deleteNote="A sport with categories, rounds or matches can’t be deleted until those are removed."
+      deleteNote="A sport with matches can’t be deleted until those are removed."
       columns={['Sport', 'Link', 'Rules']}
       fields={[
         { name: 'name', label: 'Sport name', required: true, max: 100 },
@@ -62,53 +60,6 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
         id: id(s), name: s.name,
         values: { name: s.name, slug: s.slug, description: s.description, rules: s.rules, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null },
         cells: [<span key="n" className="font-semibold">{s.name}</span>, s.slug, excerpt(s.rules ?? '')],
-      }))}
-    />
-  );
-}
-
-export async function CategoriesSection({ actor, branchId, eventId, api }: SectionProps) {
-  const [cats, sports] = await Promise.all([listCategories(actor, branchId, eventId), listSports(actor, branchId, eventId)]);
-  const sportName = new Map(sports.map((s) => [id(s), s.name]));
-  return (
-    <RecordSection
-      noun="category" endpoint={`${api}/categories`} scope={{ branchId, eventId }}
-      intro={<p className="max-w-prose text-muted-foreground">Categories split a sport, for example Men’s, Women’s or Mixed. They are optional.</p>}
-      empty={sports.length ? 'No categories yet.' : 'Add a sport first: every category belongs to one sport.'}
-      deleteNote="A category with rounds or matches can’t be deleted until those are removed."
-      columns={['Category', 'Sport']}
-      fields={[
-        { name: 'sportId', label: 'Sport', kind: 'select', required: true, when: 'create', options: sports.map((s) => ({ value: id(s), label: s.name })), hint: 'Can’t be changed later.' },
-        { name: 'name', label: 'Category name', required: true, max: 100 },
-      ]}
-      rows={cats.map((c) => ({
-        id: id(c), name: `${sportName.get(String(c.sportId))} · ${c.name}`, values: { name: c.name },
-        cells: [<span key="n" className="font-semibold">{c.name}</span>, sportName.get(String(c.sportId)) ?? ''],
-      }))}
-    />
-  );
-}
-
-export async function RoundsSection({ actor, branchId, eventId, api }: SectionProps) {
-  const [rounds, sports, cats] = await Promise.all([listRounds(actor, branchId, eventId), listSports(actor, branchId, eventId), listCategories(actor, branchId, eventId)]);
-  const sportName = new Map(sports.map((s) => [id(s), s.name]));
-  const catName = new Map(cats.map((c) => [id(c), c.name]));
-  return (
-    <RecordSection
-      noun="round" endpoint={`${api}/rounds`} scope={{ branchId, eventId }}
-      intro={<p className="max-w-prose text-muted-foreground">Rounds such as Qualifier, Semi-final or Final are optional labels for matches. Lower order numbers list first.</p>}
-      empty={sports.length ? 'No rounds yet.' : 'Add a sport first: every round belongs to one sport.'}
-      deleteNote="A round used by matches can’t be deleted until those matches change."
-      columns={['Order', 'Round', 'Sport', 'Category']}
-      fields={[
-        { name: 'sportId', label: 'Sport', kind: 'select', required: true, when: 'create', options: sports.map((s) => ({ value: id(s), label: s.name })), hint: 'Can’t be changed later.' },
-        { name: 'categoryId', label: 'Category (optional)', kind: 'select', when: 'create', options: cats.map((c) => ({ value: id(c), label: `${sportName.get(String(c.sportId))} · ${c.name}` })), hint: 'Only if the round belongs to one category. Must match the sport.' },
-        { name: 'name', label: 'Round name', required: true, max: 100 },
-        { name: 'displayOrder', label: 'Order (optional)', kind: 'number', max: 10000 },
-      ]}
-      rows={rounds.map((r) => ({
-        id: id(r), name: `${sportName.get(String(r.sportId))} · ${r.name}`, values: { name: r.name, displayOrder: r.displayOrder ?? null },
-        cells: [<span key="o" className="tabular-nums">{r.displayOrder ?? '—'}</span>, <span key="n" className="font-semibold">{r.name}</span>, sportName.get(String(r.sportId)) ?? '', r.categoryId ? catName.get(String(r.categoryId)) : 'Any'],
       }))}
     />
   );

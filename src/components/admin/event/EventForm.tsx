@@ -130,7 +130,7 @@ export function DeleteEvent({ branchId, base, event }: { branchId: string; base:
       destructive
       trigger="Delete event"
       title={`Delete ${event.name}?`}
-      description={`This permanently deletes ${event.name} with all its houses, sports, categories, rounds, matches, points history, announcements and images. It disappears from the public site at once. This cannot be undone.`}
+      description={`This permanently deletes ${event.name} with all its houses, sports, matches, points history, announcements and images. It disappears from the public site at once. This cannot be undone.`}
       confirmLabel="Delete event permanently"
       onConfirm={async () => {
         await api(`/api/admin/branches/${branchId}/events/${event.id}`, 'DELETE');

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { MatchList } from '@/components/public/MatchCard';
 import { Pager } from '@/components/public/Pager';
 import { Empty, indexLookups, MediaImg, PageTitle, Prose } from '@/components/public/bits';
+import { CATEGORIES } from '@/lib/utils';
 import { getPublicEvent, getPublicLookups, getPublicSport, listPublicMatches } from '@/services/public';
 
 type Props = PageProps<'/branches/[branchSlug]/[eventSlug]/sports/[sportSlug]'>;
@@ -34,20 +35,18 @@ export default async function SportPage({ params, searchParams }: Props) {
         )}
         <div className={sport.imageMediaId ? '' : 'md:col-span-2'}>
           <h2 className="text-3xl font-extrabold tracking-tight">{sport.name}</h2>
-          {sport.categories.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Categories">
-              {sport.categories.map((c) => (
-                <li key={String(c._id)}>
-                  <Link
-                    href={`${base}/matches?sport=${String(sport._id)}&category=${String(c._id)}`}
-                    className="press inline-flex h-11 items-center rounded-full border border-border bg-white px-4 text-sm font-semibold shadow-sm hover:border-azure-600 hover:text-azure-600"
-                  >
-                    {c.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Categories">
+            {Object.entries(CATEGORIES).map(([c, label]) => (
+              <li key={c}>
+                <Link
+                  href={`${base}/matches?sport=${String(sport._id)}&category=${c}`}
+                  className="press inline-flex h-11 items-center rounded-full border border-border bg-white px-4 text-sm font-semibold shadow-sm hover:border-azure-600 hover:text-azure-600"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           {sport.description && <div className="mt-4"><Prose text={sport.description} /></div>}
         </div>
       </section>

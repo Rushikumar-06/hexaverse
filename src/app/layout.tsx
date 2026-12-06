@@ -8,7 +8,7 @@ const body = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-body', displ
 
 export const metadata: Metadata = {
   title: { default: 'Hexaverse — NIAT Sports Fest', template: '%s · Hexaverse' },
-  description: 'Schedules, scores and house standings for the NIAT Sports Fest.',
+  description: 'Schedules, results and house standings for the NIAT Sports Fest.',
 };
 
 export const viewport: Viewport = { themeColor: '#011931' };

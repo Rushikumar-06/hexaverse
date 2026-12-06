@@ -12,11 +12,9 @@ import * as houses from '@/app/api/admin/branches/[branchId]/events/[eventId]/ho
 import * as house from '@/app/api/admin/branches/[branchId]/events/[eventId]/houses/[id]/route';
 import * as sports from '@/app/api/admin/branches/[branchId]/events/[eventId]/sports/route';
 import * as sport from '@/app/api/admin/branches/[branchId]/events/[eventId]/sports/[id]/route';
-import * as categories from '@/app/api/admin/branches/[branchId]/events/[eventId]/categories/route';
 import * as matches from '@/app/api/admin/branches/[branchId]/events/[eventId]/matches/route';
 import * as points from '@/app/api/admin/branches/[branchId]/events/[eventId]/points/route';
 import * as announcements from '@/app/api/admin/branches/[branchId]/events/[eventId]/announcements/route';
-import * as rounds from '@/app/api/admin/branches/[branchId]/events/[eventId]/rounds/route';
 
 beforeAll(startTestDb);
 afterAll(stopTestDb);
@@ -53,8 +51,6 @@ test('branch admin A → 403 on every branch B event route; nothing changes', as
     call(house.DELETE, 'DELETE', { ...B, id: w.hB }),
     call(sports.GET, 'GET', B),
     call(sport.DELETE, 'DELETE', { ...B, id: w.sB }),
-    call(categories.POST, 'POST', B, { sportId: w.sB, name: 'x' }),
-    call(rounds.POST, 'POST', B, { sportId: w.sB, name: 'x' }),
     call(matches.GET, 'GET', B),
     call(points.GET, 'GET', B),
     call(announcements.GET, 'GET', B),

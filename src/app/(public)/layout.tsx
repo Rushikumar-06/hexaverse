@@ -28,7 +28,7 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 md:flex-row md:items-end md:justify-between md:px-6">
           <Image src={logo} alt="Hexaverse, NIAT Sports Fest" sizes="160px" className="-my-6 h-40 w-auto self-start" />
           <p className="max-w-[44ch] text-sm text-muted-on-navy md:text-right">
-            Scores and standings update when you refresh the page.
+            Results and standings update when you refresh the page.
           </p>
         </div>
       </footer>

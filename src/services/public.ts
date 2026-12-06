@@ -1,9 +1,10 @@
 import 'server-only';
 import { cache } from 'react';
 import { isValidObjectId } from 'mongoose';
-import { Announcement, Branch, Category, Event, House, Match, Round, Sport } from '@/models';
+import { Announcement, Branch, Event, House, Match, Sport } from '@/models';
 import { connectDb } from '@/lib/db';
 import { kolkataStart, nextDay } from '@/lib/time';
+import { CATEGORIES, ROUNDS } from '@/lib/utils';
 import { dateSchema } from './events';
 import { getLeaderboard } from './points';
 
@@ -17,7 +18,7 @@ const BRANCH = 'name slug description logoMediaId';
 const EVENT = 'branchId name slug description bannerMediaId rules guidelines startDate endDate lifecycleStatus';
 const HOUSE = 'name slug colour logoMediaId description totalPoints';
 const SPORT = 'name slug imageMediaId description rules';
-const MATCH = 'sportId categoryId roundId house1Id house2Id scheduledAt playingArea house1Score house2Score winnerHouseId status updatedAt';
+const MATCH = 'sportId category round house1Id house2Id scheduledAt winnerHouseId status updatedAt';
 const PAGE_SIZE = 50;
 
 export type PublicEvent = NonNullable<Awaited<ReturnType<typeof getPublicEvent>>>;
@@ -63,6 +64,7 @@ export const getPublicEvent = cache(async (branchSlug: string, eventSlug: string
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const oid = (v: string | undefined) => (v && isValidObjectId(v) ? v : undefined);
 const STATUSES = ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'];
+const pick = (v: string | undefined, keys: object) => (v && Object.hasOwn(keys, v) ? v : undefined);
 
 /** Filters straight from URL search params; invalid values mean "All". */
 export function parseMatchFilters(sp: Record<string, string | string[] | undefined>) {
@@ -71,8 +73,8 @@ export function parseMatchFilters(sp: Record<string, string | string[] | undefin
   const page = Math.trunc(Number(one(sp.page)));
   return {
     sport: oid(one(sp.sport)),
-    category: oid(one(sp.category)),
-    round: oid(one(sp.round)),
+    category: pick(one(sp.category), CATEGORIES),
+    round: pick(one(sp.round), ROUNDS),
     house: oid(one(sp.house)),
     status: status && STATUSES.includes(status) ? status : undefined,
     date: date && dateSchema.safeParse(date).success ? date : undefined,
@@ -84,8 +86,8 @@ export async function listPublicMatches(ev: PublicEvent, sp: Record<string, stri
   const { page, ...filters } = parseMatchFilters(sp);
   const q: Record<string, unknown> = { eventId: ev._id };
   if (filters.sport) q.sportId = filters.sport;
-  if (filters.category) q.categoryId = filters.category;
-  if (filters.round) q.roundId = filters.round;
+  if (filters.category) q.category = filters.category;
+  if (filters.round) q.round = filters.round;
   if (filters.status) q.status = filters.status;
   if (filters.house) q.$or = [{ house1Id: filters.house }, { house2Id: filters.house }];
   if (filters.date) q.scheduledAt = { $gte: kolkataStart(filters.date), $lt: kolkataStart(nextDay(filters.date)) };
@@ -121,13 +123,11 @@ export async function getPublicMatch(ev: PublicEvent, matchId: string) {
 /** Every name a match list needs, loaded once per page instead of per match. */
 export const getPublicLookups = cache(async (ev: PublicEvent) => {
   await connectDb();
-  const [houses, sports, categories, rounds] = await Promise.all([
+  const [houses, sports] = await Promise.all([
     House.find({ eventId: ev._id }).sort({ name: 1, _id: 1 }).select(HOUSE).lean(),
     Sport.find({ eventId: ev._id }).sort({ name: 1, _id: 1 }).select(SPORT).lean(),
-    Category.find({ eventId: ev._id }).sort({ name: 1, _id: 1 }).select('sportId name').lean(),
-    Round.find({ eventId: ev._id }).sort({ displayOrder: 1, name: 1, _id: 1 }).select('sportId categoryId name displayOrder').lean(),
   ]);
-  return { houses, sports, categories, rounds };
+  return { houses, sports };
 });
 
 export async function getPublicHouse(ev: PublicEvent, slug: string) {
@@ -137,10 +137,7 @@ export async function getPublicHouse(ev: PublicEvent, slug: string) {
 
 export async function getPublicSport(ev: PublicEvent, slug: string) {
   await connectDb();
-  const sport = await Sport.findOne({ eventId: ev._id, slug }).select(SPORT).lean();
-  if (!sport) return null;
-  const categories = await Category.find({ eventId: ev._id, sportId: sport._id }).sort({ name: 1, _id: 1 }).select('name').lean();
-  return { ...sport, categories };
+  return Sport.findOne({ eventId: ev._id, slug }).select(SPORT).lean();
 }
 
 export const getPublicLeaderboard = (ev: PublicEvent) => getLeaderboard(String(ev._id));

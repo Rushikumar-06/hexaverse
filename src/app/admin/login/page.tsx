@@ -18,7 +18,7 @@ export default function LoginPage() {
         <div className="enter">
           <p className="kicker text-live-300">Fest control room</p>
           <p className="display mt-4 text-7xl lg:text-8xl">Run the<br />scoreboard.</p>
-          <p className="mt-6 max-w-[40ch] text-lg text-muted-on-navy">Schedule matches, enter scores and award house points for your branch.</p>
+          <p className="mt-6 max-w-[40ch] text-lg text-muted-on-navy">Schedule matches, record winners and award house points for your branch.</p>
         </div>
         <p className="kicker text-[0.6875rem] text-muted-on-navy">Hexaverse · NIAT Sports Fest</p>
       </section>

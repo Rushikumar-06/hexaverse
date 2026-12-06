@@ -26,7 +26,7 @@ export default async function HomePage() {
               NIAT <span className="text-live-300">Sports</span> Fest
             </h1>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted-on-navy md:text-xl">
-              Match times, live scores and the house leaderboard for every NIAT branch, on one page that keeps up with the fest.
+              Fixtures, results and the house leaderboard for every NIAT branch, on one page that keeps up with the fest.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
               <a href="#branches" className="press inline-flex h-13 items-center gap-2.5 rounded-full bg-white px-7 text-base font-bold text-navy-950 shadow-[0_10px_30px_-10px_rgb(106_168_255/0.7)] hover:bg-live-100">

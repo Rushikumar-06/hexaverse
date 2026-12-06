@@ -46,13 +46,11 @@ test('anonymous visitor browses home → branch → event → matches → match'
   await page.getByRole('link', { name: /Prithvi.*Vayu/ }).click();
   await expect(page).toHaveURL(`${A.eventPath}/matches/${A.matches.done._id}`);
   await expect(page.getByText('Winner')).toBeVisible();
-  await expect(page.getByText('Court 1', { exact: true })).toBeVisible();
 
   // The match link works opened directly, in a fresh page.
   const direct = await page.context().newPage();
   await direct.goto(`${A.eventPath}/matches/${A.matches.live._id}`);
-  await expect(direct.getByRole('heading', { name: 'Football · Men · Final' })).toBeVisible();
-  await expect(direct.getByText('Ground 2', { exact: true })).toBeVisible();
+  await expect(direct.getByRole('heading', { name: "Football · Men's · Final" })).toBeVisible();
 });
 
 test('filters live in the URL and survive reload and sharing', async ({ page }) => {

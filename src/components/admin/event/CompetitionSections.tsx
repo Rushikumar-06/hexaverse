@@ -7,11 +7,10 @@ import { selectClass } from '../FormField';
 import { getEventForAdmin } from '@/services/events';
 import { listHouses } from '@/services/houses';
 import { listSports } from '@/services/sports';
-import { listCategories } from '@/services/categories';
-import { listRounds } from '@/services/rounds';
 import { listMatchesAdmin, matchFilters } from '@/services/matches';
 import { getLeaderboard, listPoints } from '@/services/points';
-import { formatKolkata, kolkataParts } from '@/lib/time';
+import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
+import { CATEGORIES, ROUNDS } from '@/lib/utils';
 import { HouseName, StatusBadge } from './bits';
 import { DeleteButton } from './DeleteButton';
 import { MatchForm, type MatchRefs } from './MatchForm';
@@ -25,19 +24,17 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
   const raw = Object.fromEntries(Object.entries(search).filter(([k, v]) => typeof v === 'string' && v && k in matchFilters.shape)) as Record<string, string>;
   const parsed = matchFilters.safeParse(raw);
   const filters = parsed.success ? parsed.data : {};
-  const [ev, houses, sports, cats, rounds, matches] = await Promise.all([
+  const [ev, houses, sports, matches] = await Promise.all([
     getEventForAdmin(actor, branchId, eventId), listHouses(actor, branchId, eventId), listSports(actor, branchId, eventId),
-    listCategories(actor, branchId, eventId), listRounds(actor, branchId, eventId), listMatchesAdmin(actor, branchId, eventId, filters),
+    listMatchesAdmin(actor, branchId, eventId, filters),
   ]);
   const refs: MatchRefs = {
     houses: houses.map((h) => ({ id: id(h), name: h.name })), sports: sports.map((s) => ({ id: id(s), name: s.name })),
-    categories: cats.map((c) => ({ id: id(c), name: c.name, sportId: String(c.sportId) })),
-    rounds: rounds.map((r) => ({ id: id(r), name: r.name, sportId: String(r.sportId), categoryId: r.categoryId ? String(r.categoryId) : null })),
     startDate: ev.startDate, endDate: ev.endDate,
   };
   const house = new Map(houses.map((h) => [id(h), h]));
   const name = (m: Map<string, { name: string }>, k: unknown) => (k ? m.get(String(k))?.name : undefined);
-  const sportM = new Map(sports.map((s) => [id(s), s])), catM = new Map(cats.map((c) => [id(c), c])), roundM = new Map(rounds.map((r) => [id(r), r]));
+  const sportM = new Map(sports.map((s) => [id(s), s]));
   const filtered = Object.keys(filters).length > 0;
   const extra = Object.keys(filters).filter((k) => k !== 'status').length; // filters beyond the status chips
   const chipHref = (status?: string) => {
@@ -52,30 +49,26 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
     const [h1, h2] = [house.get(String(m.house1Id)), house.get(String(m.house2Id))];
     const label = `${h1?.name} vs ${h2?.name}`;
     const won = (hid: unknown) => String(m.winnerHouseId) === String(hid);
-    const side = (h: typeof h1, score: number | null | undefined, hid: unknown) => (
-      <div className="flex items-center justify-between gap-4">
-        <span className={won(hid) ? 'font-bold' : undefined}>
-          {h && <HouseName name={h.name} colour={h.colour} />}
-          {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-live-600" /><span className="sr-only"> (winner)</span></>}
-        </span>
-        <span className="display text-2xl leading-none">{score ?? '–'}</span>
-      </div>
+    const side = (h: typeof h1, hid: unknown) => (
+      <span className={won(hid) ? 'font-bold' : undefined}>
+        {h && <HouseName name={h.name} colour={h.colour} />}
+        {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-live-600" /><span className="sr-only"> (winner)</span></>}
+      </span>
     );
-    const { date, time } = kolkataParts(m.scheduledAt);
+    const date = toKolkataDate(m.scheduledAt);
     return {
-      key: id(m), when: formatKolkata(m.scheduledAt), area: m.playingArea, status: m.status,
-      sport: name(sportM, m.sportId), sub: [name(catM, m.categoryId), name(roundM, m.roundId)].filter(Boolean).join(' · '),
-      sides: <div className="grid gap-1">{side(h1, m.house1Score, m.house1Id)}{side(h2, m.house2Score, m.house2Id)}</div>,
+      key: id(m), when: formatDay(date), status: m.status,
+      sport: name(sportM, m.sportId), sub: [m.category && CATEGORIES[m.category], m.round && ROUNDS[m.round]].filter(Boolean).join(' · '),
+      sides: <div className="grid gap-1">{side(h1, m.house1Id)}<span className="text-xs text-muted-foreground">vs</span>{side(h2, m.house2Id)}</div>,
       actions: (
         <>
           <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={{
-            id: id(m), revision: m.revision, sportId: String(m.sportId), categoryId: m.categoryId ? String(m.categoryId) : null,
-            roundId: m.roundId ? String(m.roundId) : null, house1Id: String(m.house1Id), house2Id: String(m.house2Id), date, time,
-            playingArea: m.playingArea, house1Score: m.house1Score ?? null, house2Score: m.house2Score ?? null,
+            id: id(m), revision: m.revision, sportId: String(m.sportId), category: m.category ?? null, round: m.round ?? null,
+            house1Id: String(m.house1Id), house2Id: String(m.house2Id), date,
             winnerHouseId: m.winnerHouseId ? String(m.winnerHouseId) : null, status: m.status,
           }} />
           <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
-            description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatKolkata(m.scheduledAt)}. Points already posted stay as they are.`} />
+            description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatDay(date)}. Points already posted stay as they are.`} />
         </>
       ),
     };
@@ -133,8 +126,8 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
         </summary>
         <form method="get" className="grid min-w-0 grid-cols-2 gap-3 border-t border-border p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
           {select('sportId', 'Sport', refs.sports.map((s) => ({ value: s.id, label: s.name })))}
-          {select('categoryId', 'Category', refs.categories.map((c) => ({ value: c.id, label: `${name(sportM, c.sportId)} · ${c.name}` })))}
-          {select('roundId', 'Round', refs.rounds.map((r) => ({ value: r.id, label: `${name(sportM, r.sportId)} · ${r.name}` })))}
+          {select('category', 'Category', Object.entries(CATEGORIES).map(([value, label]) => ({ value, label })))}
+          {select('round', 'Round', Object.entries(ROUNDS).map(([value, label]) => ({ value, label })))}
           {select('houseId', 'House', refs.houses.map((h) => ({ value: h.id, label: h.name })))}
           {select('status', 'Status', ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })))}
           <label className="grid gap-1 text-sm font-semibold">
@@ -154,12 +147,12 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
         </p>
       ) : (
         <>
-          {/* Phones: one stacked item per match, scores and Edit always in view. */}
+          {/* Phones: one stacked item per match, Edit always in view. */}
           <ul className="surface divide-y divide-border overflow-hidden sm:hidden">
             {views.map((v) => (
               <li key={v.key} data-testid="match-item" className={cn('grid gap-2 p-4', v.status === 'ongoing' && 'bg-live-100/50')}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="text-muted-foreground">{[v.area, v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
+                  <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="text-muted-foreground">{[v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
                   <StatusBadge status={v.status} />
                 </div>
                 {v.sides}
@@ -170,12 +163,12 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
           <div className="surface hidden min-w-0 overflow-hidden sm:block">
             <Table>
               <TableHeader className="bg-navy-50">
-                <TableRow><TableHead>When (IST)</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
+                <TableRow><TableHead>Date</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {views.map((v) => (
                   <TableRow key={v.key} data-testid="match-row" className={v.status === 'ongoing' ? 'bg-live-100/50 hover:bg-live-100' : undefined}>
-                    <TableCell className="whitespace-normal"><p className="whitespace-nowrap">{v.when}</p><p className="text-muted-foreground">{v.area}</p></TableCell>
+                    <TableCell className="whitespace-nowrap">{v.when}</TableCell>
                     <TableCell className="min-w-48 whitespace-normal">{v.sides}</TableCell>
                     <TableCell className="whitespace-normal"><p>{v.sport}</p><p className="text-muted-foreground">{v.sub}</p></TableCell>
                     <TableCell><StatusBadge status={v.status} /></TableCell>

@@ -18,10 +18,11 @@ const dup = onDuplicate('That slug is already used by another house in this even
 
 export async function createHouse(actor: Actor, branchId: string, eventId: string, input: unknown) {
   assertBranch(actor, branchId);
-  const data = houseInput.omit({ logoMediaId: true }).parse(input);
+  const data = houseInput.parse(input);
   return withTx(async (s) => {
     // A new house "reaches" 0 now: it takes the next tie-break position (§5.8).
     const ev = await guardEvent(branchId, eventId, s, { pointsSequence: 1 });
+    if (data.logoMediaId) await assertMedia(data.logoMediaId, branchId, eventId, s);
     const [h] = await House.create(
       [{ ...data, branchId, eventId, totalPoints: 0, pointsReachedOrder: ev.pointsSequence, pointsReachedAt: new Date() }],
       { session: s },

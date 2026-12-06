@@ -6,24 +6,21 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { CATEGORIES, ROUNDS } from '@/lib/utils';
 import { FormField, fieldProps, selectClass } from '../FormField';
 import { api, ApiError, formObject } from '../api';
 
 type Opt = { id: string; name: string };
 export type MatchRefs = {
   houses: Opt[]; sports: Opt[];
-  categories: (Opt & { sportId: string })[];
-  rounds: (Opt & { sportId: string; categoryId: string | null })[];
   startDate: string; endDate: string;
 };
 export type MatchValues = {
-  id: string; revision: number; sportId: string; categoryId: string | null; roundId: string | null;
-  house1Id: string; house2Id: string; date: string; time: string; playingArea: string;
-  house1Score: number | null; house2Score: number | null; winnerHouseId: string | null; status: string;
+  id: string; revision: number; sportId: string; category: string | null; round: string | null;
+  house1Id: string; house2Id: string; date: string; winnerHouseId: string | null; status: string;
 };
 
 const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']];
-const num = (v: string) => (v === '' ? null : Number(v));
 
 export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; refs: MatchRefs; match?: MatchValues; label: string }) {
   const router = useRouter();
@@ -33,14 +30,10 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
   const [stale, setStale] = useState(false);
   const [pending, setPending] = useState(false);
   const [sportId, setSportId] = useState(match?.sportId ?? '');
-  const [categoryId, setCategoryId] = useState(match?.categoryId ?? '');
   const [h1, setH1] = useState(match?.house1Id ?? '');
   const [h2, setH2] = useState(match?.house2Id ?? '');
   const [status, setStatus] = useState(match?.status ?? 'upcoming');
 
-  const categories = refs.categories.filter((c) => c.sportId === sportId);
-  // Rounds of the sport that are open to any category, or tied to the chosen one.
-  const rounds = refs.rounds.filter((r) => r.sportId === sportId && (!r.categoryId || r.categoryId === categoryId));
   const name = (id: string) => refs.houses.find((h) => h.id === id)?.name ?? '';
 
   function reset(o: boolean) {
@@ -49,7 +42,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
     setSummary(null);
     setStale(false);
     if (o) {
-      setSportId(match?.sportId ?? ''); setCategoryId(match?.categoryId ?? '');
+      setSportId(match?.sportId ?? '');
       setH1(match?.house1Id ?? ''); setH2(match?.house2Id ?? ''); setStatus(match?.status ?? 'upcoming');
     }
   }
@@ -61,9 +54,8 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
     setSummary(null);
     const d = formObject(e.currentTarget);
     const body = {
-      sportId: d.sportId, categoryId: d.categoryId || null, roundId: d.roundId || null,
-      house1Id: d.house1Id, house2Id: d.house2Id, scheduledAt: `${d.date}T${d.time}:00+05:30`, playingArea: d.playingArea,
-      status: d.status, house1Score: num(d.house1Score), house2Score: num(d.house2Score),
+      sportId: d.sportId, category: d.category || null, round: d.round || null,
+      house1Id: d.house1Id, house2Id: d.house2Id, scheduledAt: `${d.date}T00:00:00+05:30`, status: d.status,
       winnerHouseId: d.status === 'completed' ? d.winnerHouseId || null : null,
       ...(match ? { revision: match.revision } : {}),
     };
@@ -92,47 +84,40 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">{match ? `Edit ${label}` : 'Schedule a match'}</DialogTitle>
             <DialogDescription className="text-foreground/80">
-              Scores, winner and status save together. Points are never added automatically: post them under Leaderboard.
+              Winner and status save together. Points are never added automatically: post them under Leaderboard.
             </DialogDescription>
           </DialogHeader>
           <div className="grid max-h-[65vh] gap-5 overflow-y-auto pr-1">
             <div className="grid gap-4 sm:grid-cols-3">
               <FormField id="sportId" label="Sport" error={errors.sportId}>
-                <select {...fieldProps('sportId', errors)} required value={sportId} onChange={(e) => { setSportId(e.target.value); setCategoryId(''); }} className={selectClass}>
+                <select {...fieldProps('sportId', errors)} required value={sportId} onChange={(e) => setSportId(e.target.value)} className={selectClass}>
                   <option value="" disabled>Choose…</option>
                   {refs.sports.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </FormField>
-              <FormField id="categoryId" label="Category (optional)" error={errors.categoryId}>
-                <select {...fieldProps('categoryId', errors)} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={!categories.length} className={selectClass}>
+              <FormField id="category" label="Category (optional)" error={errors.category}>
+                <select {...fieldProps('category', errors)} defaultValue={match?.category ?? ''} className={selectClass}>
                   <option value="">None</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {Object.entries(CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </FormField>
-              <FormField id="roundId" label="Round (optional)" error={errors.roundId}>
-                <select key={`${sportId}:${categoryId}`} {...fieldProps('roundId', errors)} defaultValue={rounds.some((r) => r.id === match?.roundId) ? match!.roundId! : ''} disabled={!rounds.length} className={selectClass}>
+              <FormField id="round" label="Round (optional)" error={errors.round}>
+                <select {...fieldProps('round', errors)} defaultValue={match?.round ?? ''} className={selectClass}>
                   <option value="">None</option>
-                  {rounds.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  {Object.entries(ROUNDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </FormField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {([['house1Id', 'house1Score', 'House 1', h1, setH1, h2, match?.house1Score], ['house2Id', 'house2Score', 'House 2', h2, setH2, h1, match?.house2Score]] as const).map(([hk, sk, hl, val, set, other, score]) => (
-                <fieldset key={hk} className="grid grid-cols-[1fr_7rem] items-start gap-3 rounded-lg border border-border p-3">
-                  <legend className="sr-only">{hl}</legend>
-                  <FormField id={hk} label={hl} error={errors[hk]}>
-                    <select {...fieldProps(hk, errors)} required value={val} onChange={(e) => set(e.target.value)} className={selectClass}>
-                      <option value="" disabled>Choose…</option>
-                      {refs.houses.map((h) => <option key={h.id} value={h.id} disabled={h.id === other}>{h.name}</option>)}
-                    </select>
-                  </FormField>
-                  <FormField id={sk} label={`${name(val) || hl} score`} error={errors[sk]}>
-                    <Input {...fieldProps(sk, errors)} type="number" min={0} step="any" inputMode="decimal" defaultValue={score ?? ''} className="tabular-nums" />
-                  </FormField>
-                </fieldset>
+              {([['house1Id', 'House 1', h1, setH1, h2], ['house2Id', 'House 2', h2, setH2, h1]] as const).map(([hk, hl, val, set, other]) => (
+                <FormField key={hk} id={hk} label={hl} error={errors[hk]}>
+                  <select {...fieldProps(hk, errors)} required value={val} onChange={(e) => set(e.target.value)} className={selectClass}>
+                    <option value="" disabled>Choose…</option>
+                    {refs.houses.map((h) => <option key={h.id} value={h.id} disabled={h.id === other}>{h.name}</option>)}
+                  </select>
+                </FormField>
               ))}
             </div>
-            <p className="-mt-2 text-sm text-muted-foreground">Leave a score empty until play starts; 0 is a real score.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="status" label="Status" error={errors.status}>
                 <select {...fieldProps('status', errors)} value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
@@ -140,7 +125,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
                 </select>
               </FormField>
               {status === 'completed' ? (
-                <FormField id="winnerHouseId" label="Winner" error={errors.winnerHouseId} hint="Chosen by you, never worked out from the scores.">
+                <FormField id="winnerHouseId" label="Winner" error={errors.winnerHouseId}>
                   <select key={`${h1}:${h2}`} {...fieldProps('winnerHouseId', errors)} required defaultValue={[h1, h2].includes(match?.winnerHouseId ?? '') ? match!.winnerHouseId! : ''} className={selectClass}>
                     <option value="" disabled>Choose the winning house…</option>
                     {[h1, h2].filter(Boolean).map((id) => <option key={id} value={id}>{name(id)}</option>)}
@@ -150,17 +135,9 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
                 match?.status === 'completed' && <p className="self-end rounded-lg bg-live-100 px-3 py-2 text-sm">Reopening this match clears its winner.</p>
               )}
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <FormField id="date" label="Date" error={errors.scheduledAt} hint={`Within the event: ${refs.startDate} to ${refs.endDate}.`}>
-                <Input {...fieldProps('date', errors)} type="date" required min={refs.startDate} max={refs.endDate} defaultValue={match?.date ?? refs.startDate} />
-              </FormField>
-              <FormField id="time" label="Start time (IST)">
-                <Input {...fieldProps('time', errors)} type="time" required defaultValue={match?.time ?? '09:00'} />
-              </FormField>
-              <FormField id="playingArea" label="Playing area" error={errors.playingArea}>
-                <Input {...fieldProps('playingArea', errors)} maxLength={100} placeholder="Court 1" defaultValue={match?.playingArea} />
-              </FormField>
-            </div>
+            <FormField id="date" label="Date" error={errors.scheduledAt} hint={`Within the event: ${refs.startDate} to ${refs.endDate}.`}>
+              <Input {...fieldProps('date', errors)} type="date" required min={refs.startDate} max={refs.endDate} defaultValue={match?.date ?? refs.startDate} className="max-w-56" />
+            </FormField>
           </div>
           {summary && (
             <div role="alert" className="flex flex-wrap items-center gap-3 text-sm font-semibold text-destructive">

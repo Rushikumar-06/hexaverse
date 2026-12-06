@@ -19,7 +19,7 @@ type View = (typeof VIEWS)[number]['id'];
 const EMPTY: Record<View, [string, string]> = {
   now: ['Nothing live right now', 'Check Next for the coming matches.'],
   next: ['No upcoming matches', 'New fixtures appear here once they are scheduled.'],
-  results: ['No results yet', 'Final scores appear here when matches finish.'],
+  results: ['No results yet', 'Winners appear here when matches finish.'],
 };
 
 export default async function EventTodayPage({ params, searchParams }: Props) {
@@ -64,7 +64,7 @@ export default async function EventTodayPage({ params, searchParams }: Props) {
               </Link>
             ))}
           </nav>
-          <p className="mt-4 px-2 text-sm text-muted-foreground">As of {formatKolkata(new Date())}. Refresh for the latest scores.</p>
+          <p className="mt-4 px-2 text-sm text-muted-foreground">As of {formatKolkata(new Date())}. Refresh for the latest.</p>
 
           <div className="mt-5">
             {list.length ? (

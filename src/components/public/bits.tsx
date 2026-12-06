@@ -8,7 +8,7 @@ type Ref = { toString(): string } | null | undefined;
 /** Id → record maps, so a list of matches resolves names without extra queries. */
 export function indexLookups(l: Lookups) {
   const by = <T extends { _id: Ref }>(xs: T[]) => new Map(xs.map((x) => [String(x._id), x]));
-  return { house: by(l.houses), sport: by(l.sports), category: by(l.categories), round: by(l.rounds) };
+  return { house: by(l.houses), sport: by(l.sports) };
 }
 export type Index = ReturnType<typeof indexLookups>;
 

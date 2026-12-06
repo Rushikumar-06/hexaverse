@@ -64,6 +64,9 @@ test('logo must be media of this event', async () => {
   await expect(updateHouse(sa, b, e, String(h._id), { logoMediaId: '' })).rejects.toMatchObject({ name: 'ZodError' });
   const own = await media(e);
   expect(String((await updateHouse(sa, b, e, String(h._id), { logoMediaId: String(own._id) })).logoMediaId)).toBe(String(own._id));
+  // Also accepted when creating.
+  await expect(createHouse(sa, b, e, { ...red, slug: 'blue', logoMediaId: String((await media(null))._id) })).rejects.toMatchObject({ status: 404 });
+  expect(String((await createHouse(sa, b, e, { ...red, slug: 'blue', logoMediaId: String(own._id) })).logoMediaId)).toBe(String(own._id));
 });
 
 test('delete: unreferenced house goes; house in a match or with ledger history → 409', async () => {

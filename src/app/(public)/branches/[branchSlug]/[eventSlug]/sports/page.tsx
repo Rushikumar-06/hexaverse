@@ -11,7 +11,7 @@ export default async function SportsPage({ params }: PageProps<'/branches/[branc
   const { branchSlug, eventSlug } = await params;
   const ev = await getPublicEvent(branchSlug, eventSlug);
   if (!ev) notFound();
-  const { sports, categories } = await getPublicLookups(ev);
+  const { sports } = await getPublicLookups(ev);
   const base = `/branches/${ev.branch.slug}/${ev.slug}`;
   return (
     <>
@@ -19,7 +19,6 @@ export default async function SportsPage({ params }: PageProps<'/branches/[branc
       {!sports.length && <Empty title="No sports yet">Sports appear here once the event team adds them.</Empty>}
       <ul className="deal grid gap-4 md:grid-cols-2">
         {sports.map((s) => {
-          const cats = categories.filter((c) => String(c.sportId) === String(s._id)).map((c) => c.name);
           return (
             <li key={String(s._id)}>
               <Link
@@ -35,7 +34,6 @@ export default async function SportsPage({ params }: PageProps<'/branches/[branc
                 )}
                 <span className="min-w-0 flex-1 py-3">
                   <span className="display block text-3xl">{s.name}</span>
-                  {cats.length > 0 && <span className="block truncate text-sm text-muted-foreground">{cats.join(' · ')}</span>}
                 </span>
                 <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
               </Link>
