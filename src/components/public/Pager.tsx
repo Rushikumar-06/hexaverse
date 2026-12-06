@@ -8,7 +8,7 @@ export function Pager({ path, query, page, pageSize, total }: { path: string; qu
     const q = new URLSearchParams(Object.entries({ ...query, page: p > 1 ? String(p) : undefined }).filter((e): e is [string, string] => !!e[1]));
     return q.size ? `${path}?${q}` : path;
   };
-  const cls = 'inline-flex h-11 items-center rounded-lg border border-input bg-white px-4 text-base font-semibold hover:border-azure-600';
+  const cls = 'press inline-flex h-11 items-center rounded-full border border-border bg-white px-5 text-base font-semibold shadow-sm hover:border-azure-600';
   return (
     <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-3">
       {page > 1 ? <Link href={href(page - 1)} className={cls}>Previous</Link> : <span />}

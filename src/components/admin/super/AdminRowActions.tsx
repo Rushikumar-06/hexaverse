@@ -53,6 +53,7 @@ export function AdminRowActions({ admin, branches }: { admin: { id: string; name
       {admin.active ? (
         <ConfirmDialog
           destructive
+          quiet
           trigger="Deactivate"
           title={`Deactivate ${admin.name}?`}
           description={`${admin.name} is signed out now and can’t sign in to ${admin.branchName} until reactivated. Their past points entries stay in the history.`}

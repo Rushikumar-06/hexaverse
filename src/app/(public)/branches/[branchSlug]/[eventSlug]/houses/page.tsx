@@ -16,23 +16,23 @@ export default async function HousesPage({ params }: PageProps<'/branches/[branc
     <>
       <PageTitle>Houses</PageTitle>
       {!rows.length && <Empty title="No houses yet">Houses appear here once the event team adds them.</Empty>}
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <ul className="deal grid grid-cols-2 gap-4 md:grid-cols-3">
         {rows.map(({ rank, house }) => (
           <li key={String(house._id)}>
             <Link
               href={`${base}/houses/${house.slug}`}
-              className="block overflow-hidden rounded-xl border border-border bg-white transition-[border-color,box-shadow] duration-150 hover:border-azure-600 hover:shadow-[0_2px_8px_rgb(1_25_49/0.08)]"
+              className="surface lift group block overflow-hidden"
             >
               {house.logoMediaId ? (
-                <MediaImg id={house.logoMediaId} alt="" width={320} height={200} sizes="(min-width: 768px) 300px, 50vw" className="aspect-[8/3] w-full" />
+                <MediaImg id={house.logoMediaId} alt="" width={320} height={200} sizes="(min-width: 768px) 300px, 50vw" className="aspect-[8/3] w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
               ) : (
-                <span aria-hidden className="block aspect-[8/3] w-full" style={{ background: house.colour }} />
+                <span aria-hidden className="relative block aspect-[8/3] w-full overflow-hidden" style={{ background: house.colour }}><span className="display absolute right-3 -bottom-4 text-8xl text-white/30">{house.name.charAt(0)}</span><span className="absolute inset-0 bg-[linear-gradient(135deg,rgb(255_255_255/0.2),transparent_55%)]" /></span>
               )}
-              <span className="flex items-center gap-2 px-3 pt-3 text-lg font-bold">
+              <span className="display flex items-center gap-2 px-4 pt-4 text-2xl">
                 <Swatch colour={house.colour} />
                 <span className="truncate">{house.name}</span>
               </span>
-              <span className="block px-3 pb-3 text-sm text-muted-foreground">
+              <span className="block px-4 pb-4 text-sm text-muted-foreground">
                 Rank {rank} · {house.totalPoints.toLocaleString('en-IN')} points
               </span>
             </Link>

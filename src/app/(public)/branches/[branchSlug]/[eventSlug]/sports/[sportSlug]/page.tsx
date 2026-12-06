@@ -40,7 +40,7 @@ export default async function SportPage({ params, searchParams }: Props) {
                 <li key={String(c._id)}>
                   <Link
                     href={`${base}/matches?sport=${String(sport._id)}&category=${String(c._id)}`}
-                    className="inline-flex h-11 items-center rounded-full border border-input bg-white px-3.5 text-sm font-semibold hover:border-azure-600"
+                    className="press inline-flex h-11 items-center rounded-full border border-border bg-white px-4 text-sm font-semibold shadow-sm hover:border-azure-600 hover:text-azure-600"
                   >
                     {c.name}
                   </Link>
@@ -54,7 +54,7 @@ export default async function SportPage({ params, searchParams }: Props) {
       {sport.rules && (
         <section>
           <PageTitle>Rules</PageTitle>
-          <div className="rounded-xl border border-border bg-white p-5"><Prose text={sport.rules} /></div>
+          <div className="surface p-6 md:p-7"><Prose text={sport.rules} /></div>
         </section>
       )}
       <PageTitle>Matches</PageTitle>

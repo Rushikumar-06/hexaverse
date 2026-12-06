@@ -35,7 +35,7 @@ export default async function MatchesPage({ params, searchParams }: PageProps<'/
         )}
         {[...days].map(([day, matches]) => (
           <section key={day} className="mb-6">
-            <h3 className="mb-3 text-lg font-extrabold">{formatDay(day)}</h3>
+            <h3 className="kicker mb-4 flex items-center gap-3 text-azure-600">{formatDay(day)}<span aria-hidden className="h-px flex-1 bg-navy-200" /></h3>
             <MatchList matches={matches} ix={ix} base={base} />
           </section>
         ))}

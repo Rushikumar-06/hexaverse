@@ -112,11 +112,15 @@ export function RecordSection({
   }
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       {intro}
-      {open ? (
-        <form key={formKey} onSubmit={create} className="grid max-w-xl gap-5 rounded-xl border border-border bg-card p-6" aria-label={`Add a ${noun}`}>
-          <h2 className="text-lg font-bold">Add a {noun}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="kicker text-[0.6875rem] text-muted-foreground">{rows.length} {rows.length === 1 ? noun : noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`}</p>
+        {!open && <Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button>}
+      </div>
+      {open && (
+        <form key={formKey} onSubmit={create} className="surface enter grid max-w-2xl gap-5 border-azure-600/40 p-6 shadow-md" aria-label={`Add a ${noun}`}>
+          <h2 className="display text-2xl">Add a {noun}</h2>
           <Fields fields={fields} errors={errors} editing={false} scope={scope} />
           {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
           <div className="flex gap-3">
@@ -124,16 +128,14 @@ export function RecordSection({
             {rows.length > 0 && <Button type="button" variant="outline" onClick={() => setOpen(false)}>Close</Button>}
           </div>
         </form>
-      ) : (
-        <div><Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button></div>
       )}
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">{empty}</p>
+        <p className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-muted-foreground">{empty}</p>
       ) : (
-        <div className="min-w-0 rounded-xl border border-border bg-card">
+        <div className="surface min-w-0 overflow-hidden">
           <Table>
-            <TableHeader className="bg-navy-100/60">
+            <TableHeader className="bg-navy-50">
               <TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}<TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
             </TableHeader>
             <TableBody>
@@ -159,6 +161,7 @@ export function RecordSection({
                       </ConfirmDialog>
                       <ConfirmDialog
                         destructive
+                        quiet
                         trigger={<><Trash2 aria-hidden />Delete<span className="sr-only"> {r.name}</span></>}
                         title={`Delete ${r.name}?`}
                         description={`This permanently deletes the ${noun} ${r.name}. ${deleteNote ?? ''}`}

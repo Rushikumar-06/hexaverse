@@ -26,13 +26,13 @@ House-versus-house competition per event, with admins scoring and awarding point
 See the spec. Out of scope: registrations, rosters, brackets, draws, real-time push.
 
 ## Brand Commitments
-- Name: **Hexaverse 3.0 — NIAT Sports Fest**. Logo: `brand/hexaverse-logo.png` (navy ground, hexagon crest with four sports icons, orbiting arcs).
+- Name: **Hexaverse — NIAT Sports Fest** (never "Hexaverse 3.0" in the UI). Logo: `brand/hexaverse-logo.png` (transparent background with a soft glow; hexagon crest with four sports icons, orbiting arcs, "HEXAVERSE / NIAT SPORTS FEST" wordmark). `public/brand/hexaverse-mark.png` is the crest alone, for small sizes.
 - The logo is used as-is, in full colour. It is the **only** place yellow, red and green appear.
 - The site's own palette must not use yellow, red or green (user rule). Status and error colours use other hues, always with text or icon labels.
 - House colours are admin-entered data and may be any colour (e.g. a real "Red House"). They are always paired with the house name.
 
 ## Evidence on Hand
-- Logo PNG (1536×1024, raster). No vector or SVG yet.
+- Logo PNG (transparent, trimmed to 1029×1024; crest mark 512×483). No vector or SVG yet.
 - No photography, typography or other brand assets supplied yet.
 
 ## Accessibility & Inclusion

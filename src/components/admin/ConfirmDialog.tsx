@@ -9,9 +9,11 @@ import { ApiError } from './api';
  * Optional `children` are extra form fields; their values reach onConfirm as FormData.
  */
 export function ConfirmDialog({
-  trigger, title, description, confirmLabel, destructive, onConfirm, children,
+  trigger, title, description, confirmLabel, destructive, quiet, onConfirm, children,
 }: {
   trigger: ReactNode; title: string; description: ReactNode; confirmLabel: string; destructive?: boolean;
+  /** Row-level trigger: a low-key text button instead of a filled one. */
+  quiet?: boolean;
   onConfirm: (form: FormData) => Promise<void>; children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -34,7 +36,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); setError(null); }}>
-      <DialogTrigger render={<Button variant={destructive ? 'destructive' : 'outline'} size="sm" />}>{trigger}</DialogTrigger>
+      <DialogTrigger render={<Button variant={quiet ? 'ghost' : destructive ? 'destructive' : 'outline'} size="sm" className={quiet && destructive ? 'text-muted-foreground hover:bg-magenta-100 hover:text-destructive' : undefined} />}>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>

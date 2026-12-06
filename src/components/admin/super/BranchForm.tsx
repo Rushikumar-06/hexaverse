@@ -46,7 +46,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
   }
 
   return (
-    <form onSubmit={submit} className="grid max-w-xl gap-5 rounded-xl border border-border bg-card p-6" noValidate={false}>
+    <form onSubmit={submit} className="surface grid max-w-2xl gap-5 p-6 shadow-sm" noValidate={false}>
       <FormField id="name" label="Branch name" error={errors.name}>
         <Input
           {...fieldProps('name', errors)} required maxLength={100} defaultValue={branch?.name} autoComplete="off"

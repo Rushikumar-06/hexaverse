@@ -57,7 +57,9 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
   }
 
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-5 rounded-xl border border-border bg-card p-6">
+    <form onSubmit={submit} className="grid max-w-3xl gap-6">
+      <fieldset className="grid gap-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <legend className="display float-left w-full text-2xl">Basics</legend>
       <FormField id="name" label="Event name" error={errors.name}>
         <Input {...fieldProps('name', errors)} required maxLength={150} defaultValue={event?.name} autoComplete="off"
           onChange={(e) => { if (!slugTouched) setSlug(toSlug(e.target.value)); }} />
@@ -80,8 +82,10 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
           <Input {...fieldProps('endDate', errors)} type="date" required defaultValue={event?.endDate} />
         </FormField>
       </div>
+      </fieldset>
       {event && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <fieldset className="grid gap-5 rounded-2xl border border-azure-600/30 bg-azure-100/40 p-6 shadow-sm sm:grid-cols-2">
+          <legend className="display float-left w-full text-2xl sm:col-span-2">Publishing</legend>
           <FormField id="publicationState" label="Visibility" hint="Drafts are hidden from the public, including direct links.">
             <select {...fieldProps('publicationState', errors)} defaultValue={event.publicationState} className={selectClass}>
               <option value="draft">Draft (hidden)</option>
@@ -95,8 +99,10 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
               <option value="completed">Completed</option>
             </select>
           </FormField>
-        </div>
+        </fieldset>
       )}
+      <fieldset className="grid gap-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <legend className="display float-left w-full text-2xl">What visitors read</legend>
       {event && <ImageUpload name="bannerMediaId" label="Banner (optional)" value={event.bannerMediaId} branchId={branchId} eventId={event.id} />}
       <FormField id="description" label="Description (optional)" error={errors.description}>
         <textarea {...fieldProps('description', errors)} rows={3} maxLength={5000} defaultValue={event?.description} className={area} />
@@ -107,9 +113,10 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
       <FormField id="guidelines" label="Participation guidelines (optional)" error={errors.guidelines}>
         <textarea {...fieldProps('guidelines', errors)} rows={5} maxLength={20000} defaultValue={event?.guidelines} className={area} />
       </FormField>
+      </fieldset>
       {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
-      <div className="flex gap-3">
-        <Button type="submit" disabled={pending}>{pending ? 'Saving…' : event ? 'Save changes' : 'Create draft event'}</Button>
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-border bg-background/90 px-4 py-3 backdrop-blur md:mx-0 md:rounded-2xl md:border md:bg-white/90 md:px-4 md:shadow-lg">
+        <Button type="submit" size="lg" disabled={pending}>{pending ? 'Saving…' : event ? 'Save changes' : 'Create draft event'}</Button>
         {!event && <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>}
       </div>
     </form>

@@ -18,9 +18,9 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await login(page, SUPER.email, SUPER.password);
   await expect(page).toHaveURL(/\/super-admin\/dashboard$/);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  // Browser surfaces themed from the palette (azure-600 #155EEF, navy-200 #CDD7E6)
+  // Browser surfaces themed from the palette (azure-600 #1652F0, navy-200 #D3DCE9)
   const surf = await page.evaluate(() => { const s = getComputedStyle(document.body); return [s.caretColor, s.accentColor, s.scrollbarColor]; });
-  expect(surf).toEqual(['rgb(21, 94, 239)', 'rgb(21, 94, 239)', 'rgb(205, 215, 230) rgba(0, 0, 0, 0)']);
+  expect(surf).toEqual(['rgb(22, 82, 240)', 'rgb(22, 82, 240)', 'rgb(211, 220, 233) rgba(0, 0, 0, 0)']);
   if (shots) await page.screenshot({ path: `${shots}/dashboard-empty.png`, fullPage: true });
 
   // Create branch (slug suggested from name)

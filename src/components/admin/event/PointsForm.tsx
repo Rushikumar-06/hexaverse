@@ -50,7 +50,7 @@ export function PointsForm({ endpoint, houses }: { endpoint: string; houses: { i
   if (!houses.length) return <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">Add houses first; points are posted to a house.</p>;
 
   return (
-    <form key={formKey} onSubmit={submit} className="grid gap-5 rounded-xl border border-border bg-card p-6" aria-label="Add or deduct points">
+    <form key={formKey} onSubmit={submit} className="surface grid gap-5 p-6 shadow-md" aria-label="Add or deduct points">
       <h2 className="text-lg font-bold">Add or deduct points</h2>
       <fieldset className="grid gap-1.5">
         <legend className="mb-1.5 text-sm font-semibold">Change</legend>

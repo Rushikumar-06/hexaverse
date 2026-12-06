@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Trophy } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, Trophy } from 'lucide-react';
+import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { selectClass } from '../FormField';
@@ -38,6 +39,13 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
   const name = (m: Map<string, { name: string }>, k: unknown) => (k ? m.get(String(k))?.name : undefined);
   const sportM = new Map(sports.map((s) => [id(s), s])), catM = new Map(cats.map((c) => [id(c), c])), roundM = new Map(rounds.map((r) => [id(r), r]));
   const filtered = Object.keys(filters).length > 0;
+  const extra = Object.keys(filters).filter((k) => k !== 'status').length; // filters beyond the status chips
+  const chipHref = (status?: string) => {
+    const q = new URLSearchParams(Object.entries(raw).filter(([k]) => k !== 'status'));
+    if (status) q.set('status', status);
+    return q.size ? `${path}/matches?${q}` : `${path}/matches`;
+  };
+  const CHIPS = [[undefined, 'All'], ['ongoing', 'Live'], ['upcoming', 'Upcoming'], ['completed', 'Final'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']] as const;
   const ready = houses.length >= 2 && sports.length >= 1;
 
   const views = matches.map((m) => {
@@ -48,9 +56,9 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
       <div className="flex items-center justify-between gap-4">
         <span className={won(hid) ? 'font-bold' : undefined}>
           {h && <HouseName name={h.name} colour={h.colour} />}
-          {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-violet-600" /><span className="sr-only"> (winner)</span></>}
+          {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-live-600" /><span className="sr-only"> (winner)</span></>}
         </span>
-        <span className="font-semibold tabular-nums">{score ?? '–'}</span>
+        <span className="display text-2xl leading-none">{score ?? '–'}</span>
       </div>
     );
     const { date, time } = kolkataParts(m.scheduledAt);
@@ -84,43 +92,72 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
   );
 
   return (
-    <div className="grid gap-6">
-      {ready ? (
-        <div><MatchForm endpoint={`${api}/matches`} refs={refs} label="match" /></div>
-      ) : (
-        <p className="rounded-xl bg-violet-100 p-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      {!ready && (
+        <p className="rounded-2xl border border-live-400/40 bg-live-100 p-4">
           A match needs at least two houses and one sport. Add them under{' '}
           <Link href={`${path}/houses`} className="font-semibold text-primary underline underline-offset-4">Houses</Link> and{' '}
           <Link href={`${path}/sports`} className="font-semibold text-primary underline underline-offset-4">Sports</Link> first.
         </p>
       )}
 
-      <form method="get" className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
-        {select('sportId', 'Sport', refs.sports.map((s) => ({ value: s.id, label: s.name })))}
-        {select('categoryId', 'Category', refs.categories.map((c) => ({ value: c.id, label: `${name(sportM, c.sportId)} · ${c.name}` })))}
-        {select('roundId', 'Round', refs.rounds.map((r) => ({ value: r.id, label: `${name(sportM, r.sportId)} · ${r.name}` })))}
-        {select('houseId', 'House', refs.houses.map((h) => ({ value: h.id, label: h.name })))}
-        {select('status', 'Status', ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })))}
-        <label className="grid gap-1 text-sm font-semibold">
-          Date
-          <input type="date" name="date" min={ev.startDate} max={ev.endDate} defaultValue={raw.date ?? ''} className={selectClass} />
-        </label>
-        <div className="col-span-2 flex gap-2 sm:col-span-3 lg:col-span-6">
-          <button type="submit" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Apply filters</button>
-          {filtered && <Link href={`${path}/matches`} className={buttonVariants({ variant: 'link', size: 'sm' })}>Clear filters</Link>}
-        </div>
-      </form>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Match status" className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+          {CHIPS.map(([st, label]) => {
+            const on = (raw.status ?? undefined) === st;
+            return (
+              <Link
+                key={label}
+                href={chipHref(st)}
+                aria-current={on ? 'true' : undefined}
+                className={cn(
+                  'press inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold',
+                  on ? 'border-navy-950 bg-navy-950 text-white shadow-md' : 'border-border bg-white text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {st === 'ongoing' && <span aria-hidden className={cn('live-dot', on ? 'text-live-300' : 'text-live-600')} />}
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+        {ready && <MatchForm endpoint={`${api}/matches`} refs={refs} label="match" />}
+      </div>
+
+      <details open={extra > 0 || undefined} className="group surface overflow-hidden">
+        <summary className="flex h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <SlidersHorizontal aria-hidden className="size-4" />
+          More filters
+          {extra > 0 && <span className="rounded-full bg-azure-100 px-2 text-xs text-azure-700">{extra} on</span>}
+          <ChevronDown aria-hidden className="ml-auto size-4 transition-transform duration-200 group-open:rotate-180" />
+        </summary>
+        <form method="get" className="grid min-w-0 grid-cols-2 gap-3 border-t border-border p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
+          {select('sportId', 'Sport', refs.sports.map((s) => ({ value: s.id, label: s.name })))}
+          {select('categoryId', 'Category', refs.categories.map((c) => ({ value: c.id, label: `${name(sportM, c.sportId)} · ${c.name}` })))}
+          {select('roundId', 'Round', refs.rounds.map((r) => ({ value: r.id, label: `${name(sportM, r.sportId)} · ${r.name}` })))}
+          {select('houseId', 'House', refs.houses.map((h) => ({ value: h.id, label: h.name })))}
+          {select('status', 'Status', ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })))}
+          <label className="grid gap-1 text-sm font-semibold">
+            Date
+            <input type="date" name="date" min={ev.startDate} max={ev.endDate} defaultValue={raw.date ?? ''} className={selectClass} />
+          </label>
+          <div className="col-span-2 flex gap-2 sm:col-span-3 lg:col-span-6">
+            <button type="submit" className={buttonVariants({ size: 'sm' })}>Apply filters</button>
+            {filtered && <Link href={`${path}/matches`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Clear all</Link>}
+          </div>
+        </form>
+      </details>
 
       {matches.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">
+        <p className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-muted-foreground">
           {filtered ? 'No matches fit these filters.' : 'No matches scheduled yet.'}
         </p>
       ) : (
         <>
           {/* Phones: one stacked item per match, scores and Edit always in view. */}
-          <ul className="divide-y divide-border rounded-xl border border-border bg-card sm:hidden">
+          <ul className="surface divide-y divide-border overflow-hidden sm:hidden">
             {views.map((v) => (
-              <li key={v.key} data-testid="match-item" className="grid gap-2 p-4">
+              <li key={v.key} data-testid="match-item" className={cn('grid gap-2 p-4', v.status === 'ongoing' && 'bg-live-100/50')}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="text-muted-foreground">{[v.area, v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
                   <StatusBadge status={v.status} />
@@ -130,14 +167,14 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
               </li>
             ))}
           </ul>
-          <div className="hidden min-w-0 rounded-xl border border-border bg-card sm:block">
+          <div className="surface hidden min-w-0 overflow-hidden sm:block">
             <Table>
-              <TableHeader className="bg-navy-100/60">
+              <TableHeader className="bg-navy-50">
                 <TableRow><TableHead>When (IST)</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {views.map((v) => (
-                  <TableRow key={v.key} data-testid="match-row">
+                  <TableRow key={v.key} data-testid="match-row" className={v.status === 'ongoing' ? 'bg-live-100/50 hover:bg-live-100' : undefined}>
                     <TableCell className="whitespace-normal"><p className="whitespace-nowrap">{v.when}</p><p className="text-muted-foreground">{v.area}</p></TableCell>
                     <TableCell className="min-w-48 whitespace-normal">{v.sides}</TableCell>
                     <TableCell className="whitespace-normal"><p>{v.sport}</p><p className="text-muted-foreground">{v.sub}</p></TableCell>
@@ -164,33 +201,38 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
     <div className="grid gap-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <section aria-labelledby="standings" className="min-w-0">
-          <h2 id="standings" className="mb-1 text-lg font-bold">Standings</h2>
+          <h2 id="standings" className="display mb-1 text-2xl">Standings</h2>
           <p className="mb-3 text-sm text-muted-foreground">Most points first. On a tie, the house that reached that total first ranks higher.</p>
           {board.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">No houses yet.</p>
+            <p className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-muted-foreground">No houses yet.</p>
           ) : (
-            <ol className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="leaderboard">
+            <ol className="surface divide-y divide-border overflow-hidden" data-testid="leaderboard">
               {board.map(({ rank, house: h }) => (
-                <li key={String(h._id)} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-4 py-3">
-                  <span className="text-lg font-bold tabular-nums text-muted-foreground">{rank}</span>
-                  <span className="font-semibold"><HouseName name={h.name} colour={h.colour} /></span>
-                  <span className="text-lg font-bold tabular-nums">{h.totalPoints}<span className="sr-only"> points</span></span>
+                <li key={String(h._id)} className={cn('grid grid-cols-[3rem_1fr_auto] items-center gap-3 px-5 py-4', rank === 1 && 'bg-navy-950 text-white')}>
+                  <span className={cn('display text-3xl', rank === 1 ? 'text-azure-400' : 'text-navy-200')}>{rank}</span>
+                  <span className="min-w-0 font-semibold">
+                    <HouseName name={h.name} colour={h.colour} />
+                    <span aria-hidden className={cn('mt-2 block h-1.5 max-w-64 overflow-hidden rounded-full', rank === 1 ? 'bg-white/10' : 'bg-navy-100')}>
+                      <span className="bar-fill block h-full rounded-full" style={{ width: `${(h.totalPoints / Math.max(1, board[0].house.totalPoints)) * 100}%`, background: h.colour }} />
+                    </span>
+                  </span>
+                  <span className="display text-3xl">{h.totalPoints}<span className="sr-only"> points</span></span>
                 </li>
               ))}
             </ol>
           )}
         </section>
-        <PointsForm endpoint={`${api}/points`} houses={houses.map((h) => ({ id: id(h), name: h.name, totalPoints: h.totalPoints }))} />
+        <div className="lg:sticky lg:top-20"><PointsForm endpoint={`${api}/points`} houses={houses.map((h) => ({ id: id(h), name: h.name, totalPoints: h.totalPoints }))} /></div>
       </div>
 
       <section aria-labelledby="history" className="min-w-0">
-        <h2 id="history" className="mb-1 text-lg font-bold">Points history <span className="font-normal text-muted-foreground">({ledger.total})</span></h2>
+        <h2 id="history" className="display mb-1 text-2xl">Points history <span className="font-normal text-muted-foreground">({ledger.total})</span></h2>
         <p className="mb-3 text-sm text-muted-foreground">Entries can’t be edited or removed. To correct one, post a new entry the other way.</p>
         {ledger.items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-input bg-card p-6 text-muted-foreground">No points posted yet.</p>
+          <p className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-muted-foreground">No points posted yet.</p>
         ) : (
           <>
-          <ul className="divide-y divide-border rounded-xl border border-border bg-card sm:hidden">
+          <ul className="surface divide-y divide-border overflow-hidden sm:hidden">
             {ledger.items.map((t) => {
               const h = house.get(String(t.houseId));
               return (
@@ -205,9 +247,9 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
               );
             })}
           </ul>
-          <div className="hidden min-w-0 rounded-xl border border-border bg-card sm:block">
+          <div className="surface hidden min-w-0 overflow-hidden sm:block">
             <Table>
-              <TableHeader className="bg-navy-100/60">
+              <TableHeader className="bg-navy-50">
                 <TableRow><TableHead>When (IST)</TableHead><TableHead>House</TableHead><TableHead className="text-right">Change</TableHead><TableHead className="text-right">Total after</TableHead><TableHead>Reason</TableHead><TableHead>By</TableHead></TableRow>
               </TableHeader>
               <TableBody>
@@ -217,7 +259,7 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
                     <TableRow key={String(t._id)}>
                       <TableCell>{formatKolkata(t.createdAt as Date)}</TableCell>
                       <TableCell>{h ? <HouseName name={h.name} colour={h.colour} /> : 'Deleted house'}</TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`}<span className="sr-only">{t.amount > 0 ? ' added' : ' deducted'}</span></TableCell>
+                      <TableCell className={cn('text-right font-bold tabular-nums', t.amount > 0 ? 'text-azure-700' : 'text-destructive')}>{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`}<span className="sr-only">{t.amount > 0 ? ' added' : ' deducted'}</span></TableCell>
                       <TableCell className="text-right tabular-nums">{t.balanceAfter}</TableCell>
                       <TableCell className="max-w-md whitespace-normal">{t.reason}</TableCell>
                       <TableCell>{t.adminName}</TableCell>

@@ -20,12 +20,12 @@ const STATUS: Record<string, { label: string; className: string }> = {
   cancelled: { label: 'Cancelled', className: 'border border-input text-(--status-cancelled-fg) line-through' },
 };
 
-/** Match status as a text pill; violet is reserved for Live. */
+/** Match status as a text pill; live ice is reserved for Live. */
 export function MatchStatus({ status, className }: { status: string; className?: string }) {
   const s = STATUS[status] ?? STATUS.upcoming;
   return (
-    <span className={cn('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap', s.className, className)}>
-      {status === 'ongoing' && <span aria-hidden className="size-2 rounded-full bg-current motion-safe:animate-pulse" />}
+    <span className={cn('inline-flex h-7 shrink-0 items-center gap-2 rounded-full px-3 text-[0.75rem] font-bold tracking-[0.12em] uppercase whitespace-nowrap', s.className, className)}>
+      {status === 'ongoing' && <span aria-hidden className="live-dot" />}
       {s.label}
     </span>
   );
@@ -38,10 +38,11 @@ export function Lifecycle({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        'inline-flex h-7 items-center rounded-full px-3 text-sm font-bold',
-        status === 'ongoing' ? 'bg-violet-300 text-navy-950' : status === 'completed' ? 'bg-white text-navy-950' : 'border border-muted-on-navy text-white',
+        'inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[0.75rem] font-bold tracking-[0.12em] uppercase',
+        status === 'ongoing' ? 'bg-live-400 text-navy-950' : status === 'completed' ? 'bg-white text-navy-950' : 'border border-white/30 text-white',
       )}
     >
+      {status === 'ongoing' && <span aria-hidden className="live-dot" />}
       {LIFECYCLE[status] ?? status}
     </span>
   );
@@ -49,7 +50,7 @@ export function Lifecycle({ status }: { status: string }) {
 
 /** House colour swatch beside the name: the name carries the meaning. */
 export function Swatch({ colour, className }: { colour?: string; className?: string }) {
-  return <span aria-hidden className={cn('inline-block size-3.5 shrink-0 rounded-[4px] ring-1 ring-navy-950/25', className)} style={{ background: colour ?? 'transparent' }} />;
+  return <span aria-hidden className={cn('inline-block size-3.5 shrink-0 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgb(1_25_49/0.2)]', className)} style={{ background: colour ?? 'transparent' }} />;
 }
 
 const WIDTHS = [320, 640, 1280];
@@ -79,8 +80,9 @@ export function MediaImg({ id, alt, width, height, sizes, className, priority }:
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-input bg-white px-5 py-8 text-center">
-      <p className="text-lg font-bold">{title}</p>
+    <div className="rounded-2xl border border-dashed border-navy-200 bg-white/60 px-6 py-12 text-center">
+      <span aria-hidden className="mx-auto mb-4 block size-10 rotate-45 rounded-lg border-2 border-navy-200" />
+      <p className="display text-2xl">{title}</p>
       {children && <div className="mt-1 text-base text-muted-foreground">{children}</div>}
     </div>
   );
@@ -88,8 +90,8 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
 
 export function PageTitle({ children, aside, className }: { children: React.ReactNode; aside?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('mt-6 mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2', className)}>
-      <h2 className="text-2xl font-extrabold tracking-tight text-balance">{children}</h2>
+    <div className={cn('mt-10 mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2', className)}>
+      <h2 className="display text-4xl text-balance md:text-5xl">{children}</h2>
       {aside}
     </div>
   );

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { listPublicBranches } from '@/services/public';
 import { Empty, MediaImg } from './bits';
 import { LinkPending } from './LinkPending';
@@ -9,29 +9,43 @@ type Branches = Awaited<ReturnType<typeof listPublicBranches>>;
 export function BranchList({ branches }: { branches: Branches }) {
   if (!branches.length) return <Empty title="No branches yet">Branches appear here once the fest team sets them up.</Empty>;
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {branches.map((b) => (
-        <li key={String(b._id)}>
-          <Link
-            href={`/branches/${b.slug}`}
-            className="relative flex min-h-20 items-center gap-4 overflow-hidden rounded-xl border border-border bg-white px-4 py-3 transition-[border-color,box-shadow] duration-150 hover:border-azure-600 hover:shadow-[0_2px_8px_rgb(1_25_49/0.08)]"
-          >
-            {b.logoMediaId && <MediaImg id={b.logoMediaId} alt="" width={56} height={56} sizes="56px" className="size-14 shrink-0 rounded-lg" />}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg font-bold">{b.name}</span>
-              <span className="block text-sm text-muted-foreground">
-                {b.liveEvents > 0 ? (
-                  <span className="font-bold text-violet-600">{b.liveEvents === 1 ? '1 event on now' : `${b.liveEvents} events on now`}</span>
+    <ul className="deal grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {branches.map((b) => {
+        const live = b.liveEvents > 0;
+        return (
+          <li key={String(b._id)}>
+            <Link
+              href={`/branches/${b.slug}`}
+              className={`surface lift group relative flex h-full min-h-40 flex-col justify-between gap-6 overflow-hidden p-6 ${live ? 'live-ring' : ''}`}
+            >
+              <span className="flex items-start justify-between gap-4">
+                {b.logoMediaId ? (
+                  <MediaImg id={b.logoMediaId} alt="" width={56} height={56} sizes="56px" className="size-14 shrink-0 rounded-xl" />
                 ) : (
-                  'See events'
+                  <span aria-hidden className="display flex size-14 items-center justify-center rounded-xl bg-navy-950 text-3xl text-white">
+                    {b.name.charAt(0)}
+                  </span>
                 )}
+                <ArrowUpRight aria-hidden className="size-6 text-muted-foreground transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-azure-600" />
               </span>
-            </span>
-            <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
-            <LinkPending />
-          </Link>
-        </li>
-      ))}
+              <span className="block">
+                <span className="display block text-3xl">{b.name}</span>
+                <span className="mt-2 block text-sm font-semibold">
+                  {live ? (
+                    <span className="inline-flex items-center gap-2 text-live-600">
+                      <span className="live-dot" aria-hidden />
+                      {b.liveEvents === 1 ? '1 event on now' : `${b.liveEvents} events on now`}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">See events</span>
+                  )}
+                </span>
+              </span>
+              <LinkPending />
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

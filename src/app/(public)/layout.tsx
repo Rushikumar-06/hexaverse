@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import logo from '../../../public/brand/hexaverse-logo.png';
+import mark from '../../../public/brand/hexaverse-mark.png';
 
 // Uncached reads for now: every request shows committed data (caching lands in Task 25).
 export const dynamic = 'force-dynamic';
@@ -8,19 +9,28 @@ export const dynamic = 'force-dynamic';
 export default function PublicLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
-      <header className="bg-navy-950 text-white">
-        <div className="mx-auto flex h-14 max-w-5xl items-center px-4">
-          <Link href="/" className="flex items-center gap-2.5 text-base font-bold">
-            <Image src={logo} alt="" width={54} height={36} priority className="h-9 w-auto" />
-            Hexaverse 3.0
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-950/95 text-white backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
+          <Link href="/" className="group flex items-center gap-3">
+            <Image src={mark} alt="" priority sizes="48px" className="h-11 w-auto drop-shadow-[0_0_10px_rgb(56_198_255/0.25)] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6" />
+            <span className="leading-none">
+              <span className="display block text-2xl tracking-wide">Hexaverse</span>
+              <span className="kicker block text-[0.6875rem] text-muted-on-navy">NIAT Sports Fest</span>
+            </span>
+          </Link>
+          <Link href="/branches" className="draw hidden pb-0.5 text-sm font-semibold text-muted-on-navy hover:text-white sm:inline">
+            All branches
           </Link>
         </div>
       </header>
       <div className="flex flex-1 flex-col">{children}</div>
-      <footer className="border-t border-border bg-white pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <p className="mx-auto max-w-5xl px-4 py-5 text-sm text-muted-foreground">
-          Hexaverse 3.0 — NIAT Sports Fest. Scores and standings update when you refresh the page.
-        </p>
+      <footer className="field pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 md:flex-row md:items-end md:justify-between md:px-6">
+          <Image src={logo} alt="Hexaverse, NIAT Sports Fest" sizes="160px" className="-my-6 h-40 w-auto self-start" />
+          <p className="max-w-[44ch] text-sm text-muted-on-navy md:text-right">
+            Scores and standings update when you refresh the page.
+          </p>
+        </div>
       </footer>
     </>
   );

@@ -15,7 +15,7 @@ export default function ChangePasswordPage() {
   const [error, action, pending] = useActionState(changePasswordAction, null);
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Change your password</h1>
+      <h1 className="display text-5xl">Change your password</h1>
       <form action={action} className="flex flex-col gap-4">
         {fields.map((f) => (
           <div key={f.name} className="grid gap-2">

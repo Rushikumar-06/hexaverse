@@ -42,7 +42,7 @@ export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchO
   if (!branches.length) return <p className="text-muted-foreground">Create a branch first; every admin belongs to exactly one branch.</p>;
 
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-xl border border-border bg-card p-6 sm:grid-cols-2">
+    <form onSubmit={submit} className="surface grid gap-4 p-6 shadow-md sm:grid-cols-2 xl:grid-cols-1">
       <FormField id="name" label="Full name" error={errors.name}>
         <Input {...fieldProps('name', errors)} required maxLength={100} autoComplete="off" />
       </FormField>
@@ -58,8 +58,8 @@ export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchO
       <FormField id="password" label="Password" error={errors.password} hint="At least 6 characters. Share it with the admin privately.">
         <Input {...fieldProps('password', errors)} type="text" required minLength={6} maxLength={200} autoComplete="new-password" spellCheck={false} />
       </FormField>
-      {summary && <p role="alert" className="text-sm font-semibold text-destructive sm:col-span-2">{summary}</p>}
-      <div className="sm:col-span-2">
+      {summary && <p role="alert" className="text-sm font-semibold text-destructive sm:col-span-2 xl:col-span-1">{summary}</p>}
+      <div className="sm:col-span-2 xl:col-span-1">
         <Button type="submit" disabled={pending}>{pending ? 'Creating…' : 'Create admin'}</Button>
       </div>
     </form>

@@ -1,41 +1,47 @@
-/* Hexaverse 3.0 colour tokens.
-   Source: logo ground #011931. Rule: no yellow, red or green in the UI
-   (the logo artwork is the only exception; house colours are data).
-   Scene: phones outdoors in sunlight -> light ground, navy carries the brand
-   as large fields (header, event band, rank-1 row). All text pairs are WCAG AA. */
+/* Hexaverse colour tokens — "floodlit night stadium".
+   Navy fields are the logo's own ground (#011931) so the logo sits seamlessly.
+   Rule: no yellow, red or green in the UI (the logo artwork is the only exception; house
+   colours are data). Light porcelain content ground for phones in sunlight. Text pairs are WCAG AA. */
 
 :root {
-  /* Navy — brand field colour, taken from the logo */
+  /* Midnight navy — brand fields */
   --navy-950: #011931; /* logo ground; ink on light, field on dark  */
-  --navy-900: #0A2747;
-  --navy-800: #143761;
-  --navy-600: #2D4F82;
-  --navy-200: #CDD7E6; /* hairlines, dividers                      */
-  --navy-100: #E3EAF4; /* subtle fills, upcoming badge             */
-  --navy-50:  #F3F6FB; /* page ground                              */
+  --navy-900: #05223F;
+  --navy-800: #0C3158;
+  --navy-600: #2A4D7E;
+  --navy-200: #D3DCE9; /* hairlines, dividers                      */
+  --navy-100: #E7ECF4; /* subtle fills                             */
+  --navy-50:  #F4F6FA; /* page ground (porcelain)                  */
 
-  /* Azure — primary action (buttons, links, focus) */
-  --azure-600: #155EEF; /* 5.4:1 on white, white text 5.4:1        */
-  --azure-700: #0F4BC4; /* hover/pressed                           */
-  --azure-400: #5B9BFF; /* links/actions on navy, 6.4:1            */
-  --azure-100: #E1ECFF;
+  /* Cobalt — primary action (buttons, links, focus) */
+  --azure-600: #1652F0; /* 5.6:1 on white, white text 5.6:1        */
+  --azure-700: #0E40C6; /* hover/pressed                           */
+  --azure-400: #6AA8FF; /* links/actions on navy, 6.9:1            */
+  --azure-100: #E2EBFF;
 
-  /* Ultraviolet — "live" energy: ongoing matches, leader highlight */
-  --violet-600: #6A3DF0; /* 5.9:1 on white                         */
-  --violet-300: #B9A5FF; /* on navy, 8.3:1                         */
-  --violet-100: #ECE6FF;
+  /* Signal ice — owns every "live" state and nothing else */
+  --live-600: #0369A1; /* live text on white, 5.9:1                */
+  --live-400: #38C6FF; /* live pill fill (navy text 8.9:1), glows  */
+  --live-300: #8BDDFF; /* on navy, 10:1                            */
+  --live-100: #DDF4FF;
 
   /* Magenta — errors and destructive actions (replaces red) */
-  --magenta-600: #B5179E; /* 5.9:1 on white                        */
-  --magenta-300: #F38BE0; /* on navy, 8.1:1                        */
+  --magenta-600: #B5179E;
+  --magenta-300: #F38BE0;
   --magenta-100: #FBE4F6;
 
   /* Text */
-  --ink:          var(--navy-950); /* 16.4:1 on ground            */
-  --ink-muted:    #46597A;         /* 6.5:1 on ground             */
+  --ink:          var(--navy-950);
+  --ink-muted:    #44587A;         /* 6.6:1 on ground             */
   --ink-on-navy:  #FFFFFF;
-  --muted-on-navy:#A9B8D0;         /* 8.8:1 on navy-950           */
+  --muted-on-navy:#A6B6CF;         /* 8.6:1 on navy-950           */
   --border-strong:#8193B0;         /* 3.1:1, input borders        */
+
+  /* Elevation — layered, navy-tinted shadows */
+  --shadow-sm: 0 1px 2px rgb(1 25 49 / 0.06), 0 1px 1px rgb(1 25 49 / 0.04);
+  --shadow-md: 0 1px 2px rgb(1 25 49 / 0.06), 0 6px 16px -4px rgb(1 25 49 / 0.10), 0 2px 4px -2px rgb(1 25 49 / 0.06);
+  --shadow-lg: 0 2px 4px rgb(1 25 49 / 0.06), 0 18px 40px -12px rgb(1 25 49 / 0.22);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* shadcn/ui semantic mapping (light — the default theme) */
   --background: var(--navy-50);
@@ -50,28 +56,27 @@
   --secondary-foreground: var(--navy-950);
   --muted: var(--navy-100);
   --muted-foreground: var(--ink-muted);
-  --accent: var(--violet-100);
-  --accent-foreground: var(--violet-600);
+  --accent: var(--live-100);
+  --accent-foreground: var(--live-600);
   --destructive: var(--magenta-600);
   --border: var(--navy-200);
   --input: var(--border-strong);
   --ring: var(--azure-600);
-  --brand-field: var(--navy-950);        /* header / event band background */
+  --brand-field: var(--navy-950);
   --brand-field-foreground: #FFFFFF;
 
   /* Match status — always shown with its text label */
   --status-upcoming-bg: var(--navy-100);  --status-upcoming-fg: var(--navy-800);
-  --status-ongoing-bg:  var(--violet-600);--status-ongoing-fg:  #FFFFFF;
+  --status-ongoing-bg:  var(--live-400);  --status-ongoing-fg:  var(--navy-950);
   --status-completed-bg:var(--navy-950);  --status-completed-fg:#FFFFFF;
   --status-postponed-bg:transparent;      --status-postponed-fg:var(--ink-muted); /* dashed border */
   --status-cancelled-bg:transparent;      --status-cancelled-fg:var(--ink-muted); /* line-through */
-  --status-success: var(--azure-600);     /* saved / success toasts, with check icon */
-
+  --status-success: var(--azure-600);
 }
 
 ::selection { background: var(--azure-100); color: var(--navy-950); }
 
-/* Dark theme — for admin night use or a projector screen; navy-950 as ground */
+/* Dark theme — for admin night use or a projector screen */
 .dark {
   --background: var(--navy-950);
   --foreground: #FFFFFF;
@@ -86,12 +91,12 @@
   --muted: var(--navy-800);
   --muted-foreground: var(--muted-on-navy);
   --accent: var(--navy-800);
-  --accent-foreground: var(--violet-300);
+  --accent-foreground: var(--live-300);
   --destructive: var(--magenta-300);
   --border: var(--navy-800);
   --input: var(--navy-600);
   --ring: var(--azure-400);
-  --status-ongoing-bg: var(--violet-300); --status-ongoing-fg: var(--navy-950);
+  --status-ongoing-bg: var(--live-300);   --status-ongoing-fg: var(--navy-950);
   --status-completed-bg: #FFFFFF;         --status-completed-fg: var(--navy-950);
   --status-upcoming-bg: var(--navy-800);  --status-upcoming-fg: #FFFFFF;
 }

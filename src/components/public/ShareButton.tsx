@@ -20,7 +20,7 @@ export function ShareButton({ title }: { title: string }) {
     <button
       type="button"
       onClick={share}
-      className="inline-flex h-11 items-center gap-2 rounded-lg border border-input bg-white px-4 text-base font-semibold text-navy-950 hover:border-azure-600"
+      className="press inline-flex h-11 items-center gap-2 rounded-full border border-border bg-white px-5 text-base font-semibold text-navy-950 shadow-sm hover:border-azure-600"
     >
       {copied ? <Check aria-hidden className="size-4" /> : <Share2 aria-hidden className="size-4" />}
       <span aria-live="polite">{copied ? 'Link copied' : 'Share'}</span>

@@ -10,6 +10,7 @@ export function DeleteButton({ endpoint, name, description, confirmLabel }: { en
   return (
     <ConfirmDialog
       destructive
+      quiet
       trigger={<><Trash2 aria-hidden />Delete<span className="sr-only"> {name}</span></>}
       title={`Delete ${name}?`}
       description={description}

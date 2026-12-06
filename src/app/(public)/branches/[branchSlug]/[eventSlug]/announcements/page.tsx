@@ -15,10 +15,10 @@ export default async function AnnouncementsPage({ params }: PageProps<'/branches
     <>
       <PageTitle>Announcements</PageTitle>
       {!list.length && <Empty title="No announcements yet">News from the event team appears here.</Empty>}
-      <ul className="grid gap-3">
+      <ul className="deal grid gap-4">
         {list.map((a) => (
-          <li key={String(a._id)} className="rounded-xl border border-border bg-white p-5">
-            <h3 className="text-xl font-bold text-balance">{a.title}</h3>
+          <li key={String(a._id)} className="surface p-6 md:p-7">
+            <h3 className="display text-3xl text-balance">{a.title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Posted {formatKolkata(a.createdAt)}
               {a.updatedAt.getTime() - a.createdAt.getTime() > 60_000 && ` · updated ${formatKolkata(a.updatedAt)}`}

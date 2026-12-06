@@ -18,7 +18,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
             <Link
               href={href}
               aria-current={active ? 'page' : undefined}
-              className="flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:bg-navy-100 hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:shadow-[0_1px_2px_rgb(1_25_49/0.12)]"
+              className="flex h-11 items-center gap-3 rounded-xl px-3.5 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground transition-[background-color,color,transform] duration-200 hover:translate-x-0.5 hover:bg-navy-50 hover:text-foreground aria-[current=page]:bg-navy-950 aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:shadow-md aria-[current=page]:hover:translate-x-0"
             >
               <Icon aria-hidden className="size-4" />
               {label}

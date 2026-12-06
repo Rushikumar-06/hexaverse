@@ -8,25 +8,28 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* typeface pending (Task 24) */
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-display), var(--font-sans);
+  --font-display: var(--font-display), var(--font-sans);
   --color-brand-field: var(--brand-field);
   --color-brand-field-foreground: var(--brand-field-foreground);
   --color-muted-on-navy: var(--muted-on-navy);
   --color-azure-400: var(--azure-400);
+  --color-azure-600: var(--azure-600);
   --color-azure-700: var(--azure-700);
   --color-azure-100: var(--azure-100);
-  --color-violet-100: var(--violet-100);
-  --color-violet-600: var(--violet-600);
+  --color-live-100: var(--live-100);
+  --color-live-300: var(--live-300);
+  --color-live-400: var(--live-400);
+  --color-live-600: var(--live-600);
   --color-magenta-100: var(--magenta-100);
   --color-navy-50: var(--navy-50);
   --color-navy-100: var(--navy-100);
   --color-navy-200: var(--navy-200);
   --color-navy-600: var(--navy-600);
-  --color-navy-950: var(--navy-950);
-  --color-violet-300: var(--violet-300);
   --color-navy-800: var(--navy-800);
   --color-navy-900: var(--navy-900);
+  --color-navy-950: var(--navy-950);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -50,10 +53,13 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 }
 
 @layer base {
@@ -66,6 +72,11 @@
     caret-color: var(--azure-600);
     accent-color: var(--azure-600);
     scrollbar-color: var(--navy-200) transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    letter-spacing: 0.005em;
   }
   :focus-visible {
     outline: 3px solid var(--ring);
@@ -75,6 +86,124 @@
     @apply font-sans;
   }
 }
+
+/* ── Display type: stadium signage. Uppercase, tight, used for titles, scores and ranks. ── */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+}
+@utility kicker {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ── Floodlit field: the navy hero ground with two drifting floodlight glows and a faint hex grid. ── */
+@utility field {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--navy-950);
+  color: #fff;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -40% -20%;
+    z-index: -1;
+    background:
+      radial-gradient(38% 55% at 18% 30%, rgb(22 82 240 / 0.45), transparent 70%),
+      radial-gradient(30% 45% at 82% 10%, rgb(56 198 255 / 0.28), transparent 70%),
+      radial-gradient(40% 50% at 70% 110%, rgb(22 82 240 / 0.30), transparent 70%);
+    animation: floodlight 18s var(--ease-out) infinite alternate;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 56 16v32L28 64 0 48V16zM28 64v33' fill='none' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E");
+    mask-image: linear-gradient(to bottom, #000, transparent 85%);
+  }
+}
+@keyframes floodlight {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(4%, 3%, 0) scale(1.06); }
+  100% { transform: translate3d(-3%, -2%, 0) scale(1.02); }
+}
+
+/* ── Surfaces: one card style for the whole site. ── */
+@utility surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+/* A linked surface lifts 2px and deepens its shadow on hover, presses on click. */
+@utility lift {
+  transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out), border-color 200ms;
+  &:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: color-mix(in oklab, var(--azure-600) 45%, var(--border)); }
+  &:active { transform: translateY(0) scale(0.99); transition-duration: 90ms; }
+}
+/* Buttons step up on hover and press on click. */
+@utility press {
+  transition: transform 180ms var(--ease-out), background-color 180ms, box-shadow 180ms, border-color 180ms;
+  &:hover { transform: translateY(-1px); }
+  &:active { transform: translateY(1px) scale(0.98); transition-duration: 80ms; }
+}
+/* Live: an ice border with a soft glow. */
+@utility live-ring {
+  border-color: var(--live-400) !important;
+  box-shadow: 0 0 0 1px var(--live-400), 0 10px 30px -12px rgb(56 198 255 / 0.55);
+}
+/* Underline that draws in from the left. */
+@utility draw {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 2px;
+  transition: background-size 300ms var(--ease-out);
+  &:hover { background-size: 100% 2px; }
+}
+
+/* Live dot with an expanding ping ring. */
+.live-dot { position: relative; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: currentColor; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; animation: ping 1.6s var(--ease-out) infinite; }
+@keyframes ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+
+/* ── Hero entrance: children rise in once on load, staggered by --i. ── */
+.enter > * { animation: rise 800ms var(--ease-out) both; animation-delay: 60ms; }
+.enter > *:nth-child(2) { animation-delay: 150ms; } .enter > *:nth-child(3) { animation-delay: 240ms; }
+.enter > *:nth-child(4) { animation-delay: 330ms; } .enter > *:nth-child(n+5) { animation-delay: 420ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Lists deal in once on load (not on scroll): each item a beat after the last. */
+.deal > * { animation: rise 640ms var(--ease-out) both; }
+.deal > *:nth-child(1) { animation-delay: 120ms; } .deal > *:nth-child(2) { animation-delay: 180ms; }
+.deal > *:nth-child(3) { animation-delay: 240ms; } .deal > *:nth-child(4) { animation-delay: 300ms; }
+.deal > *:nth-child(5) { animation-delay: 360ms; } .deal > *:nth-child(n+6) { animation-delay: 420ms; }
+
+/* Standings bar fills from zero to its share of the leader's points. */
+.bar-fill { transform-origin: left; animation: fill 1100ms var(--ease-out) 250ms both; }
+@keyframes fill { from { transform: scaleX(0); } }
+
+/* Logo crest: floats, with two orbit rings turning around it. */
+.crest { animation: float 7s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+.orbit { position: absolute; inset: 0; border-radius: 9999px; border: 1px solid rgb(106 168 255 / 0.35); animation: spin 26s linear infinite; }
+.orbit::before { content: ""; position: absolute; top: 50%; left: -4px; width: 8px; height: 8px; border-radius: 9999px; background: var(--live-400); box-shadow: 0 0 14px 3px rgb(56 198 255 / 0.7); }
+.orbit-2 { inset: 9%; border-color: rgb(255 255 255 / 0.12); animation-duration: 18s; animation-direction: reverse; }
+.orbit-2::before { background: var(--azure-400); top: 0; left: 50%; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Sliding indicator under the current tab. */
+.tab-ink { position: relative; }
+.tab-ink::after { content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--azure-600); transform: scaleX(0); transition: transform 320ms var(--ease-out); }
+.tab-ink:hover::after { transform: scaleX(0.35); }
+.tab-ink[aria-current]::after { transform: scaleX(1); }
+
 /* Announcement ticker: two copies of the line scroll by half their width for a seamless loop. */
 @keyframes ticker {
   to { transform: translateX(-50%); }
@@ -86,7 +215,10 @@
 .ticker-track > span { padding-right: 4rem; }
 .ticker[data-paused] .ticker-track,
 .ticker:hover .ticker-track { animation-play-state: paused; }
+
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { animation: none; display: block; white-space: normal; }
   .ticker-copy, .ticker-toggle { display: none; }
+  .field::before, .enter > *, .deal > *, .bar-fill, .crest, .orbit, .live-dot::after { animation: none !important; }
+  .lift, .press { transition: none; transform: none !important; }
 }

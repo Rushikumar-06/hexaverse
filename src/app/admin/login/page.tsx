@@ -1,4 +1,7 @@
 'use client';
+
+import Image from 'next/image';
+import logo from '../../../../public/brand/hexaverse-logo.png';
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,8 +12,23 @@ export default function LoginPage() {
   const [error, action, pending] = useActionState(login, null);
   const [showPassword, setShowPassword] = useState(false);
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Admin sign in</h1>
+    <main className="grid flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <section aria-hidden className="field hidden flex-col justify-between p-12 md:flex">
+        <Image src={logo} alt="" sizes="176px" className="crest -my-4 h-44 w-auto self-start" priority />
+        <div className="enter">
+          <p className="kicker text-live-300">Fest control room</p>
+          <p className="display mt-4 text-7xl lg:text-8xl">Run the<br />scoreboard.</p>
+          <p className="mt-6 max-w-[40ch] text-lg text-muted-on-navy">Schedule matches, enter scores and award house points for your branch.</p>
+        </div>
+        <p className="kicker text-[0.6875rem] text-muted-on-navy">Hexaverse · NIAT Sports Fest</p>
+      </section>
+      <div className="flex flex-col justify-center p-6 md:p-12">
+      <div className="enter mx-auto flex w-full max-w-sm flex-col gap-8">
+      <div>
+        <Image src={logo} alt="Hexaverse, NIAT Sports Fest" sizes="128px" className="-mt-4 mb-2 h-32 w-auto md:hidden" priority />
+        <p className="kicker text-azure-600">Admins only</p>
+        <h1 className="display mt-2 text-5xl">Admin sign in</h1>
+      </div>
       <form action={action} className="flex flex-col gap-4">
         <div className="grid gap-2">
           <Label htmlFor="email">Email</Label>
@@ -24,8 +42,10 @@ export default function LoginPage() {
           </Button>
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</Button>
+        <Button type="submit" size="lg" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</Button>
       </form>
+      </div>
+      </div>
     </main>
   );
 }

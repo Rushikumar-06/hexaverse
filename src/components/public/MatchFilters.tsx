@@ -15,7 +15,7 @@ function Field({ label, name, value, options }: { label: string; name: string; v
       <select
         name={name}
         defaultValue={value ?? ''}
-        className="h-11 w-full rounded-lg border border-input bg-white px-3 text-base font-normal text-foreground"
+        className="h-11 w-full rounded-lg border border-input bg-white px-3 transition-colors hover:border-azure-600 text-base font-normal text-foreground"
       >
         <option value="">All</option>
         {options.map(([v, l]) => (
@@ -32,7 +32,7 @@ export function MatchFilters({ lookups, filters, days, action }: { lookups: Look
   const catName = new Map(lookups.categories.map((c) => [String(c._id), c.name]));
   const active = Object.values(filters).some(Boolean);
   return (
-    <details open={active || undefined} className="group rounded-xl border border-border bg-white">
+    <details open={active || undefined} className="group surface overflow-hidden">
       <summary className="flex h-12 cursor-pointer list-none items-center gap-2 px-4 text-base font-bold [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal aria-hidden className="size-4" />
         Filter matches
@@ -62,7 +62,7 @@ export function MatchFilters({ lookups, filters, days, action }: { lookups: Look
           <Field label="Day" name="date" value={filters.date} options={days.map((d) => [d, formatDay(d)])} />
         </div>
         <div className="mt-4 flex items-center gap-3">
-          <button type="submit" className="h-11 rounded-lg bg-primary px-5 text-base font-bold text-primary-foreground hover:bg-azure-700">
+          <button type="submit" className="press h-12 rounded-full bg-primary px-6 text-base font-bold text-primary-foreground shadow-md hover:bg-azure-700">
             Show matches
           </button>
           {active && (

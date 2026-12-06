@@ -24,4 +24,4 @@ export const fieldProps = (id: string, errors: Record<string, string>) => ({
 });
 
 export const selectClass =
-  'h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground aria-invalid:border-destructive';
+  'h-11 w-full rounded-lg border border-input bg-card px-3 text-sm transition-colors hover:border-navy-600 text-foreground aria-invalid:border-destructive';

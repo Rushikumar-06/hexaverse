@@ -32,18 +32,19 @@ export default async function HousePage({ params, searchParams }: Props) {
   const rank = board.find((r) => String(r.house._id) === String(house._id))?.rank;
   return (
     <>
-      <section className="mt-5 flex flex-wrap items-center gap-5 rounded-2xl border border-border bg-white p-5">
+      <section className="field enter mt-8 flex flex-wrap items-center gap-6 rounded-3xl p-6 shadow-lg md:p-10">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: house.colour }} />
         {house.logoMediaId ? (
-          <MediaImg id={house.logoMediaId} alt={`${house.name} logo`} width={96} height={96} sizes="96px" priority className="size-24 shrink-0 rounded-xl" />
+          <MediaImg id={house.logoMediaId} alt={`${house.name} logo`} width={96} height={96} sizes="96px" priority className="size-24 shrink-0 rounded-2xl ring-1 ring-white/20" />
         ) : null}
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
+          <h2 className="display flex items-center gap-3 text-5xl md:text-6xl">
             <Swatch colour={house.colour} className="size-5" />
             {house.name}
           </h2>
-          <p className="mt-1 text-lg">
-            <span className="font-extrabold">{house.totalPoints.toLocaleString('en-IN')}</span> points
-            {rank && <span className="text-muted-foreground"> · rank {rank} of {board.length}</span>}
+          <p className="mt-2 text-lg text-muted-on-navy">
+            <span className="display text-3xl text-white">{house.totalPoints.toLocaleString('en-IN')}</span> points
+            {rank && <span> · rank {rank} of {board.length}</span>}
           </p>
         </div>
       </section>

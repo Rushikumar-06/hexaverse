@@ -24,28 +24,28 @@ export default async function EventLayout({ params, children }: Props) {
   const news = await listPublicAnnouncements(ev);
   return (
     <>
-      <section className="bg-navy-950 text-white">
-        <div className="mx-auto max-w-5xl px-4 pt-1 pb-5">
+      <section className="field">
+        <div className="enter mx-auto max-w-6xl px-4 pt-6 pb-10 md:px-6 md:pt-8 md:pb-14">
           <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <Link href={`/branches/${ev.branch.slug}`} className="-ml-1 inline-flex min-h-11 items-center gap-1 text-base font-semibold text-muted-on-navy underline underline-offset-4 hover:text-white">
-              <ChevronLeft aria-hidden className="size-4" />
-              {ev.branch.name}
+            <Link href={`/branches/${ev.branch.slug}`} className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-on-navy hover:text-white">
+              <ChevronLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+              <span className="kicker">{ev.branch.name}</span>
             </Link>
             <span className="flex gap-4 md:hidden">
-              <Link href={`${base}/announcements`} className="inline-flex min-h-11 items-center text-base font-semibold text-azure-400 underline underline-offset-4">News</Link>
-              <Link href={`${base}/guidelines`} className="inline-flex min-h-11 items-center text-base font-semibold text-azure-400 underline underline-offset-4">Guidelines</Link>
+              <Link href={`${base}/announcements`} className="inline-flex min-h-11 items-center text-sm font-semibold text-azure-400 underline underline-offset-4">News</Link>
+              <Link href={`${base}/guidelines`} className="inline-flex min-h-11 items-center text-sm font-semibold text-azure-400 underline underline-offset-4">Guidelines</Link>
             </span>
           </div>
-          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance md:text-4xl">{ev.name}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="display mt-2 text-[clamp(2.75rem,8vw,6rem)] text-balance">{ev.name}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Lifecycle status={ev.lifecycleStatus} />
-            <span className="text-base text-muted-on-navy">{dateRange(ev.startDate, ev.endDate)}</span>
+            <span className="text-base font-medium text-muted-on-navy">{dateRange(ev.startDate, ev.endDate)}</span>
           </div>
         </div>
       </section>
       <AnnouncementTicker items={news.map((a) => ({ id: String(a._id), title: a.title }))} href={`${base}/announcements`} />
       <EventNav base={base} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-16 md:px-6">{children}</main>
     </>
   );
 }
