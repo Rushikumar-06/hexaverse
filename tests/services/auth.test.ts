@@ -42,10 +42,12 @@ test('a lockout from one ip does not lock the admin out from another', async () 
   await expect(verifyLogin('a@niat.in', PW, 'admin-ip')).resolves.toMatchObject({ sessionVersion: 0 });
 });
 
-test('per-email cap still applies across many ips', async () => {
+test('per-email cap applies across many ips, except from an ip the admin signed in from before', async () => {
   await mkUser();
-  for (let i = 0; i < 50; i++) await hit('login:a@niat.in', 50, 900);
+  await verifyLogin('a@niat.in', PW, 'home-ip'); // 1 hit on the per-email counter
+  for (let i = 0; i < 49; i++) await hit('login:a@niat.in', 50, 900);
   await expect(verifyLogin('a@niat.in', PW, 'fresh-ip')).rejects.toMatchObject({ status: 429 });
+  await expect(verifyLogin('a@niat.in', PW, 'home-ip')).resolves.toMatchObject({ sessionVersion: 0 });
 });
 
 test('branch admin of a deleting branch cannot log in', async () => {

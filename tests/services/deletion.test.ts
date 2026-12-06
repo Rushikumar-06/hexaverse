@@ -12,7 +12,7 @@ vi.mock('@/lib/cloudinary', () => ({
   },
 }));
 
-import { deleteBranch, deleteEvent, resumeDeletions } from '@/services/deletion';
+import { countPendingDeletions, deleteBranch, deleteEvent, resumeDeletions } from '@/services/deletion';
 import { createHouse } from '@/services/houses';
 
 beforeAll(startTestDb);
@@ -109,4 +109,14 @@ test('branch deletion with Cloudinary down: branch hidden, admins locked out at 
   await resumeDeletions();
   expect(await Branch.exists({ _id: A.b })).toBeNull();
   expect(await Event.countDocuments()).toBe(0);
+});
+
+test('pending deletions: a stuck branch counts once with its events; a stuck event of a live branch counts', async () => {
+  const x = await mkEvent('x', { deletionState: 'deleting' });
+  await mkEvent('x', { deletionState: 'deleting' });
+  await Branch.updateOne({ _id: x.b }, { deletionState: 'deleting' });
+  await mkEvent('y', { deletionState: 'deleting' });
+  await mkEvent('y');
+  expect(await countPendingDeletions(sa)).toBe(2);
+  await expect(countPendingDeletions(admin(x.b))).rejects.toMatchObject({ status: 403 });
 });

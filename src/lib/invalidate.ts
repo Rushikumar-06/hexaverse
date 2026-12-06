@@ -1,5 +1,6 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
+import { after } from 'next/server';
 
 /*
  * Public read cache. Two tag kinds:
@@ -18,7 +19,9 @@ export const eventTag = (eventId: string) => `event:${eventId}`;
  */
 export function cached<A extends unknown[], R>(name: string, tag: (first: NoInfer<A>[0]) => string, fn: (...a: A) => Promise<R>) {
   // revalidate is only a safety net for writes that bypass the app (scripts, mongosh); admin writes purge at once.
-  return (...a: A): Promise<R> => unstable_cache(fn, [name], { tags: [tag(a[0])], revalidate: SAFETY_TTL_SEC })(...a);
+  // The deployment id keeps each deploy's entries separate (unstable_cache otherwise outlives deploys).
+  return (...a: A): Promise<R> =>
+    unstable_cache(fn, [name, process.env.VERCEL_DEPLOYMENT_ID ?? ''], { tags: [tag(a[0])], revalidate: SAFETY_TTL_SEC })(...a);
 }
 
 /** Tags a successful admin write purges, read from its URL (/api/admin/branches/:b[/events/:e[/...]]). */
@@ -31,7 +34,19 @@ export function tagsForWrite(pathname: string): string[] {
   return p.length <= 7 ? [PUBLIC_TAG, eventTag(eventId)] : [eventTag(eventId)];
 }
 
-/** Called after the write committed. Expire at once: the next visitor gets fresh data, never stale. */
+export const REPURGE_MS = 5000;
+
+/**
+ * Called after the write committed. Expire at once: the next visitor gets fresh data, never stale.
+ * A visitor whose read started before the commit stores its (old) result after this purge, so purge
+ * again once such in-flight reads have finished.
+ * ponytail: fixed 5 s re-purge; a per-event version in the cache key if renders ever take longer.
+ */
 export function invalidate(tags: string[]): void {
-  for (const t of tags) revalidateTag(t, { expire: 0 });
+  if (!tags.length) return;
+  const purge = () => {
+    for (const t of tags) revalidateTag(t, { expire: 0 });
+  };
+  purge();
+  after(() => new Promise<void>((done) => setTimeout(() => (purge(), done()), REPURGE_MS)));
 }

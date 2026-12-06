@@ -3,10 +3,10 @@ import bcrypt from 'bcryptjs';
 import { MongoClient, ObjectId } from 'mongodb';
 import { expect, test } from '@playwright/test';
 import { E2E_DB } from '../playwright.config';
-import { seedPublic, unseed, type PublicSeed } from './seed';
+import { purgePublicCache, seedPublic, unseed, type PublicSeed } from './seed';
 
-// Refresh freshness (§13.1): a visitor's next reload shows the latest committed data. No caching
-// exists yet (Task 25 adds it and must keep this spec green).
+// Refresh freshness (§13.1): a visitor's next reload shows the latest committed data, with the public
+// read cache on (run with E2E_PROD=1 for a production build).
 const ADMIN = { email: 'fresh@e2e.test', password: 'fresh-admin-e2e-pass' };
 let S: PublicSeed;
 let bannerId: ObjectId;
@@ -27,6 +27,7 @@ test.beforeAll(async () => {
   });
   await db.collection('events').updateOne({ _id: S.live._id }, { $set: { bannerMediaId: bannerId } });
   await c.close();
+  await purgePublicCache(S.branchId, 'Fresh Campus');
 });
 
 test.afterAll(async () => {

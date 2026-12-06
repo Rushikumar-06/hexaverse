@@ -22,9 +22,11 @@ Target: Vercel (app) + MongoDB Atlas (database, Mumbai `ap-south-1`) + Cloudinar
 
 ## How public pages stay fresh
 
-Public pages render per request; their database reads are cached (`src/lib/invalidate.ts`, Next.js data cache) and purged by every successful admin write (`route()` in `src/lib/errors.ts`). Purges expire at once, so the next refresh after a write shows it. On Vercel the data cache and its purges are shared by every instance. Self-hosting with several instances needs a shared cache handler; one instance works as is.
+Public pages render per request; their database reads are cached (`src/lib/invalidate.ts`, Next.js data cache) and purged by every successful admin write (`route()` in `src/lib/errors.ts`). Purges expire at once, so the next refresh after a write shows it; a second purge 5 seconds later catches any visitor whose read started just before the write. On Vercel the data cache and its purges are shared by every instance, and each deployment gets its own cache entries. Self-hosting with several instances needs a shared cache handler; one instance works as is (delete `.next/cache/fetch-cache` when deploying a new version).
 
-Writes made outside the app (mongosh, scripts such as `seed-demo`) do not purge; they show within 5 minutes (`SAFETY_TTL_SEC`), or redeploy to clear the cache at once.
+Only real records get cache entries: unknown slugs, match ids and page numbers past the end never create one.
+
+Writes made outside the app (mongosh, scripts such as `seed-demo`) do not purge. Each cached read refreshes in the background once it is 5 minutes old (`SAFETY_TTL_SEC`), so such a change shows a few minutes later; on Vercel, a redeploy shows it at once.
 
 ## Operator scripts
 
@@ -39,6 +41,6 @@ All run from a trusted machine with the production env file (`--env-file=…`):
 
 ## Known limits
 
-- Login rate limits key on the client IP from `x-forwarded-for` (rightmost entry). Correct on Vercel; behind another proxy, make sure it overwrites or appends that header.
+- Login rate limits key on the client IP from `x-forwarded-for` (rightmost entry). Correct on Vercel; behind another proxy, make sure it overwrites or appends that header. Limits: 5 failed tries per email+IP, 20 per IP, and 50 per email across all IPs per 15 minutes; IPs the admin signed in from in the last 30 days skip the per-email limit.
 - Uploads are capped at 4 MB (Vercel's request body limit is 4.5 MB).
 - Images replaced in an event stay in Cloudinary (not public) until the event or branch is deleted.

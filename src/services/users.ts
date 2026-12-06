@@ -2,7 +2,7 @@ import 'server-only';
 import bcrypt from 'bcryptjs';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Branch, User } from '@/models';
+import { Branch, RateLimit, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { hit, resetLimit } from '@/lib/ratelimit';
@@ -15,10 +15,10 @@ const invalid = () => new AppError(401, 'Invalid email or password');
 export async function verifyLogin(emailRaw: string, password: string, ip: string) {
   await connectDb();
   const email = emailRaw.trim().toLowerCase();
-  // Strict per email+ip; the looser per-email cap stops distributed guessing without
-  // letting one attacker lock the real admin out from their own IP.
+  // Strict per email+ip; the looser per-email cap stops distributed guessing. An IP this account
+  // signed in from in the last 30 days skips the per-email cap, so a botnet can't lock the admin out.
   await hit(`login:${email}:${ip}`, 5, 900);
-  await hit(`login:${email}`, 50, 900);
+  if (!(await RateLimit.exists({ key: `login-ok:${email}:${ip}`, expiresAt: { $gt: new Date() } }))) await hit(`login:${email}`, 50, 900);
   await hit(`login-ip:${ip}`, 20, 900);
 
   const user = await User.findOne({ email }).select('+passwordHash').lean();
@@ -28,6 +28,7 @@ export async function verifyLogin(emailRaw: string, password: string, ip: string
   if (user.role === 'branch_admin' && !(user.branchId && (await Branch.exists({ _id: user.branchId, deletionState: 'active' })))) throw invalid();
 
   await resetLimit(`login:${email}:${ip}`);
+  await RateLimit.updateOne({ key: `login-ok:${email}:${ip}` }, { $set: { count: 0, expiresAt: new Date(Date.now() + 30 * 86400_000) } }, { upsert: true });
   return { id: String(user._id), sessionVersion: user.sessionVersion };
 }
 

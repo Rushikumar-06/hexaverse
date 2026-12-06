@@ -1,4 +1,7 @@
 import { ObjectId, type Db } from 'mongodb';
+import { request } from '@playwright/test';
+import { BASE_URL } from '../playwright.config';
+import { SUPER } from './global-setup';
 
 // Demonstration data for the public site (synthetic names). Dates are relative to "now" so the
 // event is always running today in Asia/Kolkata.
@@ -78,4 +81,17 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
 /** Removes everything a seed inserted (specs share one DB). */
 export async function unseed(db: Db, branchId: ObjectId) {
   for (const col of await db.collections()) await col.deleteMany(col.collectionName === 'branches' ? { _id: branchId } : { branchId });
+}
+
+/**
+ * Seeds write straight to the DB, which skips the public cache purge every admin write does.
+ * Purge the same way production does: an authorized no-op admin write (rename the branch to its own name).
+ */
+export async function purgePublicCache(branchId: ObjectId, name: string) {
+  const api = await request.newContext({ baseURL: BASE_URL });
+  const { csrfToken } = await (await api.get('/api/auth/csrf')).json();
+  await api.post('/api/auth/callback/credentials', { form: { csrfToken, email: SUPER.email, password: SUPER.password } });
+  const res = await api.patch(`/api/admin/branches/${branchId}`, { data: { name }, headers: { origin: BASE_URL } });
+  if (!res.ok()) throw new Error(`cache purge failed: ${res.status()} ${await res.text()}`);
+  await api.dispose();
 }

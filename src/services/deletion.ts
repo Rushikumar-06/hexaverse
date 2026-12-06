@@ -80,8 +80,10 @@ export async function deleteBranch(actor: Actor, branchId: string): Promise<{ co
 export async function countPendingDeletions(actor: Actor): Promise<number> {
   assertSuperAdmin(actor);
   await connectDb();
-  const [b, e] = await Promise.all([Branch.countDocuments({ deletionState: 'deleting' }), Event.countDocuments({ deletionState: 'deleting' })]);
-  return b + e;
+  // Events of a deleting branch count once, as their branch. Includes deletions still running (seconds).
+  const deletingBranches = await Branch.find({ deletionState: 'deleting' }).distinct('_id');
+  const events = await Event.countDocuments({ deletionState: 'deleting', branchId: { $nin: deletingBranches } });
+  return deletingBranches.length + events;
 }
 
 /** Operator entry (scripts/resume-deletions.mts): finishes deletions that stopped part-way. */

@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // e2e runs against its own throwaway in-memory MongoDB (port 27118) and `next dev` on :3100.
 // E2E_PROD=1 runs a production build instead (the public read cache is only fully on there).
 const PORT = 3100;
+export const BASE_URL = `http://localhost:${PORT}`;
 export const E2E_DB = 'mongodb://127.0.0.1:27118/hexaverse-e2e?replicaSet=rs0';
 const env = {
   MONGODB_URI: E2E_DB,

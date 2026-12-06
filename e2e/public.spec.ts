@@ -1,7 +1,7 @@
 import { MongoClient } from 'mongodb';
 import { expect, test } from '@playwright/test';
 import { E2E_DB } from '../playwright.config';
-import { seedPublic, unseed, type PublicSeed } from './seed';
+import { purgePublicCache, seedPublic, unseed, type PublicSeed } from './seed';
 
 const shots = process.env.SHOTS; // set SHOTS=<dir> to capture review screenshots
 let A: PublicSeed;
@@ -12,6 +12,7 @@ test.beforeAll(async () => {
   A = await seedPublic(c.db(), 'pub-a', 'Alpha Campus');
   B = await seedPublic(c.db(), 'pub-b', 'Beta Campus');
   await c.close();
+  await purgePublicCache(A.branchId, 'Alpha Campus');
 });
 
 test.afterAll(async () => {

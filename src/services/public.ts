@@ -20,7 +20,6 @@ import { cached, eventTag, PUBLIC_TAG } from '@/lib/invalidate';
 
 const BRANCH = 'name slug description logoMediaId';
 const EVENT = 'branchId name slug description bannerMediaId rules guidelines startDate endDate lifecycleStatus';
-const EVENT_CARD = 'name slug bannerMediaId startDate endDate lifecycleStatus';
 const HOUSE = 'name slug colour logoMediaId description totalPoints';
 const SPORT = 'name slug imageMediaId description rules';
 const MATCH = 'sportId category round house1Id house2Id scheduledAt winnerHouseId status updatedAt';
@@ -44,29 +43,37 @@ export const listPublicBranches = cached('branches', all, async () => {
   return branches.map((b) => ({ ...b, liveEvents: n.get(String(b._id)) ?? 0 }));
 });
 
-async function activeBranch(slug: string) {
+/** Published, active events of one (valid) branch id, newest first. */
+const branchEvents = cached('branchEvents', all, async (branchId: string) => {
+  await connectDb();
+  return Event.find({ branchId, publicationState: 'published', deletionState: 'active' }).sort({ startDate: -1, _id: 1 }).select(EVENT).lean();
+});
+
+// Slugs are resolved against cached lists, so URLs for things that don't exist never create cache entries.
+// A miss falls back to one uncached indexed query (also picks up rows written outside the app).
+const findBranch = async (slug: string) => {
+  const hit = (await listPublicBranches()).find((b) => b.slug === slug);
+  if (hit) return hit;
   await connectDb();
   return Branch.findOne({ slug, deletionState: 'active' }).select(BRANCH).lean();
-}
+};
 
 /** Branch with its published events, newest first. */
-export const getPublicBranch = cache(cached('branch', all, async (slug: string) => {
-  const branch = await activeBranch(slug);
+export const getPublicBranch = cache(async (slug: string) => {
+  const branch = await findBranch(slug);
   if (!branch) return null;
-  const events = await Event.find({ branchId: branch._id, publicationState: 'published', deletionState: 'active' })
-    .sort({ startDate: -1, _id: 1 })
-    .select(EVENT_CARD)
-    .lean();
-  return { branch, events };
-}));
+  return { branch, events: await branchEvents(String(branch._id)) };
+});
 
 /** React.cache dedupes the layout's and page's lookup within one request. */
-export const getPublicEvent = cache(cached('event', all, async (branchSlug: string, eventSlug: string) => {
-  const branch = await activeBranch(branchSlug);
+export const getPublicEvent = cache(async (branchSlug: string, eventSlug: string) => {
+  const branch = await findBranch(branchSlug);
   if (!branch) return null;
-  const ev = await Event.findOne({ branchId: branch._id, slug: eventSlug, publicationState: 'published', deletionState: 'active' }).select(EVENT).lean();
+  const ev =
+    (await branchEvents(String(branch._id))).find((e) => e.slug === eventSlug) ??
+    (await Event.findOne({ branchId: branch._id, slug: eventSlug, publicationState: 'published', deletionState: 'active' }).select(EVENT).lean());
   return ev ? { ...ev, branch } : null;
-}));
+});
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const oid = (v: string | undefined) => (v && isValidObjectId(v) ? v : undefined);
@@ -91,7 +98,7 @@ export function parseMatchFilters(sp: Record<string, string | string[] | undefin
 
 type MatchFilter = Omit<ReturnType<typeof parseMatchFilters>, 'page'>;
 
-const matchesPage = cached('matches', byEvent, async (eventId: string, filters: MatchFilter, page: number) => {
+function matchQuery(eventId: string, filters: MatchFilter) {
   const q: Record<string, unknown> = { eventId };
   if (filters.sport) q.sportId = filters.sport;
   if (filters.category) q.category = filters.category;
@@ -99,12 +106,17 @@ const matchesPage = cached('matches', byEvent, async (eventId: string, filters: 
   if (filters.status) q.status = filters.status;
   if (filters.house) q.$or = [{ house1Id: filters.house }, { house2Id: filters.house }];
   if (filters.date) q.scheduledAt = { $gte: kolkataStart(filters.date), $lt: kolkataStart(nextDay(filters.date)) };
+  return q;
+}
+
+const matchCount = cached('matchCount', byEvent, async (eventId: string, filters: MatchFilter) => {
   await connectDb();
-  const total = await Match.countDocuments(q);
-  const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const p = Math.min(page, last); // ?page past the end shows the last page
-  const items = await Match.find(q).sort({ scheduledAt: 1, _id: 1 }).skip((p - 1) * PAGE_SIZE).limit(PAGE_SIZE).select(MATCH).lean();
-  return { items, total, page: p };
+  return Match.countDocuments(matchQuery(eventId, filters));
+});
+
+const matchesPage = cached('matches', byEvent, async (eventId: string, filters: MatchFilter, page: number) => {
+  await connectDb();
+  return Match.find(matchQuery(eventId, filters)).sort({ scheduledAt: 1, _id: 1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).select(MATCH).lean();
 });
 
 export async function listPublicMatches(ev: PublicEvent, sp: Record<string, string | string[] | undefined>) {
@@ -113,8 +125,12 @@ export async function listPublicMatches(ev: PublicEvent, sp: Record<string, stri
   const { houses, sports } = await getPublicLookups(ev);
   if (filters.sport && !sports.some((x) => String(x._id) === filters.sport)) filters.sport = undefined;
   if (filters.house && !houses.some((x) => String(x._id) === filters.house)) filters.house = undefined;
-  const r = await matchesPage(String(ev._id), filters, page);
-  return { ...r, pageSize: PAGE_SIZE, filters };
+  if (filters.date && (filters.date < ev.startDate || filters.date > ev.endDate)) filters.date = undefined;
+  // Clamp before the page becomes part of a cache key: ?page past the end shows the last page.
+  const total = await matchCount(String(ev._id), filters);
+  const p = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+  const items = total ? await matchesPage(String(ev._id), filters, p) : [];
+  return { items, total, page: p, pageSize: PAGE_SIZE, filters };
 }
 
 const TODAY_LIMIT = 20;
@@ -133,11 +149,12 @@ const today = cached('today', byEvent, async (eventId: string) => {
 });
 export const getPublicToday = (ev: PublicEvent) => today(String(ev._id));
 
-const match = cached('match', byEvent, async (eventId: string, matchId: string) => {
+/** Uncached single indexed read: caching by any well-formed id would let random ids fill the cache. */
+export async function getPublicMatch(ev: PublicEvent, matchId: string) {
+  if (!isValidObjectId(matchId)) return null;
   await connectDb();
-  return Match.findOne({ _id: matchId, eventId }).select(MATCH).lean();
-});
-export const getPublicMatch = async (ev: PublicEvent, matchId: string) => (isValidObjectId(matchId) ? match(String(ev._id), matchId) : null);
+  return Match.findOne({ _id: matchId, eventId: ev._id }).select(MATCH).lean();
+}
 
 /** Every name a match list needs, loaded once per page instead of per match. */
 const lookups = cached('lookups', byEvent, async (eventId: string) => {
@@ -150,17 +167,8 @@ const lookups = cached('lookups', byEvent, async (eventId: string) => {
 });
 export const getPublicLookups = cache((ev: PublicEvent) => lookups(String(ev._id)));
 
-const house = cached('house', byEvent, async (eventId: string, slug: string) => {
-  await connectDb();
-  return House.findOne({ eventId, slug }).select(HOUSE).lean();
-});
-export const getPublicHouse = (ev: PublicEvent, slug: string) => house(String(ev._id), slug);
-
-const sport = cached('sport', byEvent, async (eventId: string, slug: string) => {
-  await connectDb();
-  return Sport.findOne({ eventId, slug }).select(SPORT).lean();
-});
-export const getPublicSport = (ev: PublicEvent, slug: string) => sport(String(ev._id), slug);
+export const getPublicHouse = async (ev: PublicEvent, slug: string) => (await getPublicLookups(ev)).houses.find((h) => h.slug === slug) ?? null;
+export const getPublicSport = async (ev: PublicEvent, slug: string) => (await getPublicLookups(ev)).sports.find((x) => x.slug === slug) ?? null;
 
 const leaderboard = cached('leaderboard', byEvent, getLeaderboard);
 export const getPublicLeaderboard = (ev: PublicEvent) => leaderboard(String(ev._id));
