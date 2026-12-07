@@ -20,7 +20,7 @@ export type MatchValues = {
   house1Id: string; house2Id: string; date: string; winnerHouseId: string | null; status: string;
 };
 
-const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']];
+const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['completed', 'Done'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']];
 
 export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; refs: MatchRefs; match?: MatchValues; label: string }) {
   const router = useRouter();
@@ -55,7 +55,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
     const d = formObject(e.currentTarget);
     const body = {
       sportId: d.sportId, category: d.category || null, round: d.round || null,
-      house1Id: d.house1Id, house2Id: d.house2Id, scheduledAt: `${d.date}T00:00:00+05:30`, status: d.status,
+      house1Id: d.house1Id || null, house2Id: d.house2Id || null, scheduledAt: `${d.date}T00:00:00+05:30`, status: d.status,
       winnerHouseId: d.status === 'completed' ? d.winnerHouseId || null : null,
       ...(match ? { revision: match.revision } : {}),
     };
@@ -111,8 +111,8 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
             <div className="grid gap-4 sm:grid-cols-2">
               {([['house1Id', 'House 1', h1, setH1, h2], ['house2Id', 'House 2', h2, setH2, h1]] as const).map(([hk, hl, val, set, other]) => (
                 <FormField key={hk} id={hk} label={hl} error={errors[hk]}>
-                  <select {...fieldProps(hk, errors)} required value={val} onChange={(e) => set(e.target.value)} className={selectClass}>
-                    <option value="" disabled>Choose…</option>
+                  <select {...fieldProps(hk, errors)} value={val} onChange={(e) => set(e.target.value)} className={selectClass}>
+                    <option value="">To be decided</option>
                     {refs.houses.map((h) => <option key={h.id} value={h.id} disabled={h.id === other}>{h.name}</option>)}
                   </select>
                 </FormField>

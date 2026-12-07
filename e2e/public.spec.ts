@@ -57,7 +57,7 @@ test('filters live in the URL and survive reload and sharing', async ({ page }) 
   await page.goto(`${A.eventPath}/matches`);
   await page.getByText('Filter matches').click();
   await page.getByLabel('Sport').selectOption({ label: 'Volleyball' });
-  await page.getByLabel('Status').selectOption({ label: 'Final' });
+  await page.getByLabel('Status').selectOption({ label: 'Done' });
   await page.getByRole('button', { name: 'Show matches' }).click();
   await expect(page).toHaveURL(/sport=[0-9a-f]{24}/);
   await expect(page).toHaveURL(/status=completed/);

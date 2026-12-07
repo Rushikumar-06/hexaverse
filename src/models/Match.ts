@@ -1,4 +1,5 @@
 import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import { ROUND_KEYS } from '@/lib/utils';
 
 const { ObjectId } = Schema.Types;
 
@@ -8,10 +9,10 @@ const schema = new Schema(
     eventId: { type: ObjectId, ref: 'Event', required: true },
     sportId: { type: ObjectId, ref: 'Sport', required: true },
     category: { type: String, enum: ['mens', 'womens'], default: null },
-    round: { type: String, enum: ['qualifier', 'semi-final', 'final'], default: null },
+    round: { type: String, enum: ROUND_KEYS, default: null },
     revision: { type: Number, default: 0 },
-    house1Id: { type: ObjectId, ref: 'House', required: true },
-    house2Id: { type: ObjectId, ref: 'House', required: true },
+    house1Id: { type: ObjectId, ref: 'House', default: null }, // null = to be decided
+    house2Id: { type: ObjectId, ref: 'House', default: null },
     scheduledAt: { type: Date, required: true },
     winnerHouseId: { type: ObjectId, ref: 'House', default: null },
     status: { type: String, enum: ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'], default: 'upcoming' },

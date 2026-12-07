@@ -121,9 +121,33 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('Winner').selectOption({ label: 'Red House' });
   if (shots) await dlg.screenshot({ path: `${shots}/match-edit.png` });
   await dlg.getByRole('button', { name: 'Save match' }).click();
-  await expect(row).toContainText(/· Final.*Final/);
+  await expect(row).toContainText(/· Final.*Done/);
   await expect(row).toContainText('(winner)');
   if (shots) await page.screenshot({ path: `${shots}/matches.png`, fullPage: true });
+
+  // A later-round match can be scheduled before its houses are known.
+  await page.getByRole('button', { name: 'Schedule a match' }).click();
+  await dlg.getByLabel('Sport').selectOption({ label: 'Football' });
+  await dlg.getByLabel('Round (optional)').selectOption({ label: "Winners' match" });
+  await expect(dlg.getByLabel('House 1', { exact: true })).toHaveValue('');
+  await dlg.getByLabel('Date').fill('2026-12-11');
+  await dlg.getByRole('button', { name: 'Schedule match' }).click();
+  await expect(page.getByText('Match scheduled')).toBeVisible();
+  const tbd = page.getByTestId('match-row').filter({ hasText: "Winners' match" });
+  await expect(tbd).toContainText('TBD');
+  // It cannot start until both houses are chosen.
+  await tbd.getByRole('button', { name: /Edit/ }).click();
+  await dlg.getByLabel('Status').selectOption('ongoing');
+  await dlg.getByRole('button', { name: 'Save match' }).click();
+  await expect(dlg).toContainText('Choose both houses before starting or completing the match');
+  await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: 'Red House' });
+  await dlg.getByLabel('House 2', { exact: true }).selectOption({ label: 'Blue House' });
+  await dlg.getByRole('button', { name: 'Save match' }).click();
+  await expect(tbd).toContainText('Live');
+  await expect(tbd).not.toContainText('TBD');
+  await tbd.getByRole('button', { name: /Delete/ }).click();
+  await page.getByRole('button', { name: 'Delete match' }).click();
+  await expect(tbd).toHaveCount(0);
 
   // Points: never automatic; add and deduct by hand; order follows.
   await page.getByRole('link', { name: 'Leaderboard', exact: true }).click();

@@ -8,7 +8,7 @@ import { LinkPending } from './LinkPending';
 
 type Ref = { toString(): string } | null | undefined;
 export type PublicMatch = {
-  _id: Ref; sportId: Ref; category?: string | null; round?: string | null; house1Id: Ref; house2Id: Ref;
+  _id: Ref; sportId: Ref; category?: string | null; round?: string | null; house1Id?: Ref; house2Id?: Ref;
   scheduledAt: Date; winnerHouseId?: Ref; status: string;
 };
 

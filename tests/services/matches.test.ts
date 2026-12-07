@@ -132,3 +132,13 @@ test('same house via differently-cased id → 400 (ids are normalised)', async (
   const w = await setup();
   await expect(createMatch(sa, w.b, w.e, { ...w.base, house2Id: w.red.toUpperCase() })).rejects.toMatchObject({ status: 400 });
 });
+
+test('houses can be TBD until the match starts', async () => {
+  const w = await setup();
+  const m = await createMatch(sa, w.b, w.e, { ...w.base, house1Id: null, house2Id: null, round: 'winners-match' });
+  expect(m).toMatchObject({ house1Id: null, house2Id: null, round: 'winners-match' });
+  expect(await createMatch(sa, w.b, w.e, { sportId: w.f, house1Id: w.red, scheduledAt: w.base.scheduledAt })).toMatchObject({ house2Id: null });
+  await expect(updateMatch(sa, w.b, w.e, id(m), { revision: 0, status: 'ongoing' })).rejects.toMatchObject({ status: 400 });
+  await updateMatch(sa, w.b, w.e, id(m), { revision: 0, house1Id: w.red, house2Id: w.blue });
+  expect(await updateMatch(sa, w.b, w.e, id(m), { revision: 1, status: 'completed', winnerHouseId: w.red })).toMatchObject({ winnerHouseId: expect.anything() });
+});

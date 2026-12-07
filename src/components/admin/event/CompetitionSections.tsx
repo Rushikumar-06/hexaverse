@@ -42,16 +42,16 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
     if (status) q.set('status', status);
     return q.size ? `${path}/matches?${q}` : `${path}/matches`;
   };
-  const CHIPS = [[undefined, 'All'], ['ongoing', 'Live'], ['upcoming', 'Upcoming'], ['completed', 'Final'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']] as const;
+  const CHIPS = [[undefined, 'All'], ['ongoing', 'Live'], ['upcoming', 'Upcoming'], ['completed', 'Done'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']] as const;
   const ready = houses.length >= 2 && sports.length >= 1;
 
   const views = matches.map((m) => {
     const [h1, h2] = [house.get(String(m.house1Id)), house.get(String(m.house2Id))];
-    const label = `${h1?.name} vs ${h2?.name}`;
-    const won = (hid: unknown) => String(m.winnerHouseId) === String(hid);
+    const label = `${h1?.name ?? 'TBD'} vs ${h2?.name ?? 'TBD'}`;
+    const won = (hid: unknown) => m.winnerHouseId != null && String(m.winnerHouseId) === String(hid);
     const side = (h: typeof h1, hid: unknown) => (
       <span className={won(hid) ? 'font-bold' : undefined}>
-        {h && <HouseName name={h.name} colour={h.colour} />}
+        {h ? <HouseName name={h.name} colour={h.colour} /> : <span className="text-muted-foreground">TBD</span>}
         {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-live-600" /><span className="sr-only"> (winner)</span></>}
       </span>
     );
@@ -64,7 +64,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
         <>
           <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={{
             id: id(m), revision: m.revision, sportId: String(m.sportId), category: m.category ?? null, round: m.round ?? null,
-            house1Id: String(m.house1Id), house2Id: String(m.house2Id), date,
+            house1Id: m.house1Id ? String(m.house1Id) : '', house2Id: m.house2Id ? String(m.house2Id) : '', date,
             winnerHouseId: m.winnerHouseId ? String(m.winnerHouseId) : null, status: m.status,
           }} />
           <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"

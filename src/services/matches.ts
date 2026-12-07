@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { House, Match, Sport } from '@/models';
 import type { EventDoc } from '@/models/Event';
 import { AppError } from '@/lib/errors';
+import { ROUND_KEYS } from '@/lib/utils';
 import { kolkataStart, nextDay, toKolkataDate } from '@/lib/time';
 import { dateSchema, getEventForAdmin } from './events';
 import { assertBranch, guardEvent, inEvent, withTx, type Actor } from './guard';
@@ -13,20 +14,20 @@ const id = z.string().min(1).transform((s) => s.toLowerCase());
 const fields = {
   sportId: id,
   category: z.enum(['mens', 'womens']).nullable(),
-  round: z.enum(['qualifier', 'semi-final', 'final']).nullable(),
-  house1Id: id,
-  house2Id: id,
+  round: z.enum(ROUND_KEYS).nullable(),
+  house1Id: id.nullable(), // null = to be decided
+  house2Id: id.nullable(),
   scheduledAt: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
   winnerHouseId: id.nullable(),
   status: z.enum(['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled']),
 };
-const createInput = z.object(fields).partial({ category: true, round: true, winnerHouseId: true, status: true });
+const createInput = z.object(fields).partial({ category: true, round: true, house1Id: true, house2Id: true, winnerHouseId: true, status: true });
 // Every edit carries the revision the admin opened (§5.7).
 const patchInput = z.object(fields).partial().extend({ revision: z.number().int().min(0) });
 
 type Next = {
   sportId: string; category: z.infer<typeof fields.category>; round: z.infer<typeof fields.round>;
-  house1Id: string; house2Id: string; scheduledAt: Date;
+  house1Id: string | null; house2Id: string | null; scheduledAt: Date;
   winnerHouseId: string | null; status: z.infer<typeof fields.status>;
 };
 const bad = (m: string) => new AppError(400, m);
@@ -34,9 +35,9 @@ const str = (v: unknown) => (v == null ? null : String(v));
 
 /** Validates the complete resulting record, not just the patch. */
 async function validateMatch(m: Next, ev: EventDoc, s: ClientSession) {
-  if (m.house1Id === m.house2Id) throw bad('Choose two different houses');
-  await inEvent(House, m.house1Id, String(ev._id), s, 'House');
-  await inEvent(House, m.house2Id, String(ev._id), s, 'House');
+  if (m.house1Id && m.house1Id === m.house2Id) throw bad('Choose two different houses');
+  for (const h of [m.house1Id, m.house2Id]) if (h) await inEvent(House, h, String(ev._id), s, 'House');
+  if ((!m.house1Id || !m.house2Id) && (m.status === 'ongoing' || m.status === 'completed')) throw bad('Choose both houses before starting or completing the match');
   await inEvent(Sport, m.sportId, String(ev._id), s, 'Sport');
   const day = toKolkataDate(m.scheduledAt);
   if (day < ev.startDate || day > ev.endDate) throw bad(`The match date is outside the event (${ev.startDate} to ${ev.endDate}). Extend the event dates first.`);
@@ -54,7 +55,7 @@ export async function createMatch(actor: Actor, branchId: string, eventId: strin
   const d = createInput.parse(input);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
-    const next = settle({ category: null, round: null, winnerHouseId: null, status: 'upcoming', ...d });
+    const next = settle({ category: null, round: null, house1Id: null, house2Id: null, winnerHouseId: null, status: 'upcoming', ...d });
     await validateMatch(next, ev, s);
     const [m] = await Match.create([{ ...next, branchId, eventId }], { session: s });
     return m.toObject();
@@ -71,7 +72,7 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
     if (cur.revision !== revision) throw stale();
     const next = settle({
       sportId: String(cur.sportId), category: (cur.category ?? null) as Next['category'], round: (cur.round ?? null) as Next['round'],
-      house1Id: String(cur.house1Id), house2Id: String(cur.house2Id), scheduledAt: cur.scheduledAt as Date,
+      house1Id: str(cur.house1Id), house2Id: str(cur.house2Id), scheduledAt: cur.scheduledAt as Date,
       winnerHouseId: str(cur.winnerHouseId), status: cur.status as Next['status'],
       ...d,
     });

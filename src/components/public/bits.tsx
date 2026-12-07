@@ -16,7 +16,7 @@ export type Index = ReturnType<typeof indexLookups>;
 const STATUS: Record<string, { label: string; className: string; dot?: boolean }> = {
   upcoming: { label: 'Upcoming', className: 'border-2 border-dashed border-ink-faint bg-paper-deep text-ink-soft' },
   ongoing: { label: 'Live', className: 'stamp border-ink bg-accent text-ink', dot: true },
-  completed: { label: 'Final', className: 'border-2 border-ink bg-ink text-paper' },
+  completed: { label: 'Done', className: 'border-2 border-ink bg-ink text-paper' },
   postponed: { label: 'Postponed', className: 'border-2 border-dashed border-ink-faint text-ink-faint' },
   cancelled: { label: 'Cancelled', className: 'border-2 border-ink-faint text-ink-faint line-through' },
 };

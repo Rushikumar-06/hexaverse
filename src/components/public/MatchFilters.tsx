@@ -7,7 +7,7 @@ import { CATEGORIES, ROUNDS } from '@/lib/utils';
 type Lookups = Awaited<ReturnType<typeof getPublicLookups>>;
 type Filters = Omit<ReturnType<typeof parseMatchFilters>, 'page'>;
 
-const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Live'], ['completed', 'Final'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']];
+const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Live'], ['completed', 'Done'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']];
 
 function Field({ label, name, value, options }: { label: string; name: string; value?: string; options: [string, string][] }) {
   return (
