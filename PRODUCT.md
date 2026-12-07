@@ -8,11 +8,11 @@ web
 
 ## Users
 - **Spectators and students (primary):** public visitors with no login. They check which houses play when, what's live, winners and the house leaderboard on their phones, mostly outdoors at the grounds in bright sunlight, during the fest.
-- **Branch Admins:** they run one branch's events: scheduling matches, recording winners, posting points and writing announcements.
+- **Branch Admins:** they run one branch's events: scheduling matches, recording winners and posting points.
 - **Super Admin:** manages branches and admin accounts across the college.
 
 ## Product Purpose
-Hexaverse is one central sports event platform for a multi-branch college (NIAT). Each branch runs its own independent events, houses, matches, results, leaderboard and announcements. Success means a visitor can find "who plays when, and who's winning" in seconds and trust it after a refresh.
+Hexaverse is one central sports event platform for a multi-branch college (NIAT). Each branch runs its own independent events, houses, matches, results and leaderboard. Success means a visitor can find "who plays when, and who's winning" in seconds and trust it after a refresh.
 
 ## Positioning
 House-versus-house competition per event (no scores: a match is two houses and, once completed, a winner), with admins recording winners and awarding points by hand. The leaderboard is backed by a ledger and breaks ties by which house reached a total first. Every branch and event is fully isolated, and shareable links stay stable.

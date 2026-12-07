@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ExternalLink, Megaphone, Plus, Swords, Trophy, Wrench } from 'lucide-react';
+import { ArrowRight, ExternalLink, Plus, Swords, Trophy, Wrench } from 'lucide-react';
 import { Page, Section, Stat } from '@/components/admin/Shell';
 import { ScopeBar } from '@/components/admin/ScopeBar';
 import { EventList } from '@/components/admin/event/EventArea';
@@ -44,7 +44,7 @@ export default async function BranchDashboard() {
         </div>
 
         {running.length > 0 && (
-          <Section id="running" title="Running now" note="Shortcuts for what changes during the fest: results, points and news." className="mb-12">
+          <Section id="running" title="Running now" note="Shortcuts for what changes during the fest: results and points." className="mb-12">
             <ul className="grid gap-4 lg:grid-cols-2">
               {running.map((e, i) => {
                 const base = `/admin/events/${e._id}`;
@@ -61,11 +61,10 @@ export default async function BranchDashboard() {
                         </span>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 divide-x divide-border">
+                    <div className="grid grid-cols-2 divide-x divide-border">
                       {[
                         { href: `${base}/matches${liveCounts[i] ? '?status=ongoing' : ''}`, icon: Swords, label: 'Update matches' },
                         { href: `${base}/leaderboard`, icon: Trophy, label: 'Award points' },
-                        { href: `${base}/announcements`, icon: Megaphone, label: 'Post news' },
                       ].map((a) => (
                         <Link key={a.label} href={a.href} className="group flex flex-col items-center gap-2 px-2 py-4 text-center text-sm font-semibold transition-colors hover:bg-navy-50 hover:text-azure-600">
                           <a.icon aria-hidden className="size-5 text-azure-600 transition-transform duration-300 group-hover:-translate-y-0.5" />

@@ -63,6 +63,9 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(page).toHaveURL(/\/admin\/events\/[a-f0-9]{24}\/houses$/);
   await expect(page.getByRole('navigation', { name: 'You are editing' })).toContainText('Vizag Campus');
   await expect(page.getByRole('navigation', { name: 'You are editing' })).toContainText('Sports Day 2026');
+  const eventId = new URL(page.url()).pathname.split('/')[3];
+  const removed = await page.request.get(`/api/admin/branches/${branchId}/events/${eventId}/announcements`);
+  expect(removed.status()).toBe(404);
 
   for (const name of ['Red House', 'Blue House', 'Violet House']) {
     await addRecord(page, 'house', name, async (f) => {
@@ -151,14 +154,6 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(board.locator('li').nth(1)).toContainText('40');
   await expect(page.getByRole('heading', { name: /Points history/ })).toContainText('(3)');
   if (shots) await page.screenshot({ path: `${shots}/leaderboard.png`, fullPage: true });
-
-  // Announcement
-  await page.getByRole('link', { name: 'Announcements', exact: true }).click();
-  await addRecord(page, 'announcement', 'Finals moved', async (f) => {
-    await f.getByLabel('Title').fill('Finals moved');
-    await f.getByLabel('Message').fill('The football final starts at 10:30 on Ground 2.');
-  });
-  await expect(page.getByRole('row', { name: /Finals moved/ })).toBeVisible();
 
   if (shots) {
     await page.setViewportSize({ width: 390, height: 844 });

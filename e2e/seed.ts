@@ -19,15 +19,13 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
   await db.collection('branches').insertOne({ _id: branchId, name, slug, description: 'Home of the Hyderabad houses.', logoMediaId: null, deletionState: 'active', guardVersion: 0, ...stamp });
 
   const event = (over: Record<string, unknown> & { name: string; slug: string }) => ({
-    _id: new ObjectId(), branchId, description: '', bannerMediaId: null, rules: '', guidelines: '',
+    _id: new ObjectId(), branchId, description: '', bannerMediaId: null,
     startDate: kolkataDate(at(-24)), endDate: kolkataDate(at(24)), publicationState: 'published', lifecycleStatus: 'ongoing',
     firstPublishedAt: now as Date | null, pointsSequence: 0, deletionState: 'active', guardVersion: 0, ...stamp, ...over,
   });
   const live = event({
     name: 'Sports Week 2026', slug: 'sports-week-2026',
     description: 'Three days of house-versus-house sport across the campus grounds.\nFinals on the last day.',
-    rules: 'Every match is house versus house.\nThe referee decision is final.',
-    guidelines: 'Report to your playing area 15 minutes before the start.\nCarry your college ID.',
   });
   const draft = event({ name: 'Secret Draft Cup', slug: 'secret-draft-cup', publicationState: 'draft', firstPublishedAt: null });
   const past = event({ name: 'Monsoon Games 2026', slug: 'monsoon-games-2026', lifecycleStatus: 'completed', startDate: '2026-07-10', endDate: '2026-07-11' });
@@ -47,9 +45,9 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
   const draftHouse = scoped(draft._id, { name: 'Hidden', slug: 'hidden', colour: '#000000', description: '', logoMediaId: null, totalPoints: 0, pointsReachedAt: null, pointsReachedOrder: 0 });
   await db.collection('houses').insertOne(draftHouse);
 
-  const football = scoped(live._id, { name: 'Football', slug: 'football', imageMediaId: null, description: 'Seven-a-side on Ground 2.', rules: 'Two halves of 20 minutes.' });
-  const volleyball = scoped(live._id, { name: 'Volleyball', slug: 'volleyball', imageMediaId: null, description: '', rules: '' });
-  const draftSport = scoped(draft._id, { name: 'Hidden Sport', slug: 'hidden-sport', imageMediaId: null, description: '', rules: '' });
+  const football = scoped(live._id, { name: 'Football', slug: 'football', imageMediaId: null, description: 'Seven-a-side on Ground 2.' });
+  const volleyball = scoped(live._id, { name: 'Volleyball', slug: 'volleyball', imageMediaId: null, description: '' });
+  const draftSport = scoped(draft._id, { name: 'Hidden Sport', slug: 'hidden-sport', imageMediaId: null, description: '' });
   await db.collection('sports').insertMany([football, volleyball, draftSport]);
 
   const match = (o: Record<string, unknown>) =>
@@ -65,11 +63,6 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
   await db.collection('matches').insertMany(Object.values(matches));
   const otherEventMatch = scoped(draft._id, { sportId: football._id, category: null, round: null, revision: 0, house1Id: draftHouse._id, house2Id: draftHouse._id, scheduledAt: now, winnerHouseId: null, status: 'upcoming' });
   await db.collection('matches').insertOne(otherEventMatch);
-
-  await db.collection('announcements').insertMany([
-    scoped(live._id, { title: 'Football final moved to Ground 2', message: 'The men’s final now starts on Ground 2.\nSpectators please use the north gate.', displayOrder: null }),
-    scoped(live._id, { title: 'Prize ceremony at 5 pm in the auditorium', message: 'All houses please be seated by 4:45 pm.', displayOrder: 1 }),
-  ]);
 
   return {
     branchId, slug, name, live, draft, past, matches, otherEventMatch,

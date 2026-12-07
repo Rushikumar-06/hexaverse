@@ -13,7 +13,7 @@ test('tagsForWrite: branch/event writes purge public lists, child writes only th
   expect(tagsForWrite(`${B}/media`)).toEqual([PUBLIC_TAG]);
   expect(tagsForWrite(`${B}/events`)).toEqual([PUBLIC_TAG]);
   expect(tagsForWrite(E)).toEqual([PUBLIC_TAG, eventTag('e1')]);
-  for (const child of ['points', 'matches', 'matches/m1', 'houses/h1', 'sports', 'announcements/a1'])
+  for (const child of ['points', 'matches', 'matches/m1', 'houses/h1', 'sports'])
     expect(tagsForWrite(`${E}/${child}`)).toEqual([eventTag('e1')]);
   expect(tagsForWrite('/api/admin/users/u1')).toEqual([]);
 });

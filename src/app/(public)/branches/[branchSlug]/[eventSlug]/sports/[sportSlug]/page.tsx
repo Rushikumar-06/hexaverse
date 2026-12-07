@@ -50,12 +50,6 @@ export default async function SportPage({ params, searchParams }: Props) {
           {sport.description && <div className="mt-4"><Prose text={sport.description} /></div>}
         </div>
       </section>
-      {sport.rules && (
-        <section>
-          <PageTitle>Rules</PageTitle>
-          <div className="surface p-6 md:p-7"><Prose text={sport.rules} /></div>
-        </section>
-      )}
       <PageTitle>Matches</PageTitle>
       {matches.items.length ? (
         <MatchList matches={matches.items} ix={indexLookups(lookups)} base={base} />

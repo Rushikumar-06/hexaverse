@@ -34,10 +34,9 @@ test('anonymous visitor browses home → branch → event → matches → match'
 
   await page.getByRole('link', { name: /Sports Week 2026/ }).click();
   await expect(page).toHaveURL(A.eventPath);
-  // Today view opens on the live matches, with a scrolling ticker and the top three houses.
+  // Today view opens on the live matches and the top three houses.
   await expect(page.getByRole('link', { name: /Now 2/ })).toHaveAttribute('aria-current', 'true');
   await expect(page.getByRole('link', { name: /Agni.*Vayu/ })).toContainText('Live');
-  await expect(page.getByText('Prize ceremony at 5 pm in the auditorium').first()).toBeVisible();
   await expect(page.getByRole('table', { name: /House standings/ }).getByRole('row')).toHaveCount(4); // header + top 3
   if (shots) await page.screenshot({ path: `${shots}/public-today.png`, fullPage: true });
 
@@ -73,8 +72,10 @@ test('filters live in the URL and survive reload and sharing', async ({ page }) 
   await expect(other.getByText('6 matches')).toBeVisible();
 });
 
-test('draft, mismatched and invalid URLs are 404 and leak nothing', async ({ page }) => {
+test('draft, removed, mismatched and invalid URLs are 404 and leak nothing', async ({ page }) => {
   for (const url of [
+    `${A.eventPath}/announcements`,
+    `${A.eventPath}/guidelines`,
     `/branches/pub-a/${A.draft.slug}`,
     `/branches/pub-a/${A.draft.slug}/matches`,
     `/branches/nope/${A.live.slug}/houses/agni`,
@@ -104,16 +105,12 @@ test('completed event stays public', async ({ page }) => {
   await expect(page.getByText('Completed', { exact: true })).toBeVisible();
 });
 
-test('phone: bottom tabs and pausable ticker', async ({ browser }) => {
+test('phone: bottom tabs', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await page.goto(A.eventPath);
   const tabs = page.getByRole('navigation', { name: 'Event sections' }).last();
   await expect(tabs).toBeVisible();
-  const pause = page.getByRole('button', { name: 'Pause announcements' });
-  await expect(pause).toHaveAttribute('aria-pressed', 'false');
-  await pause.click();
-  await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await tabs.getByRole('link', { name: 'Standings' }).click();
   await expect(page).toHaveURL(`${A.eventPath}/leaderboard`);
   await expect(page.getByRole('table', { name: /House standings/ }).getByRole('row')).toHaveCount(5);

@@ -14,7 +14,7 @@ import { ImageUpload } from './ImageUpload';
 export type Field = {
   name: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'number' | 'select' | 'image';
+  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'select' | 'image';
   options?: { value: string; label: string }[];
   required?: boolean;
   max?: number;
@@ -24,20 +24,19 @@ export type Field = {
   /** 'create': only when creating. 'edit': only when editing. 'frozen': shown read-only when editing. */
   when?: 'create' | 'edit' | 'frozen';
 };
-export type Row = { id: string; name: string; values: Record<string, string | number | null>; cells: ReactNode[] };
+export type Row = { id: string; name: string; values: Record<string, string | null>; cells: ReactNode[] };
 type Scope = { branchId: string; eventId: string };
 
 const toSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 const textareaClass = 'rounded-lg border border-input bg-card px-3 py-2 text-sm aria-invalid:border-destructive';
 
-/** FormData → JSON body typed by the field list ('' → null for optional numbers, selects and images). */
+/** FormData → JSON body typed by the field list ('' → null for optional selects and images). */
 function toBody(fields: Field[], f: FormData) {
   const body: Record<string, unknown> = {};
   for (const fl of fields) {
     if (!f.has(fl.name)) continue;
     const v = String(f.get(fl.name) ?? '');
-    if (fl.kind === 'number') body[fl.name] = v === '' ? null : Number(v);
-    else if (fl.kind === 'select' || fl.kind === 'image') body[fl.name] = v === '' ? null : v;
+    if (fl.kind === 'select' || fl.kind === 'image') body[fl.name] = v === '' ? null : v;
     else body[fl.name] = v;
   }
   return body;
@@ -66,7 +65,6 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
         </select>
       )
       : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-lg border border-input bg-card p-1" />
-      : fl.kind === 'number' ? <Input {...p} type="number" min={0} step={1} max={fl.max} defaultValue={v ?? ''} className="max-w-32 tabular-nums" />
       : fl.kind === 'slug' ? (
         <Input {...p} value={slug} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and single hyphens" onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} />
       )
@@ -80,9 +78,9 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
 
 /** List + create + edit + delete for one simple event-scoped collection. */
 export function RecordSection({
-  noun, endpoint, columns, rows, fields, scope, empty, deleteNote, intro,
+  noun, endpoint, columns, rows, fields, scope, empty, deleteNote,
 }: {
-  noun: string; endpoint: string; columns: string[]; rows: Row[]; fields: Field[]; scope: Scope; empty: string; deleteNote?: string; intro?: ReactNode;
+  noun: string; endpoint: string; columns: string[]; rows: Row[]; fields: Field[]; scope: Scope; empty: string; deleteNote?: string;
 }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -113,7 +111,6 @@ export function RecordSection({
 
   return (
     <div className="grid gap-6">
-      {intro}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="kicker text-[0.6875rem] text-muted-foreground">{rows.length} {rows.length === 1 ? noun : noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`}</p>
         {!open && <Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button>}

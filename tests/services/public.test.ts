@@ -3,11 +3,10 @@ import { Branch, Event } from '@/models';
 import { createHouse } from '@/services/houses';
 import { createSport } from '@/services/sports';
 import { createMatch, updateMatch } from '@/services/matches';
-import { createAnnouncement } from '@/services/announcements';
 import { postPoints } from '@/services/points';
 import {
   getPublicBranch, getPublicEvent, getPublicHouse, getPublicLeaderboard, getPublicLookups, getPublicMatch,
-  getPublicSport, getPublicToday, listPublicAnnouncements, listPublicBranches, listPublicMatches,
+  getPublicSport, getPublicToday, listPublicBranches, listPublicMatches,
 } from '@/services/public';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 import { mkEvent, sa } from '../helpers/world';
@@ -125,11 +124,8 @@ test('pagination: 50 per page; page past the end shows the last page', async () 
   expect(past.items).toHaveLength(1);
 });
 
-test('lookups, house, sport, leaderboard and announcements are event-scoped', async () => {
+test('lookups, house, sport and leaderboard are event-scoped', async () => {
   const w = await world('a');
-  const other = await world('b');
-  await createAnnouncement(sa, other.b, other.e, { title: 'elsewhere', message: 'm' });
-  await createAnnouncement(sa, w.b, w.e, { title: 'here', message: 'm' });
   await postPoints(sa, w.b, w.e, { houseId: w.blue, amount: 5, reason: 'r', requestId: crypto.randomUUID() });
   const ev = await pub(w);
   const l = await getPublicLookups(ev);
@@ -139,9 +135,6 @@ test('lookups, house, sport, leaderboard and announcements are event-scoped', as
   expect(await getPublicHouse(ev, 'nope')).toBeNull();
   expect(await getPublicSport(ev, 'f')).toMatchObject({ name: 'F' });
   expect((await getPublicLeaderboard(ev)).map((r) => r.house.slug)).toEqual(['blue', 'red', 'gold']);
-  const ann = await listPublicAnnouncements(ev);
-  expect(ann.map((a) => a.title)).toEqual(['here']);
-  expect(ann[0]).not.toHaveProperty('branchId');
 });
 
 test('today view: now = ongoing, next = upcoming soonest first, results = completed latest first', async () => {

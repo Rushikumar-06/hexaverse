@@ -1,6 +1,6 @@
 // Task 27: every admin route × every attacker. Real handlers + real DB; only Auth.js's session read is mocked.
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { Announcement, Branch, Event, House, Match, PointTransaction, Sport, User } from '@/models';
+import { Branch, Event, House, Match, PointTransaction, Sport, User } from '@/models';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 
 const session = vi.hoisted(() => ({ current: null as null | { uid: string; sv: number; at: number } }));
@@ -18,8 +18,6 @@ import * as sport from '@/app/api/admin/branches/[branchId]/events/[eventId]/spo
 import * as matches from '@/app/api/admin/branches/[branchId]/events/[eventId]/matches/route';
 import * as match from '@/app/api/admin/branches/[branchId]/events/[eventId]/matches/[id]/route';
 import * as points from '@/app/api/admin/branches/[branchId]/events/[eventId]/points/route';
-import * as anns from '@/app/api/admin/branches/[branchId]/events/[eventId]/announcements/route';
-import * as ann from '@/app/api/admin/branches/[branchId]/events/[eventId]/announcements/[id]/route';
 import * as users from '@/app/api/admin/users/route';
 import * as user from '@/app/api/admin/users/[id]/route';
 import * as password from '@/app/api/admin/users/[id]/password/route';
@@ -51,9 +49,8 @@ async function world() {
   const [h1, h2] = await House.create([{ ...scope, name: 'SECRET-H1', slug: 'h1', colour: '#000000' }, { ...scope, name: 'SECRET-H2', slug: 'h2', colour: '#111111' }]);
   const sp = await Sport.create({ ...scope, name: 'SECRET-S', slug: 's' });
   const m = await Match.create({ ...scope, sportId: sp._id, house1Id: h1._id, house2Id: h2._id, scheduledAt: new Date('2026-12-10T00:00:00+05:30') });
-  const an = await Announcement.create({ ...scope, title: 'SECRET-A', message: 'm' });
   const s = (x: { _id: unknown }) => String(x._id);
-  return { a: s(a), b: s(b), sa: s(sa), adminA: s(adminA), adminB: s(adminB), evA: s(evA), evB: s(evB), h1: s(h1), h2: s(h2), sp: s(sp), m: s(m), an: s(an) };
+  return { a: s(a), b: s(b), sa: s(sa), adminA: s(adminA), adminB: s(adminB), evA: s(evA), evB: s(evB), h1: s(h1), h2: s(h2), sp: s(sp), m: s(m) };
 }
 type W = Awaited<ReturnType<typeof world>>;
 
@@ -76,10 +73,6 @@ const eventRoutes = (w: W, ids: { branchId: string; eventId: string }) => [
   ['match DELETE', match.DELETE, 'DELETE', { ...ids, id: w.m }],
   ['points GET', points.GET, 'GET', ids],
   ['points POST', points.POST, 'POST', ids, { houseId: w.h1, amount: 5, reason: 'x', requestId: 'abcdefgh-1' }],
-  ['announcements GET', anns.GET, 'GET', ids],
-  ['announcements POST', anns.POST, 'POST', ids, { title: 't', message: 'm' }],
-  ['announcement PATCH', ann.PATCH, 'PATCH', { ...ids, id: w.an }, { title: 'pwned' }],
-  ['announcement DELETE', ann.DELETE, 'DELETE', { ...ids, id: w.an }],
 ] as const;
 
 const branchRoutes = (w: W) => [
@@ -107,7 +100,6 @@ async function untouched(w: W) {
   expect(await House.findById(w.h1).lean()).toMatchObject({ name: 'SECRET-H1', totalPoints: 0 });
   expect(await Sport.findById(w.sp).lean()).toMatchObject({ name: 'SECRET-S' });
   expect(await Match.findById(w.m).lean()).toMatchObject({ status: 'upcoming', revision: 0 });
-  expect(await Announcement.findById(w.an).lean()).toMatchObject({ title: 'SECRET-A' });
   expect(await PointTransaction.countDocuments()).toBe(0);
   expect(await User.findById(w.adminB).lean()).toMatchObject({ active: true, sessionVersion: 0 });
   expect(await Branch.countDocuments()).toBe(2);
@@ -137,7 +129,7 @@ test('branch admin A with own branch id but branch B event/child ids → 404, no
     expect(res.status, name).toBe(404);
     await noLeak(res, name);
   }
-  // Own event, B's child ids (house, sport, match, announcement).
+  // Own event, B's child ids (house, sport, match).
   for (const [name, h, method, params, body] of eventRoutes(w, { branchId: w.a, eventId: w.evA }).filter(([, , , p]) => 'id' in p)) {
     const res = await call(h, method, params, body);
     expect(res.status, name).toBe(404);

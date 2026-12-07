@@ -125,7 +125,7 @@ Two modes share the system:
 - **Display: Big Shoulders 800**, uppercase, line-height 0.92 (`display` utility). Page titles, hero lines, ranks, the brand wordmark. Never for body copy.
 - **Kicker:** Hanken Grotesk 700, 13px, 0.16em tracking, uppercase (`kicker` utility). Section labels above titles, day headers in match lists.
 - **Body: Hanken Grotesk**, tabular numerals site-wide (points and ranks line up). Body copy and list items use `text-wrap: pretty`.
-- Rules and guidelines are admin plain text shown with `whitespace-pre-wrap`; never render admin text as HTML.
+- Admin descriptions render as plain text with `whitespace-pre-wrap`.
 
 ## Layout
 
@@ -151,7 +151,6 @@ Base radius 10px (`--radius`), scaled: cards `xl` (14px), hero panels `2xl`–`3
 - **Match card:** scoreboard layout: day and sport/category/round line, status pill, the two houses with colour swatches, winner marked with text, not colour alone. Live matches get `live-ring`.
 - **Status pill:** upcoming (navy fill), Live (signal ice with live dot), Final (navy), Postponed (dashed outline), Cancelled (outline, struck through). Always a text label.
 - **Standings:** rank in display type, house swatch + name, points with a bar that fills on load.
-- **Announcement ticker:** CSS marquee with a pause button (`aria-pressed`); static list under reduced motion.
 - **Empty states:** a dashed surface with a one-line title and what will appear there; admin empty states include the action to fix them.
 - **Focus:** 3px cobalt outline with 2px offset on every focusable element.
 

@@ -11,9 +11,9 @@ const sportInput = z.object({
   name: z.string().trim().min(1).max(100),
   slug: slugSchema,
   description: z.string().max(5000).optional(),
-  rules: z.string().max(20000).optional(),
   imageMediaId: z.string().min(1).nullable().optional(),
 });
+const SPORT_FIELDS = 'branchId eventId name slug imageMediaId description createdAt updatedAt __v';
 const dup = onDuplicate('That slug is already used by another sport in this event');
 
 export async function createSport(actor: Actor, branchId: string, eventId: string, input: unknown) {
@@ -34,7 +34,7 @@ export async function updateSport(actor: Actor, branchId: string, eventId: strin
     const sp = await inEvent<SportDoc>(Sport, sportId, eventId, s, 'Sport');
     if (data.slug !== undefined && data.slug !== sp.slug && ev.firstPublishedAt) throw new AppError(400, 'slug cannot change after the event was published');
     if (data.imageMediaId) await assertMedia(data.imageMediaId, branchId, eventId, s);
-    return (await Sport.findByIdAndUpdate(sportId, { $set: data }, { returnDocument: 'after', session: s }).lean().catch(dup))!;
+    return (await Sport.findByIdAndUpdate(sportId, { $set: data }, { returnDocument: 'after', session: s }).select(SPORT_FIELDS).lean().catch(dup))!;
   });
 }
 
@@ -50,5 +50,5 @@ export async function removeSport(actor: Actor, branchId: string, eventId: strin
 
 export async function listSports(actor: Actor, branchId: string, eventId: string) {
   await getEventForAdmin(actor, branchId, eventId);
-  return Sport.find({ eventId }).sort({ name: 1 }).lean();
+  return Sport.find({ eventId }).sort({ name: 1 }).select(SPORT_FIELDS).lean();
 }

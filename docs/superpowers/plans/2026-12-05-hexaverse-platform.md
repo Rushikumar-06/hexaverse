@@ -51,7 +51,7 @@ src/
   services/
     guard.ts            requireActor, assertBranch, guardEvent, guardBranch
     users.ts branches.ts events.ts houses.ts sports.ts
-    matches.ts points.ts announcements.ts media.ts deletion.ts public.ts
+    matches.ts points.ts media.ts deletion.ts public.ts
   app/(public)/...      §10 public routes
   app/admin/...  app/super-admin/...   thin pages over components/admin/*
   app/api/...           §11 route handlers (thin)
@@ -91,7 +91,7 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 
 ### Task 3: Models + indexes
 
-**Files:** Create `src/models/{User,Branch,Event,House,Sport,Match,PointTransaction,Announcement,Media,LogArchive,RateLimit}.ts`; Test `tests/models/indexes.test.ts`
+**Files:** Create `src/models/{User,Branch,Event,House,Sport,Match,PointTransaction,Media,LogArchive,RateLimit}.ts`; Test `tests/models/indexes.test.ts`
 
 **Interfaces:** Produces Mongoose models with §9 fields plus these decisions:
 - `Branch`, `Event`: `deletionState: 'active'|'deleting'` (default active), `guardVersion: number` (default 0).
@@ -228,7 +228,7 @@ e2e/*.spec.ts   k6/*.js   docs/*.md
 3. Media: set `pendingDeletion`, call Cloudinary `destroy`, delete doc only on success; failures stay for `resumeDeletions`.
 4. Delete parent last (only if no media left).
 
-- [x] Tests: event deletion removes houses/matches/points/announcements of that event only; concurrent `createHouse` racing `deleteEvent` → either house deleted or 404, never orphan (run both with `Promise.allSettled`, then assert `House.countDocuments({eventId}) === 0`); Cloudinary destroy failing → parent kept, `resumeDeletions` finishes it; deleted branch's admin → `requireActor` 401. FAIL → implement → PASS → commit.
+- [x] Tests: event deletion removes houses/matches/points of that event only; concurrent `createHouse` racing `deleteEvent` → either house deleted or 404, never orphan (run both with `Promise.allSettled`, then assert `House.countDocuments({eventId}) === 0`); Cloudinary destroy failing → parent kept, `resumeDeletions` finishes it; deleted branch's admin → `requireActor` 401. FAIL → implement → PASS → commit.
 
 ### Task 15: 🎨 Admin event workspace (shared by both roles)
 
@@ -284,17 +284,9 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 - [x] Tests (spec values): Red +100 → 100, −20 → 80, −90 → 400 and balance 80; amount 0 → 400; empty reason → 400; Red reaches 100 then Blue reaches 100 → Red rank 1; Blue +20 → Blue rank 1; Red leaves 100 and returns → ranks behind a house that sat at 100 earlier; replay same requestId → same receipt, one ledger row; same requestId different amount → 409, balance unchanged; 10 concurrent −30 on balance 100 → final ≥ 0 and ledger sum = balance. FAIL → implement → PASS → commit.
 
-### Task 19: Announcements
-
-**Files:** `src/services/announcements.ts`, routes; Test `tests/services/announcements.test.ts`
-
-**Interfaces:** CRUD `(actor, branchId, eventId, ...)`; fields title ≤ 200, message ≤ 5000 (plain text, rendered as text — no HTML), optional `displayOrder`. List order: `displayOrder` asc (nulls last), then `createdAt` desc.
-
-- [x] Tests: scoped to event; other branch → 403; ordering as above. PASS → commit.
-
 ### Task 20: 🎨 Admin competition UI
 
-**Files:** `src/components/admin/event/{CompetitionSections,MatchForm,PointsForm}.tsx` (matches, points, announcements)
+**Files:** `src/components/admin/event/{CompetitionSections,MatchForm,PointsForm}.tsx` (matches and points)
 
 - [x] `impeccable:impeccable` pass. MatchForm: houses, sport, category/round selects, date (`type="date"` within event dates), status, winner; sends `revision`; on 409 shows "reload" action. PointsSection: add/deduct toggle, required reason, `requestId = crypto.randomUUID()` generated once per form open (reused on retry), ledger table paginated.
 - [x] Playwright: schedule match, complete with winner, add/deduct points, leaderboard order updates. PASS → commit.
@@ -307,18 +299,17 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 **Files:** `src/services/public.ts`; Test `tests/services/public.test.ts`
 
-**Interfaces:** `listPublicBranches()`, `getPublicBranch(slug)`, `getPublicEvent(branchSlug, eventSlug)` (published & active only, else `notFound`), `listPublicMatches(event, filters: {sport?, category?, round?, date?, house?, status?, page?})` (50/page, indexed query), `getPublicMatch(event, id)`, `listPublicHouses/Sports(event)`, `getPublicHouse/Sport(event, slug)`, `listPublicAnnouncements(event)`. All lean + projection of public fields only (no `adminId`, `guardVersion`, etc.). Invalid ObjectId → notFound.
+**Interfaces:** `listPublicBranches()`, `getPublicBranch(slug)`, `getPublicEvent(branchSlug, eventSlug)` (published & active only, else `notFound`), `listPublicMatches(event, filters: {sport?, category?, round?, date?, house?, status?, page?})` (50/page, indexed query), `getPublicMatch(event, id)`, `listPublicHouses/Sports(event)`, `getPublicHouse/Sport(event, slug)`. All lean + projection of public fields only (no `adminId`, `guardVersion`, etc.). Invalid ObjectId → notFound.
 
 - [x] Tests: draft event → null; match id from another event under this event's slug → null; projection lacks `adminId`; filters combine. PASS → commit.
 
 ### Task 22: 🎨 Public pages
 
-**Files:** `src/app/(public)/page.tsx`, `branches/page.tsx`, `branches/[branchSlug]/page.tsx`, `branches/[branchSlug]/[eventSlug]/{page,layout}.tsx` + `matches`, `matches/[matchId]`, `leaderboard`, `houses`, `houses/[houseSlug]`, `sports`, `sports/[sportSlug]`, `announcements`, `guidelines`; `error.tsx` (no `loading.tsx`: a Suspense boundary streams HTTP 200 before `notFound()`, so draft URLs would not 404; the event tabs show a pending bar instead); `src/components/public/{MatchFilters,MatchCard,AnnouncementTicker,LeaderboardTable}.tsx`
+**Files:** `src/app/(public)/page.tsx`, `branches/page.tsx`, `branches/[branchSlug]/page.tsx`, `branches/[branchSlug]/[eventSlug]/{page,layout}.tsx` + `matches`, `matches/[matchId]`, `leaderboard`, `houses`, `houses/[houseSlug]`, `sports`, `sports/[sportSlug]`; `error.tsx` (no `loading.tsx`: a Suspense boundary streams HTTP 200 before `notFound()`, so draft URLs would not 404; the event tabs show a pending bar instead); `src/components/public/{MatchFilters,MatchCard,LeaderboardTable}.tsx`
 
 - [x] `impeccable:impeccable` for the public direction (mobile-first, neutral tokens). Pages are Server Components with `export const dynamic = 'force-dynamic'` for now (uncached reads; caching in Task 25).
 - [x] MatchFilters: plain `<form method="get">` with `<select>`s → URL query params (native, works without JS); "All" options + clear link.
-- [x] AnnouncementTicker: CSS animation, pause `<button aria-pressed>`, `@media (prefers-reduced-motion: reduce)` → static; full list in section page.
-- [x] House colours always paired with name text. Rules/guidelines rendered as plain text with `whitespace-pre-wrap`.
+- [x] House colours always paired with name text.
 - [x] Commit.
 
 ### Task 23: Public E2E + freshness
@@ -335,7 +326,7 @@ Leaderboard: `House.find({eventId}).sort({totalPoints:-1, pointsReachedOrder:1, 
 
 - [x] Copy `brand/` assets to `public/brand/` (transparent logo with glow + crest-only mark); import `brand/tokens.css` into `globals.css` and map to Tailwind `@theme`; fonts Big Shoulders + Hanken Grotesk.
 - [x] Public: hero home with crest, branch cards, scoreboard-style match cards and match page, standings with point bars, house tiles. CSS-only motion (entrance, list deal-in, live ping, tab ink, standings bars), off under reduced motion.
-- [x] Admin: branch control-room dashboard (live counts, shortcuts to update results, award points, post news); event tabs grouped "During the fest" / "Setup"; draft banner; sticky save bar on settings; Super Admin overview with stat tiles and branch cards.
+- [x] Admin: branch control-room dashboard (live counts, shortcuts to update results and award points); event tabs grouped "During the fest" / "Setup"; draft banner; sticky save bar on settings; Super Admin overview with stat tiles and branch cards.
 - [x] Write `DESIGN.md` from the shipped design.
 
 ### Task 25: Public caching + invalidation

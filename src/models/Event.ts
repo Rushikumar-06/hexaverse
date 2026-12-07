@@ -9,8 +9,6 @@ const schema = new Schema(
     slug: { type: String, required: true },
     description: { type: String, default: '' },
     bannerMediaId: { type: ObjectId, ref: 'Media', default: null },
-    rules: { type: String, default: '' },
-    guidelines: { type: String, default: '' },
     startDate: { type: String, required: true }, // YYYY-MM-DD, Asia/Kolkata calendar date
     endDate: { type: String, required: true },
     publicationState: { type: String, enum: ['draft', 'published'], default: 'draft' },

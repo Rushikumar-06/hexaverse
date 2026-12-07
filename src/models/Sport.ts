@@ -10,7 +10,6 @@ const schema = new Schema(
     slug: { type: String, required: true },
     imageMediaId: { type: ObjectId, ref: 'Media', default: null },
     description: { type: String, default: '' },
-    rules: { type: String, default: '' },
   },
   { timestamps: true },
 );

@@ -9,7 +9,7 @@ export const BASE = __ENV.BASE_URL || 'http://localhost:3000';
 export const EVENTS = (__ENV.EVENTS || 'bengaluru/sports-week-2026').split(',');
 export const THRESHOLDS = { http_req_duration: ['p(95)<1000'], http_req_failed: ['rate<0.01'] };
 
-const SECTIONS = ['', '/matches', '/leaderboard', '/houses', '/sports', '/announcements', '/matches?status=completed', '/matches?status=upcoming'];
+const SECTIONS = ['', '/matches', '/leaderboard', '/houses', '/sports', '/matches?status=completed', '/matches?status=upcoming'];
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
 
 /** One visitor page view: a random section of a random event (or always the first, for single-event mixes). */

@@ -5,7 +5,6 @@ export { House } from './House';
 export { Sport } from './Sport';
 export { Match } from './Match';
 export { PointTransaction } from './PointTransaction';
-export { Announcement } from './Announcement';
 export { Media } from './Media';
 export { LogArchive } from './LogArchive';
 export { RateLimit } from './RateLimit';

@@ -6,7 +6,7 @@ import { after } from 'next/server';
  * Public read cache. Two tag kinds:
  *  - PUBLIC_TAG: branch list, branch pages and the event lookup every event page starts with
  *    (so publish/unpublish/delete/edit of a branch or event hides or shows it at once).
- *  - eventTag(id): everything inside one event (matches, houses, sports, standings, news).
+ *  - eventTag(id): everything inside one event (matches, houses, sports, standings).
  * ponytail: per-event purge; finer tags only if k6 shows need.
  */
 export const PUBLIC_TAG = 'public';

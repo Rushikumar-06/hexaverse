@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowRight, CalendarRange, EyeOff, ExternalLink, Megaphone, Plus, Settings2, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
+import { ArrowRight, CalendarRange, EyeOff, ExternalLink, Plus, Settings2, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
 import { cn } from 'cn';
 import { Page } from '../Shell';
 import { ScopeBar } from '../ScopeBar';
@@ -12,17 +12,17 @@ import { getEventForAdmin, listEvents } from '@/services/events';
 import { assertBranch, type Actor } from '@/services/guard';
 import { StatusBadge, Visibility } from './bits';
 import { DeleteEvent, EventForm } from './EventForm';
-import { AnnouncementsSection, HousesSection, SportsSection } from './MasterSections';
+import { HousesSection, SportsSection } from './MasterSections';
 import { LeaderboardSection, MatchesSection } from './CompetitionSections';
 
 const SECTIONS = {
   settings: 'Settings', houses: 'Houses', sports: 'Sports',
-  matches: 'Matches', leaderboard: 'Leaderboard', announcements: 'Announcements',
+  matches: 'Matches', leaderboard: 'Leaderboard',
 } as const;
 type Section = keyof typeof SECTIONS;
 /** Tabs in two groups: what changes during the fest first, one-time setup after. */
 const GROUPS: { label: string; tabs: { id: Section; icon: typeof Swords }[] }[] = [
-  { label: 'During the fest', tabs: [{ id: 'matches', icon: Swords }, { id: 'leaderboard', icon: Trophy }, { id: 'announcements', icon: Megaphone }] },
+  { label: 'During the fest', tabs: [{ id: 'matches', icon: Swords }, { id: 'leaderboard', icon: Trophy }] },
   { label: 'Setup', tabs: [{ id: 'houses', icon: Shield }, { id: 'sports', icon: Volleyball }, { id: 'settings', icon: Settings2 }] },
 ];
 type Crumb = { label: string; href?: string };
@@ -123,7 +123,7 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
         {section === 'settings' && (
           <div className="grid gap-10">
             <EventForm branchId={branchId} base={base} publicPath={publicPath} event={{
-              id: eventId, name: ev.name, slug: ev.slug, description: ev.description ?? '', rules: ev.rules ?? '', guidelines: ev.guidelines ?? '',
+              id: eventId, name: ev.name, slug: ev.slug, description: ev.description ?? '',
               startDate: ev.startDate, endDate: ev.endDate, publicationState: ev.publicationState, lifecycleStatus: ev.lifecycleStatus,
               bannerMediaId: ev.bannerMediaId ? String(ev.bannerMediaId) : null, everPublished: !!ev.firstPublishedAt,
             }} />
@@ -138,7 +138,6 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
         {section === 'sports' && <SportsSection {...props} />}
         {section === 'matches' && <MatchesSection {...props} search={search} path={path} />}
         {section === 'leaderboard' && <LeaderboardSection {...props} search={search} path={path} />}
-        {section === 'announcements' && <AnnouncementsSection {...props} />}
       </Page>
     </>
   );

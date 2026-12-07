@@ -8,15 +8,22 @@ beforeAll(startTestDb);
 afterAll(stopTestDb);
 beforeEach(clearTestDb);
 
-const football = { name: 'Football', slug: 'football', rules: 'r' };
+const football = { name: 'Football', slug: 'football' };
 
 test('create, list, edit; slug frozen after first publish', async () => {
   const { b, e } = await mkEvent();
-  const s = await createSport(admin(b), b, e, football);
-  expect((await listSports(sa, b, e)).map((x) => x.slug)).toEqual(['football']);
+  const s = await createSport(admin(b), b, e, { ...football, rules: 'old client' });
+  expect(s).not.toHaveProperty('rules');
+  await Sport.collection.updateOne({ _id: s._id }, { $set: { rules: 'legacy rules' } });
+  const listed = await listSports(sa, b, e);
+  expect(listed.map((x) => x.slug)).toEqual(['football']);
+  expect(listed[0]).not.toHaveProperty('rules');
   await Event.updateOne({ _id: e }, { firstPublishedAt: new Date() });
   await expect(updateSport(sa, b, e, String(s._id), { slug: 'soccer' })).rejects.toMatchObject({ status: 400 });
-  expect(await updateSport(sa, b, e, String(s._id), { name: 'Soccer' })).toMatchObject({ name: 'Soccer', slug: 'football' });
+  const updated = await updateSport(sa, b, e, String(s._id), { name: 'Soccer', rules: 'old client' });
+  expect(updated).toMatchObject({ name: 'Soccer', slug: 'football' });
+  expect(updated).not.toHaveProperty('rules');
+  expect(await Sport.collection.findOne({ _id: s._id })).toMatchObject({ rules: 'legacy rules' });
 });
 
 test('other branch admin → 403; duplicate slug → 409', async () => {

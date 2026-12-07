@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { Announcement, Branch, Event, House, Match, Media, PointTransaction, Sport, User } from '@/models';
+import { Branch, Event, House, Match, Media, PointTransaction, Sport, User } from '@/models';
 import { requireActor } from '@/services/guard';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 import { admin, mkEvent, oid, sa } from '../helpers/world';
@@ -28,10 +28,9 @@ async function fill(b: string, e: string) {
   const s = await Sport.create({ branchId: b, eventId: e, name: 'S', slug: `s${oid()}` });
   await Match.create({ branchId: b, eventId: e, sportId: s._id, house1Id: h1._id, house2Id: h2._id, scheduledAt: new Date() });
   await PointTransaction.create({ branchId: b, eventId: e, houseId: h1._id, amount: 5, reason: 'r', adminId: oid(), adminName: 'a', requestId: oid(), balanceAfter: 5, pointsReachedOrder: 1 });
-  await Announcement.create({ branchId: b, eventId: e, title: 't', message: 'm' });
   await Media.create({ branchId: b, eventId: e, cloudinaryPublicId: `pid-${e}`, resourceType: 'image', deliveryType: 'authenticated', contentType: 'image/png', byteSize: 1 });
 }
-const children = [House, Sport, Match, PointTransaction, Announcement, Media];
+const children = [House, Sport, Match, PointTransaction, Media];
 const count = (filter: object) => Promise.all(children.map((m) => (m as typeof House).countDocuments(filter)));
 
 test('event deletion removes everything of that event only, media from Cloudinary, parent last', async () => {
@@ -40,8 +39,8 @@ test('event deletion removes everything of that event only, media from Cloudinar
   await fill(A.b, A.e);
   await fill(A2.b, A2.e);
   await deleteEvent(admin(A.b), A.b, A.e);
-  expect(await count({ eventId: A.e })).toEqual([0, 0, 0, 0, 0, 0]);
-  expect(await count({ eventId: A2.e })).toEqual([2, 1, 1, 1, 1, 1]);
+  expect(await count({ eventId: A.e })).toEqual([0, 0, 0, 0, 0]);
+  expect(await count({ eventId: A2.e })).toEqual([2, 1, 1, 1, 1]);
   expect(cld.destroyed).toEqual([`pid-${A.e}`]);
   expect(await Event.exists({ _id: A.e })).toBeNull();
   expect(await Event.exists({ _id: A2.e })).toBeTruthy();
@@ -92,8 +91,8 @@ test('branch deletion: super admin only; removes events, children, media, admin 
   expect(await Branch.exists({ _id: A.b })).toBeNull();
   expect(await Event.countDocuments({ branchId: A.b })).toBe(0);
   expect(await User.countDocuments({ branchId: A.b })).toBe(0);
-  expect(await count({ branchId: A.b })).toEqual([0, 0, 0, 0, 0, 0]);
-  expect(await count({ branchId: B.b })).toEqual([2, 1, 1, 1, 1, 1]);
+  expect(await count({ branchId: A.b })).toEqual([0, 0, 0, 0, 0]);
+  expect(await count({ branchId: B.b })).toEqual([2, 1, 1, 1, 1]);
   expect(cld.destroyed.sort()).toEqual(['logo-a', `pid-${A.e}`]);
 });
 

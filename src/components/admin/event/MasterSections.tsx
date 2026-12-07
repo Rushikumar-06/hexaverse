@@ -1,8 +1,6 @@
 import type { Actor } from '@/services/guard';
 import { listHouses } from '@/services/houses';
 import { listSports } from '@/services/sports';
-import { listAnnouncements } from '@/services/announcements';
-import { formatKolkata } from '@/lib/time';
 import { HouseName } from './bits';
 import { RecordSection, type Field } from './RecordSection';
 
@@ -48,43 +46,17 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
       noun="sport" endpoint={`${api}/sports`} scope={{ branchId, eventId }}
       empty="No sports yet. Add any sport this event runs."
       deleteNote="A sport with matches can’t be deleted until those are removed."
-      columns={['Sport', 'Link', 'Rules']}
+      columns={['Sport', 'Link', 'About']}
       fields={[
         { name: 'name', label: 'Sport name', required: true, max: 100 },
         slugField(published, 'the sport page link'),
         { name: 'imageMediaId', label: 'Image (optional)', kind: 'image', when: 'edit' },
         { name: 'description', label: 'Description (optional)', kind: 'textarea', max: 5000 },
-        { name: 'rules', label: 'Rules (optional)', kind: 'textarea', max: 20000 },
       ]}
       rows={sports.map((s) => ({
         id: id(s), name: s.name,
-        values: { name: s.name, slug: s.slug, description: s.description, rules: s.rules, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null },
-        cells: [<span key="n" className="font-semibold">{s.name}</span>, s.slug, excerpt(s.rules ?? '')],
-      }))}
-    />
-  );
-}
-
-export async function AnnouncementsSection({ actor, branchId, eventId, api }: SectionProps) {
-  const list = await listAnnouncements(actor, branchId, eventId);
-  return (
-    <RecordSection
-      noun="announcement" endpoint={`${api}/announcements`} scope={{ branchId, eventId }}
-      intro={<p className="max-w-prose text-muted-foreground">Shown on the event’s public pages and in its scrolling banner. Give an order number to pin one above the rest; the others show newest first.</p>}
-      empty="No announcements yet."
-      columns={['Pinned', 'Announcement', 'Updated']}
-      fields={[
-        { name: 'title', label: 'Title', required: true, max: 200 },
-        { name: 'message', label: 'Message', kind: 'textarea', required: true, max: 5000, hint: 'Plain text.' },
-        { name: 'displayOrder', label: 'Pin order (optional)', kind: 'number', max: 10000 },
-      ]}
-      rows={list.map((a) => ({
-        id: id(a), name: a.title, values: { title: a.title, message: a.message, displayOrder: a.displayOrder ?? null },
-        cells: [
-          <span key="o" className="tabular-nums">{a.displayOrder ?? '—'}</span>,
-          <div key="t" className="max-w-prose"><p className="font-semibold">{a.title}</p><p className="text-muted-foreground">{excerpt(a.message, 160)}</p></div>,
-          <span key="u" className="whitespace-nowrap">{formatKolkata(a.updatedAt as Date)}</span>,
-        ],
+        values: { name: s.name, slug: s.slug, description: s.description, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null },
+        cells: [<span key="n" className="font-semibold">{s.name}</span>, s.slug, excerpt(s.description ?? '')],
       }))}
     />
   );

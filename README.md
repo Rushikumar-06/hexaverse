@@ -1,6 +1,6 @@
 # Hexaverse
 
-Sports event platform for NIAT's multi-branch college fest. Each branch runs its own events, houses, matches, results, leaderboard and announcements; visitors browse without logging in, Branch Admins run their branch, and a Super Admin manages branches and admin accounts.
+Sports event platform for NIAT's multi-branch college fest. Each branch runs its own events, houses, matches, results and leaderboard; visitors browse without logging in, Branch Admins run their branch, and a Super Admin manages branches and admin accounts.
 
 Stack: Next.js 16 (App Router), TypeScript, Tailwind, MongoDB (Mongoose, replica set for transactions), Auth.js v5 credentials, Cloudinary (authenticated images), Vitest, Playwright, k6.
 

@@ -207,21 +207,7 @@
 .tab-ink:hover::after { transform: scaleX(0.35); }
 .tab-ink[aria-current]::after { transform: scaleX(1); }
 
-/* Announcement ticker: two copies of the line scroll by half their width for a seamless loop. */
-@keyframes ticker {
-  to { transform: translateX(-50%); }
-}
-.ticker-track {
-  display: inline-flex;
-  animation: ticker var(--ticker-duration, 30s) linear infinite;
-}
-.ticker-track > span { padding-right: 4rem; }
-.ticker[data-paused] .ticker-track,
-.ticker:hover .ticker-track { animation-play-state: paused; }
-
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; display: block; white-space: normal; }
-  .ticker-copy, .ticker-toggle { display: none; }
   .field::before, .enter > *, .deal > *, .bar-fill, .crest, .orbit, .live-dot::after { animation: none !important; }
   .lift, .press { transition: none; transform: none !important; }
 }

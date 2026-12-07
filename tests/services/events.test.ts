@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { Types } from 'mongoose';
-import { Branch, Match } from '@/models';
+import { Branch, Event, Match } from '@/models';
 import { createEvent, getEventForAdmin, listEvents, updateEvent } from '@/services/events';
 import type { Actor } from '@/services/guard';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
@@ -16,10 +16,21 @@ const base = { name: 'Sports Day', slug: 'sports-day', startDate: '2026-12-10', 
 
 test('branch admin creates, lists and reads events of own branch', async () => {
   const b = await mkBranch('a');
-  const ev = await createEvent(admin(b), b, base);
+  const ev = await createEvent(admin(b), b, { ...base, rules: 'old client', guidelines: 'old client' });
   expect(ev).toMatchObject({ name: 'Sports Day', publicationState: 'draft', lifecycleStatus: 'upcoming', firstPublishedAt: null });
-  expect((await listEvents(admin(b), b)).map((e) => e.slug)).toEqual(['sports-day']);
-  expect(await getEventForAdmin(sa, b, String(ev._id))).toMatchObject({ slug: 'sports-day' });
+  expect(ev).not.toHaveProperty('rules');
+  expect(ev).not.toHaveProperty('guidelines');
+  await Event.collection.updateOne({ _id: ev._id }, { $set: { rules: 'legacy rules', guidelines: 'legacy guidelines' } });
+  const listed = await listEvents(admin(b), b);
+  expect(listed.map((e) => e.slug)).toEqual(['sports-day']);
+  const detail = await getEventForAdmin(sa, b, String(ev._id));
+  expect(detail).toMatchObject({ slug: 'sports-day' });
+  const updated = await updateEvent(sa, b, String(ev._id), { rules: 'old client', guidelines: 'old client' });
+  for (const result of [listed[0], detail, updated]) {
+    expect(result).not.toHaveProperty('rules');
+    expect(result).not.toHaveProperty('guidelines');
+  }
+  expect(await Event.collection.findOne({ _id: ev._id })).toMatchObject({ rules: 'legacy rules', guidelines: 'legacy guidelines' });
 });
 
 test('end before start → 400', async () => {

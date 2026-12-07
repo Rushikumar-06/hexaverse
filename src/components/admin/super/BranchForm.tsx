@@ -88,7 +88,7 @@ export function DeleteBranch({ branch }: { branch: { id: string; name: string } 
       destructive
       trigger="Delete branch"
       title={`Delete ${branch.name}?`}
-      description={`This permanently deletes ${branch.name}: all its events with their houses, matches, points history, announcements and images, and its admin accounts (signed out at once). It disappears from the public site immediately. This cannot be undone.`}
+      description={`This permanently deletes ${branch.name}: all its events with their houses, matches, points history and images, and its admin accounts (signed out at once). It disappears from the public site immediately. This cannot be undone.`}
       confirmLabel="Delete branch permanently"
       onConfirm={async () => {
         await deleteWithToast(`/api/admin/branches/${branch.id}`, branch.name, toast);

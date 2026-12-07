@@ -10,7 +10,7 @@ import { api, ApiError, deleteWithToast, formObject } from '../api';
 import { ImageUpload } from './ImageUpload';
 
 export type EventValues = {
-  id: string; name: string; slug: string; description: string; rules: string; guidelines: string;
+  id: string; name: string; slug: string; description: string;
   startDate: string; endDate: string; publicationState: 'draft' | 'published'; lifecycleStatus: 'upcoming' | 'ongoing' | 'completed';
   bannerMediaId: string | null; everPublished: boolean;
 };
@@ -107,12 +107,6 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
       <FormField id="description" label="Description (optional)" error={errors.description}>
         <textarea {...fieldProps('description', errors)} rows={3} maxLength={5000} defaultValue={event?.description} className={area} />
       </FormField>
-      <FormField id="rules" label="Rules (optional)" error={errors.rules}>
-        <textarea {...fieldProps('rules', errors)} rows={5} maxLength={20000} defaultValue={event?.rules} className={area} />
-      </FormField>
-      <FormField id="guidelines" label="Participation guidelines (optional)" error={errors.guidelines}>
-        <textarea {...fieldProps('guidelines', errors)} rows={5} maxLength={20000} defaultValue={event?.guidelines} className={area} />
-      </FormField>
       </fieldset>
       {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
       <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-border bg-background/90 px-4 py-3 backdrop-blur md:mx-0 md:rounded-2xl md:border md:bg-white/90 md:px-4 md:shadow-lg">
@@ -130,7 +124,7 @@ export function DeleteEvent({ branchId, base, event }: { branchId: string; base:
       destructive
       trigger="Delete event"
       title={`Delete ${event.name}?`}
-      description={`This permanently deletes ${event.name} with all its houses, sports, matches, points history, announcements and images. It disappears from the public site at once. This cannot be undone.`}
+      description={`This permanently deletes ${event.name} with all its houses, sports, matches, points history and images. It disappears from the public site at once. This cannot be undone.`}
       confirmLabel="Delete event permanently"
       onConfirm={async () => {
         await deleteWithToast(`/api/admin/branches/${branchId}/events/${event.id}`, event.name, toast);

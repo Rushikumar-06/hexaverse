@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { isValidObjectId } from 'mongoose';
-import { Announcement, Branch, Event, House, Match, Sport } from '@/models';
+import { Branch, Event, House, Match, Sport } from '@/models';
 import { connectDb } from '@/lib/db';
 import { kolkataStart, nextDay } from '@/lib/time';
 import { CATEGORIES, ROUNDS } from '@/lib/utils';
@@ -19,9 +19,9 @@ import { cached, eventTag, PUBLIC_TAG } from '@/lib/invalidate';
  */
 
 const BRANCH = 'name slug description logoMediaId';
-const EVENT = 'branchId name slug description bannerMediaId rules guidelines startDate endDate lifecycleStatus';
+const EVENT = 'branchId name slug description bannerMediaId startDate endDate lifecycleStatus';
 const HOUSE = 'name slug colour logoMediaId description totalPoints';
-const SPORT = 'name slug imageMediaId description rules';
+const SPORT = 'name slug imageMediaId description';
 const MATCH = 'sportId category round house1Id house2Id scheduledAt winnerHouseId status updatedAt';
 const PAGE_SIZE = 50;
 const byEvent = (eventId: string) => eventTag(eventId);
@@ -172,11 +172,3 @@ export const getPublicSport = async (ev: PublicEvent, slug: string) => (await ge
 
 const leaderboard = cached('leaderboard', byEvent, getLeaderboard);
 export const getPublicLeaderboard = (ev: PublicEvent) => leaderboard(String(ev._id));
-
-/** Pinned (displayOrder) first, then newest. */
-const announcements = cached('announcements', byEvent, async (eventId: string) => {
-  await connectDb();
-  const list = await Announcement.find({ eventId }).sort({ createdAt: -1, _id: -1 }).select('title message displayOrder createdAt updatedAt').lean();
-  return list.sort((a, b) => (a.displayOrder ?? Infinity) - (b.displayOrder ?? Infinity));
-});
-export const listPublicAnnouncements = cache((ev: PublicEvent) => announcements(String(ev._id)));

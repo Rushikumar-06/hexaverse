@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, CalendarClock, Megaphone, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
+import { CalendarClock, Shield, Swords, Trophy, Volleyball } from 'lucide-react';
 import { cn } from 'cn';
 import { LinkPending } from './LinkPending';
 
@@ -12,14 +12,8 @@ const TABS = [
   { path: '/leaderboard', label: 'Standings', icon: Trophy },
   { path: '/houses', label: 'Houses', icon: Shield },
   { path: '/sports', label: 'Sports', icon: Volleyball },
-  { path: '/announcements', label: 'News', icon: Megaphone, wide: true },
-  { path: '/guidelines', label: 'Guidelines', icon: BookOpen, wide: true },
 ];
 
-/**
- * Event sections: a fixed bottom tab bar on phones (five main tabs; News and Guidelines are
- * reached from the header links), a top strip with all seven on wider screens.
- */
 export function EventNav({ base }: { base: string }) {
   const path = usePathname();
   const current = (p: string) => (p === '' ? path === base : path.startsWith(base + p));
@@ -47,7 +41,7 @@ export function EventNav({ base }: { base: string }) {
       </nav>
       <nav aria-label="Event sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-navy-950/95 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-xl md:hidden">
         <ul className="grid grid-cols-5">
-          {TABS.filter((t) => !t.wide).map((t) => (
+          {TABS.map((t) => (
             <li key={t.path}>
               <Link
                 href={base + t.path}
