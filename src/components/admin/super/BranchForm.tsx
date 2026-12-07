@@ -55,7 +55,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
       </FormField>
       {branch ? (
         <FormField id="slug" label="Public link" hint="Fixed: links to this branch may already be shared.">
-          <p id="slug" className="rounded-lg bg-navy-100/60 px-3 py-2 text-sm">/branches/{branch.slug}</p>
+          <p id="slug" className="bg-paper-deep px-3 py-2 font-mono text-sm">/branches/{branch.slug}</p>
         </FormField>
       ) : (
         <FormField id="slug" label="Public link" error={errors.slug} hint={<>Shown as /branches/<strong>{slug || 'your-branch'}</strong>. Can’t be changed later.</>}>
@@ -69,7 +69,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
       <FormField id="description" label="Description (optional)" error={errors.description}>
         <textarea
           {...fieldProps('description', errors)} maxLength={2000} rows={4} defaultValue={branch?.description}
-          className="rounded-lg border border-input bg-card px-3 py-2 text-sm aria-invalid:border-destructive"
+          className="rounded-none border-2 border-ink bg-card px-3 py-2 text-sm aria-invalid:border-destructive"
         />
       </FormField>
       {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}

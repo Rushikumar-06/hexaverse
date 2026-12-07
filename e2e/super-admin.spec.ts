@@ -18,9 +18,15 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await login(page, SUPER.email, SUPER.password);
   await expect(page).toHaveURL(/\/super-admin\/dashboard$/);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  // Browser surfaces themed from the palette (azure-600 #1652F0, navy-200 #D3DCE9)
-  const surf = await page.evaluate(() => { const s = getComputedStyle(document.body); return [s.caretColor, s.accentColor, s.scrollbarColor]; });
-  expect(surf).toEqual(['rgb(22, 82, 240)', 'rgb(22, 82, 240)', 'rgb(211, 220, 233) rgba(0, 0, 0, 0)']);
+  // Browser surfaces themed from the tokens (--accent, --ink-faint)
+  const surf = await page.evaluate(() => {
+    const s = getComputedStyle(document.body), probe = document.createElement('i');
+    document.body.append(probe);
+    const tok = (v: string) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+    const out = [s.caretColor, s.accentColor, s.scrollbarColor, tok('--accent'), tok('--ink-faint')];
+    probe.remove(); return out;
+  });
+  expect(surf.slice(0, 3)).toEqual([surf[3], surf[3], `${surf[4]} rgba(0, 0, 0, 0)`]);
   if (shots) await page.screenshot({ path: `${shots}/dashboard-empty.png`, fullPage: true });
 
   // Create branch (slug suggested from name)

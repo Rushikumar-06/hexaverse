@@ -1,102 +1,95 @@
-/* Hexaverse colour tokens — "floodlit night stadium".
-   Navy fields are the logo's own ground (#011931) so the logo sits seamlessly.
-   Rule: no yellow, red or green in the UI (the logo artwork is the only exception; house
-   colours are data). Light porcelain content ground for phones in sunlight. Text pairs are WCAG AA. */
+/* Hexaverse colour tokens — "brutal sports zine" (merged final: BRUTAL base + NEON mono/ticker + EDITORIAL paper discipline).
+   Paper ground for sunlight legibility; one accent (#FF3D00) owns LIVE/CTAs; house colours stay data-only.
+   Old navy/azure/live scales are kept as aliases so admin surfaces keep compiling; public chrome uses paper/ink/accent. */
 
 :root {
-  /* Midnight navy — brand fields */
-  --navy-950: #011931; /* logo ground; ink on light, field on dark  */
+  /* Zine ground + ink */
+  --paper: #FAF7F0;
+  --paper-deep: #F1E9DA;
+  --zine-card: #FFFDF8;
+  --ink: #0A0A0A;
+  --ink-block: #101014;
+  --ink-soft: #3F3A33;         /* 7:1+ on paper               */
+  --ink-faint: #8A8172;
+  --hairline: #E0D5C1;         /* 1px dividers on paper       */
+
+  /* Single accent — owns LIVE, winners, CTAs. Black text on accent ≈ 7:1. */
+  --accent: #FF3D00;
+  --accent-fg: #0A0A0A;
+  --accent-tint: #FFE3D6;
+
+  /* Poster rules */
+  --rule: 3px solid var(--ink);
+  --rule-thin: 2px solid var(--ink);
+  --hard: 6px 6px 0 var(--ink);
+  --hard-sm: 4px 4px 0 var(--ink);
+
+  /* Midnight navy — legacy aliases (admin + untouched corners) */
+  --navy-950: #011931;
   --navy-900: #05223F;
   --navy-800: #0C3158;
   --navy-600: #2A4D7E;
-  --navy-200: #D3DCE9; /* hairlines, dividers                      */
-  --navy-100: #E7ECF4; /* subtle fills                             */
-  --navy-50:  #F4F6FA; /* page ground (porcelain)                  */
+  --navy-200: #D3DCE9;
+  --navy-100: #E7ECF4;
+  --navy-50:  #F4F6FA;
 
-  /* Cobalt — primary action (buttons, links, focus) */
-  --azure-600: #1652F0; /* 5.6:1 on white, white text 5.6:1        */
-  --azure-700: #0E40C6; /* hover/pressed                           */
-  --azure-400: #6AA8FF; /* links/actions on navy, 6.9:1            */
+  /* Cobalt — legacy alias */
+  --azure-600: #1652F0;
+  --azure-700: #0E40C6;
+  --azure-400: #6AA8FF;
   --azure-100: #E2EBFF;
 
-  /* Signal ice — owns every "live" state and nothing else */
-  --live-600: #0369A1; /* live text on white, 5.9:1                */
-  --live-400: #38C6FF; /* live pill fill (navy text 8.9:1), glows  */
-  --live-300: #8BDDFF; /* on navy, 10:1                            */
+  /* Signal ice — legacy alias */
+  --live-600: #0369A1;
+  --live-400: #38C6FF;
+  --live-300: #8BDDFF;
   --live-100: #DDF4FF;
 
-  /* Magenta — errors and destructive actions (replaces red) */
+  /* Magenta — errors and destructive actions */
   --magenta-600: #B5179E;
   --magenta-300: #F38BE0;
   --magenta-100: #FBE4F6;
 
   /* Text */
-  --ink:          var(--navy-950);
-  --ink-muted:    #44587A;         /* 6.6:1 on ground             */
+  --ink-muted:    #44587A;
   --ink-on-navy:  #FFFFFF;
-  --muted-on-navy:#A6B6CF;         /* 8.6:1 on navy-950           */
-  --border-strong:#8193B0;         /* 3.1:1, input borders        */
+  --muted-on-navy:#A6B6CF;
+  --border-strong:#8193B0;
 
-  /* Elevation — layered, navy-tinted shadows */
-  --shadow-sm: 0 1px 2px rgb(1 25 49 / 0.06), 0 1px 1px rgb(1 25 49 / 0.04);
-  --shadow-md: 0 1px 2px rgb(1 25 49 / 0.06), 0 6px 16px -4px rgb(1 25 49 / 0.10), 0 2px 4px -2px rgb(1 25 49 / 0.06);
-  --shadow-lg: 0 2px 4px rgb(1 25 49 / 0.06), 0 18px 40px -12px rgb(1 25 49 / 0.22);
+  /* Elevation — flat poster shadows, no blur */
+  --shadow-sm: var(--hard-sm);
+  --shadow-md: var(--hard);
+  --shadow-lg: 8px 8px 0 var(--ink);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* shadcn/ui semantic mapping (light — the default theme) */
-  --background: var(--navy-50);
+  /* shadcn/ui semantic mapping (light single world — no dark edition) */
+  --background: var(--paper);
   --foreground: var(--ink);
-  --card: #FFFFFF;
+  --card: var(--zine-card);
   --card-foreground: var(--ink);
-  --popover: #FFFFFF;
+  --popover: var(--zine-card);
   --popover-foreground: var(--ink);
-  --primary: var(--azure-600);
-  --primary-foreground: #FFFFFF;
-  --secondary: var(--navy-100);
-  --secondary-foreground: var(--navy-950);
-  --muted: var(--navy-100);
-  --muted-foreground: var(--ink-muted);
-  --accent: var(--live-100);
-  --accent-foreground: var(--live-600);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-deep);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-deep);
+  --muted-foreground: var(--ink-soft);
+  --accent-foreground: var(--accent-fg);
   --destructive: var(--magenta-600);
-  --border: var(--navy-200);
-  --input: var(--border-strong);
-  --ring: var(--azure-600);
-  --brand-field: var(--navy-950);
-  --brand-field-foreground: #FFFFFF;
+  --border: var(--hairline);
+  --input: var(--ink);
+  --ring: var(--accent);
+  --brand-field: var(--ink);
+  --brand-field-foreground: var(--paper);
 
   /* Match status — always shown with its text label */
-  --status-upcoming-bg: var(--navy-100);  --status-upcoming-fg: var(--navy-800);
-  --status-ongoing-bg:  var(--live-400);  --status-ongoing-fg:  var(--navy-950);
-  --status-completed-bg:var(--navy-950);  --status-completed-fg:#FFFFFF;
-  --status-postponed-bg:transparent;      --status-postponed-fg:var(--ink-muted); /* dashed border */
-  --status-cancelled-bg:transparent;      --status-cancelled-fg:var(--ink-muted); /* line-through */
-  --status-success: var(--azure-600);
+  --status-upcoming-bg: var(--paper-deep);  --status-upcoming-fg: var(--ink-soft);
+  --status-ongoing-bg:  var(--accent);      --status-ongoing-fg:  var(--accent-fg);
+  --status-completed-bg:var(--ink);         --status-completed-fg:var(--paper);
+  --status-postponed-bg:transparent;        --status-postponed-fg:var(--ink-faint);
+  --status-cancelled-bg:transparent;        --status-cancelled-fg:var(--ink-faint);
+  --status-success: var(--accent);
 }
 
-::selection { background: var(--azure-100); color: var(--navy-950); }
-
-/* Dark theme — for admin night use or a projector screen */
-.dark {
-  --background: var(--navy-950);
-  --foreground: #FFFFFF;
-  --card: var(--navy-900);
-  --card-foreground: #FFFFFF;
-  --popover: var(--navy-900);
-  --popover-foreground: #FFFFFF;
-  --primary: var(--azure-400);
-  --primary-foreground: var(--navy-950);
-  --secondary: var(--navy-800);
-  --secondary-foreground: #FFFFFF;
-  --muted: var(--navy-800);
-  --muted-foreground: var(--muted-on-navy);
-  --accent: var(--navy-800);
-  --accent-foreground: var(--live-300);
-  --destructive: var(--magenta-300);
-  --border: var(--navy-800);
-  --input: var(--navy-600);
-  --ring: var(--azure-400);
-  --status-ongoing-bg: var(--live-300);   --status-ongoing-fg: var(--navy-950);
-  --status-completed-bg: #FFFFFF;         --status-completed-fg: var(--navy-950);
-  --status-upcoming-bg: var(--navy-800);  --status-upcoming-fg: #FFFFFF;
-}
+::selection { background: var(--accent); color: var(--paper); }

@@ -18,7 +18,7 @@ export default async function BranchesPage() {
         {rows.length ? (
           <BranchTable rows={rows} />
         ) : (
-          <p className="rounded-xl border border-dashed border-input bg-card p-8 text-muted-foreground">
+          <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-muted-foreground">
             No branches yet. <Link href="/super-admin/branches/new" className="font-semibold text-primary underline underline-offset-4">Create the first one</Link>.
           </p>
         )}

@@ -13,7 +13,7 @@ export function BranchTable({ rows }: { rows: BranchRow[] }) {
         return (
           <li key={id} className={`surface flex flex-col overflow-hidden transition-shadow duration-300 hover:shadow-lg ${unstaffed ? 'border-destructive/40' : ''}`}>
             <Link href={`/super-admin/branches/${id}`} className="group flex items-center gap-4 p-5">
-              <span aria-hidden className="display flex size-12 shrink-0 items-center justify-center rounded-xl bg-navy-950 text-2xl text-white transition-transform duration-300 group-hover:-rotate-6">{b.name.charAt(0)}</span>
+              <span aria-hidden className="display flex size-12 shrink-0 items-center justify-center border-[3px] border-ink bg-ink text-2xl text-paper transition-transform duration-300 group-hover:-rotate-6">{b.name.charAt(0)}</span>
               <span className="min-w-0">
                 <span className="block truncate text-lg font-bold underline-offset-4 group-hover:underline">{b.name}</span>
                 <span className="block truncate text-sm text-muted-foreground">/branches/{b.slug}</span>
@@ -34,11 +34,11 @@ export function BranchTable({ rows }: { rows: BranchRow[] }) {
             </dl>
             <div className="mt-auto flex items-center justify-between gap-2 px-3 py-2 text-sm font-semibold">
               {unstaffed ? (
-                <Link href={`/super-admin/admins?branch=${id}`} className="inline-flex min-h-11 items-center rounded-lg px-2 text-destructive hover:bg-magenta-100">Assign an admin</Link>
+                <Link href={`/super-admin/admins?branch=${id}`} className="inline-flex min-h-11 items-center px-2 text-destructive hover:bg-magenta-100">Assign an admin</Link>
               ) : (
-                <Link href={`/super-admin/branches/${id}/events`} className="inline-flex min-h-11 items-center rounded-lg px-2 text-primary hover:bg-azure-100">Open events</Link>
+                <Link href={`/super-admin/branches/${id}/events`} className="inline-flex min-h-11 items-center px-2 text-ink underline decoration-accent decoration-2 underline-offset-4 hover:bg-accent-tint">Open events</Link>
               )}
-              <a href={`/branches/${b.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-muted-foreground hover:bg-navy-50 hover:text-foreground">
+              <a href={`/branches/${b.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-muted-foreground hover:bg-paper-deep hover:text-ink">
                 Public page<ExternalLink aria-hidden className="size-3.5" /><span className="sr-only"> for {b.name} (opens in a new tab)</span>
               </a>
             </div>

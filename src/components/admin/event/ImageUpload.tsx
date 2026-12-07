@@ -42,11 +42,11 @@ export function ImageUpload({ name, label, value, branchId, eventId }: { name: s
       <div className="flex flex-wrap items-center gap-3">
         {id ? (
           // eslint-disable-next-line @next/next/no-img-element -- streamed through the checked media route, not optimisable
-          <img src={`/api/public/media/${id}?w=320`} alt="" className="h-16 w-24 rounded-lg border border-border bg-navy-100 object-cover" />
+          <img src={`/api/public/media/${id}?w=320`} alt="" className="h-16 w-24 border-2 border-ink bg-paper-deep object-cover" />
         ) : (
-          <span className="grid h-16 w-24 place-items-center rounded-lg border border-dashed border-input text-xs text-muted-foreground">No image</span>
+          <span className="grid h-16 w-24 place-items-center border-2 border-dashed border-hairline text-xs text-muted-foreground">No image</span>
         )}
-        <label htmlFor={inputId} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
+        <label htmlFor={inputId} className="inline-flex h-9 cursor-pointer items-center gap-1.5 border-2 border-ink bg-card px-3 text-sm font-medium hover:bg-paper-deep has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
           <ImageUp aria-hidden className="size-4" />{busy ? 'Uploading…' : id ? 'Replace' : 'Upload'}
           <input id={inputId} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={choose} disabled={busy} />
         </label>

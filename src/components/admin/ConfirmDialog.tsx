@@ -45,7 +45,7 @@ export function ConfirmDialog({
           </DialogHeader>
           {children}
           {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
-          <DialogFooter className="bg-navy-100/50">
+          <DialogFooter className="border-t-[3px] border-ink bg-paper-deep">
             <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
             <Button type="submit" disabled={pending} className={destructive ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}>
               {pending ? 'Working…' : confirmLabel}

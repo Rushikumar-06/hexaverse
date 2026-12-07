@@ -22,11 +22,11 @@ function Side({ id, m, ix }: { id: Ref; m: PublicMatch; ix: Index }) {
   const decided = m.status === 'completed' && m.winnerHouseId != null;
   const won = decided && String(m.winnerHouseId) === String(id);
   return (
-    <div className={cn('flex min-h-12 items-center gap-3', decided && !won && 'text-muted-foreground')}>
-      <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: house?.colour ?? 'var(--navy-200)' }} />
-      <span className={cn('min-w-0 flex-1 truncate text-lg', won ? 'font-extrabold' : 'font-semibold')}>{house?.name ?? 'House'}</span>
+    <div className={cn('flex min-h-12 items-center gap-3', decided && !won && 'text-ink-faint')}>
+      <span aria-hidden className="h-9 w-2 shrink-0" style={{ background: house?.colour ?? 'var(--hairline)' }} />
+      <span className={cn('min-w-0 flex-1 truncate text-lg', won ? 'font-extrabold' : 'font-semibold')}>{house?.name ?? 'TBD'}</span>
       {won && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-navy-950 px-2.5 py-1 text-[0.6875rem] font-bold tracking-[0.12em] text-white uppercase">
+        <span className="inline-flex items-center gap-1 border-2 border-ink bg-accent px-2 py-0.5 font-mono text-[0.6875rem] font-bold tracking-[0.14em] text-ink uppercase">
           <Trophy aria-hidden className="size-3.5" />
           Won
         </span>
@@ -41,17 +41,17 @@ export function MatchCard({ m, ix, base }: { m: PublicMatch; ix: Index; base: st
   return (
     <Link
       href={`${base}/matches/${String(m._id)}`}
-      className={cn('surface lift group relative block h-full overflow-hidden p-5', m.status === 'ongoing' && 'live-ring', m.status === 'cancelled' && 'bg-navy-50 shadow-none')}
+      className={cn('surface lift group relative block h-full overflow-hidden bg-paper p-5', m.status === 'ongoing' && 'live-ring', m.status === 'cancelled' && 'shadow-none')}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="kicker pt-1.5 text-[0.6875rem] text-muted-foreground">{title}</p>
+        <p className="mono pt-1.5 text-[0.6875rem] font-bold tracking-[0.18em] text-ink-soft uppercase">{title}</p>
         <MatchStatus status={m.status} />
       </div>
-      <div className="mt-3 divide-y divide-navy-100">
+      <div className="mt-3 divide-y-2 divide-ink/10">
         <Side id={m.house1Id} m={m} ix={ix} />
         <Side id={m.house2Id} m={m} ix={ix} />
       </div>
-      <p className="mt-3 border-t border-navy-100 pt-3 text-sm text-muted-foreground">
+      <p className="mono mt-3 border-t-[3px] border-ink pt-3 text-[0.72rem] font-bold tracking-[0.18em] text-ink-soft uppercase">
         <time dateTime={toKolkataDate(new Date(m.scheduledAt))}>{formatDay(toKolkataDate(new Date(m.scheduledAt)))}</time>
       </p>
       <LinkPending edge="top" />
@@ -61,7 +61,7 @@ export function MatchCard({ m, ix, base }: { m: PublicMatch; ix: Index; base: st
 
 export function MatchList({ matches, ix, base, cols = 'md:grid-cols-2' }: { matches: PublicMatch[]; ix: Index; base: string; cols?: string }) {
   return (
-    <ul className={cn('deal grid gap-4', cols)}>
+    <ul className={cn('deal grid gap-5', cols)}>
       {matches.map((m) => (
         <li key={String(m._id)}>
           <MatchCard m={m} ix={ix} base={base} />

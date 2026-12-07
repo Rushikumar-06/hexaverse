@@ -132,7 +132,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
                   </select>
                 </FormField>
               ) : (
-                match?.status === 'completed' && <p className="self-end rounded-lg bg-live-100 px-3 py-2 text-sm">Reopening this match clears its winner.</p>
+                match?.status === 'completed' && <p className="self-end border-2 border-hairline bg-accent-tint px-3 py-2 text-sm">Reopening this match clears its winner.</p>
               )}
             </div>
             <FormField id="date" label="Date" error={errors.scheduledAt} hint={`Within the event: ${refs.startDate} to ${refs.endDate}.`}>

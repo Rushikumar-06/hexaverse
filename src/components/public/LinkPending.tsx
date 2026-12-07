@@ -11,5 +11,5 @@ import { cn } from 'cn';
 export function LinkPending({ edge = 'bottom' }: { edge?: 'top' | 'bottom' }) {
   const { pending } = useLinkStatus();
   if (!pending) return null;
-  return <span data-pending aria-hidden className={cn('absolute inset-x-0 h-1 bg-primary motion-safe:animate-pulse', edge === 'top' ? 'top-0' : 'bottom-0')} />;
+  return <span data-pending aria-hidden className={cn('absolute inset-x-0 h-1 bg-accent motion-safe:animate-pulse', edge === 'top' ? 'top-0' : 'bottom-0')} />;
 }

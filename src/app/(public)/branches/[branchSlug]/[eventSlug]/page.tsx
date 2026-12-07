@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { cn } from 'cn';
 import { LeaderboardTable } from '@/components/public/LeaderboardTable';
 import { MatchList } from '@/components/public/MatchCard';
+import { RefreshButton } from '@/components/public/RefreshButton';
 import { Empty, indexLookups, MediaImg, PageTitle, Prose } from '@/components/public/bits';
 import { formatKolkata } from '@/lib/time';
 import { getPublicEvent, getPublicLeaderboard, getPublicLookups, getPublicToday } from '@/services/public';
@@ -48,7 +49,7 @@ export default async function EventTodayPage({ params, searchParams }: Props) {
                 href={`${base}?view=${v.id}`}
                 aria-current={view === v.id ? 'true' : undefined}
                 className={cn(
-                  'press flex h-12 items-center justify-center gap-2 rounded-full text-base font-bold transition-colors duration-300',
+                  'press flex h-12 items-center justify-center gap-2 rounded-full text-sm font-bold transition-colors duration-300 md:text-base',
                   view === v.id ? 'bg-navy-950 text-white shadow-md' : 'text-navy-800 hover:bg-navy-50',
                 )}
               >
@@ -64,7 +65,10 @@ export default async function EventTodayPage({ params, searchParams }: Props) {
               </Link>
             ))}
           </nav>
-          <p className="mt-4 px-2 text-sm text-muted-foreground">As of {formatKolkata(new Date())}. Refresh for the latest.</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3 px-2">
+            <p className="text-sm text-muted-foreground">As of {formatKolkata(new Date())}.</p>
+            <RefreshButton />
+          </div>
 
           <div className="mt-5">
             {list.length ? (
@@ -81,7 +85,7 @@ export default async function EventTodayPage({ params, searchParams }: Props) {
         </div>
 
         {board.length > 0 && (
-          <section>
+          <section className="mt-12 lg:mt-0">
             <PageTitle
               className="lg:mt-8"
               aside={

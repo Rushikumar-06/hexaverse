@@ -19,6 +19,31 @@ const GROUPS = [
   { status: 'completed', title: 'Past events' },
 ] as const;
 
+type BranchEvent = NonNullable<Awaited<ReturnType<typeof getPublicBranch>>>['events'][number];
+
+/** One event row: banner, name, dates, live marker. Shared by the visible list and the overflow disclosure. */
+function EventRow({ e, status, slug }: { e: BranchEvent; status: string; slug: string }) {
+  return (
+    <li key={String(e._id)}>
+      <Link
+        href={`/branches/${slug}/${e.slug}`}
+        className={`surface lift group relative flex items-center gap-4 overflow-hidden pr-4 md:gap-5 md:pr-5 ${status === 'ongoing' ? 'live-ring' : ''}`}
+      >
+        {e.bannerMediaId && <span className="block h-24 w-28 shrink-0 overflow-hidden md:h-28 md:w-36"><MediaImg id={e.bannerMediaId} alt="" width={144} height={112} sizes="144px" className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.03]" /></span>}
+        <span className={`min-w-0 flex-1 py-5 ${e.bannerMediaId ? '' : 'pl-6'}`}>
+          <span className="display block text-2xl text-balance md:text-3xl">{e.name}</span>
+          <span className="mt-2 block text-sm text-muted-foreground">{dateRange(e.startDate, e.endDate)}</span>
+          {status === 'ongoing' && <span className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-live-600"><span aria-hidden className="live-dot" />On now</span>}
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-azure-600" />
+        <LinkPending />
+      </Link>
+    </li>
+  );
+}
+
+const PAST_VISIBLE = 6;
+
 export default async function BranchPage({ params }: Props) {
   const r = await getPublicBranch((await params).branchSlug);
   if (!r) notFound();
@@ -43,28 +68,26 @@ export default async function BranchPage({ params }: Props) {
         {GROUPS.map(({ status, title }) => {
           const list = events.filter((e) => e.lifecycleStatus === status);
           if (!list.length) return null;
+          // Long seasons grow Past events without bound; show the latest few, disclose the rest.
+          const capped = status === 'completed' && list.length > PAST_VISIBLE;
+          const shown = capped ? list.slice(0, PAST_VISIBLE) : list;
+          const rest = capped ? list.slice(PAST_VISIBLE) : [];
           return (
             <section key={status} className="mb-14">
               <h2 className="display mb-6 text-4xl md:text-5xl">{title}</h2>
-              <ul className="deal grid gap-4 md:grid-cols-2">
-                {list.map((e) => (
-                  <li key={String(e._id)}>
-                    <Link
-                      href={`/branches/${branch.slug}/${e.slug}`}
-                      className={`surface lift group relative flex items-center gap-5 overflow-hidden pr-5 ${status === 'ongoing' ? 'live-ring' : ''}`}
-                    >
-                      {e.bannerMediaId && <span className="block h-28 w-36 shrink-0 overflow-hidden"><MediaImg id={e.bannerMediaId} alt="" width={144} height={112} sizes="144px" className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.03]" /></span>}
-                      <span className={`min-w-0 flex-1 py-6 ${e.bannerMediaId ? '' : 'pl-6'}`}>
-                        <span className="display block text-3xl text-balance">{e.name}</span>
-                        <span className="mt-1 block text-sm text-muted-foreground">{dateRange(e.startDate, e.endDate)}</span>
-                        {status === 'ongoing' && <span className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-live-600"><span aria-hidden className="live-dot" />On now</span>}
-                      </span>
-                      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-azure-600" />
-                      <LinkPending />
-                    </Link>
-                  </li>
-                ))}
+              <ul className="deal grid gap-5 md:grid-cols-2 md:gap-6">
+                {shown.map((e) => <EventRow key={String(e._id)} e={e} status={status} slug={branch.slug} />)}
               </ul>
+              {rest.length > 0 && (
+                <details className="surface mt-5 px-5 py-4">
+                  <summary className="cursor-pointer font-mono text-[0.72rem] font-bold tracking-[0.2em] uppercase hover:text-accent">
+                    Show all {list.length} past events
+                  </summary>
+                  <ul className="mt-4 grid gap-5 md:grid-cols-2 md:gap-6">
+                    {rest.map((e) => <EventRow key={String(e._id)} e={e} status={status} slug={branch.slug} />)}
+                  </ul>
+                </details>
+              )}
             </section>
           );
         })}

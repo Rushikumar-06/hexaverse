@@ -5,25 +5,31 @@ import { Check, Share2 } from 'lucide-react';
 
 /** Native share sheet on phones; copies the link elsewhere. */
 export function ShareButton({ title }: { title: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   async function share() {
     const url = location.href;
     if (navigator.share) {
       await navigator.share({ title, url }).catch(() => {}); // dismissing the sheet is not an error
       return;
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      if (!navigator.clipboard) throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(url);
+      setState('copied');
+    } catch {
+      setState('failed');
+    } finally {
+      setTimeout(() => setState('idle'), 2500);
+    }
   }
   return (
     <button
       type="button"
       onClick={share}
-      className="press inline-flex h-11 items-center gap-2 rounded-full border border-border bg-white px-5 text-base font-semibold text-navy-950 shadow-sm hover:border-azure-600"
+      className="press inline-flex h-11 items-center gap-2 border-[3px] border-ink bg-ink px-5 text-base font-bold text-paper"
     >
-      {copied ? <Check aria-hidden className="size-4" /> : <Share2 aria-hidden className="size-4" />}
-      <span aria-live="polite">{copied ? 'Link copied' : 'Share'}</span>
+      {state === 'copied' ? <Check aria-hidden className="size-4" /> : <Share2 aria-hidden className="size-4" />}
+      <span aria-live="polite">{state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy unavailable' : 'Share'}</span>
     </button>
   );
 }

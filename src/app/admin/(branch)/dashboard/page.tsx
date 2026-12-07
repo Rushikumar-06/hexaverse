@@ -54,9 +54,9 @@ export default async function BranchDashboard() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="display truncate text-3xl">{e.name}</p>
-                          <p className="mt-1 text-sm text-muted-on-navy">{days(e.startDate, e.endDate)}</p>
+                          <p className="mt-1 text-sm text-paper/70">{days(e.startDate, e.endDate)}</p>
                         </div>
-                        <span className="inline-flex h-7 shrink-0 items-center gap-2 rounded-full bg-live-400 px-3 text-[0.6875rem] font-bold tracking-[0.12em] text-navy-950 uppercase">
+                        <span className="stamp shrink-0 border-ink bg-accent text-ink">
                           <span aria-hidden className="live-dot" />{liveCounts[i]} live
                         </span>
                       </div>
@@ -66,8 +66,8 @@ export default async function BranchDashboard() {
                         { href: `${base}/matches${liveCounts[i] ? '?status=ongoing' : ''}`, icon: Swords, label: 'Update matches' },
                         { href: `${base}/leaderboard`, icon: Trophy, label: 'Award points' },
                       ].map((a) => (
-                        <Link key={a.label} href={a.href} className="group flex flex-col items-center gap-2 px-2 py-4 text-center text-sm font-semibold transition-colors hover:bg-navy-50 hover:text-azure-600">
-                          <a.icon aria-hidden className="size-5 text-azure-600 transition-transform duration-300 group-hover:-translate-y-0.5" />
+                        <Link key={a.label} href={a.href} className="group flex flex-col items-center gap-2 px-2 py-4 text-center text-sm font-semibold transition-colors hover:bg-paper-deep hover:text-ink">
+                          <a.icon aria-hidden className="size-5 text-accent transition-transform duration-300 group-hover:-translate-y-0.5" />
                           {a.label}
                         </Link>
                       ))}

@@ -75,7 +75,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(page.getByRole('row', { name: /Red House/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /Blue House/ })).toBeVisible();
   // Each new house starts with a different suggested colour.
-  const swatches = await page.locator('tbody span[aria-hidden].rounded-full').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  const swatches = await page.locator('tbody span[aria-hidden][style*=background]').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
   expect(new Set(swatches).size).toBe(3);
 
   await page.getByRole('link', { name: 'Sports', exact: true }).click();
@@ -109,7 +109,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await row.getByRole('button', { name: /Edit/ }).click();
   await dlg.getByLabel('Status').selectOption('ongoing');
   await dlg.getByRole('button', { name: 'Save match' }).click();
-  await expect(row).toContainText('Ongoing');
+  await expect(row).toContainText('Live');
 
   await row.getByRole('button', { name: /Edit/ }).click();
   await dlg.getByLabel('Status').selectOption('completed');
@@ -121,7 +121,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('Winner').selectOption({ label: 'Red House' });
   if (shots) await dlg.screenshot({ path: `${shots}/match-edit.png` });
   await dlg.getByRole('button', { name: 'Save match' }).click();
-  await expect(row).toContainText('Completed');
+  await expect(row).toContainText(/· Final.*Final/);
   await expect(row).toContainText('(winner)');
   if (shots) await page.screenshot({ path: `${shots}/matches.png`, fullPage: true });
 

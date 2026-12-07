@@ -40,22 +40,23 @@ export default async function Dashboard() {
         )}
 
         {pendingDeletions > 0 && (
-          <p role="status" className="mb-10 flex items-start gap-3 rounded-2xl border border-destructive/30 bg-magenta-100/50 p-5 text-sm">
+          <p role="status" className="mb-10 flex items-start gap-3 border-[3px] border-destructive/30 bg-magenta-100/50 p-5 text-sm">
             <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
             <span>{plural(pendingDeletions, 'deleted branch or event', 'deleted branches or events')} still {pendingDeletions === 1 ? 'has' : 'have'} images waiting to be removed. They are already hidden from the site. Ask the operator to run <code>scripts/resume-deletions.mts</code>.</span>
           </p>
         )}
 
         {rows.length === 0 ? (
-          <section className="field enter rounded-3xl p-8 md:p-12">
-            <h2 className="display text-4xl">Start with a branch</h2>
-            <p className="mt-2 max-w-prose text-muted-on-navy">Each branch runs its own events, houses and leaderboard. Create one, then add the admins who will run it.</p>
+          <section className="field enter border-b-[3px] border-accent p-8 md:p-12">
+            <p className="kicker text-accent">01 — Start here</p>
+            <h2 className="display mt-2 text-4xl">Start with a branch</h2>
+            <p className="mt-2 max-w-prose text-paper/70">Each branch runs its own events, houses and leaderboard. Create one, then add the admins who will run it.</p>
             <Link href="/super-admin/branches/new" className={buttonVariants({ size: 'lg', className: 'mt-6' })}><Plus aria-hidden />Create the first branch</Link>
           </section>
         ) : (
           <>
             {unstaffed.length > 0 && (
-              <section aria-labelledby="attention" className="mb-10 flex flex-wrap items-start gap-4 rounded-2xl border border-destructive/30 bg-magenta-100/50 p-5">
+              <section aria-labelledby="attention" className="mb-10 flex flex-wrap items-start gap-4 border-[3px] border-destructive/30 bg-magenta-100/50 p-5">
                 <TriangleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-destructive" />
                 <div className="min-w-0 flex-1">
                 <h2 id="attention" className="text-lg font-bold">{plural(unstaffed.length, 'branch', 'branches')} without an active admin</h2>

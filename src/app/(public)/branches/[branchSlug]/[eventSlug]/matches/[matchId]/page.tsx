@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarDays, Trophy } from 'lucide-react';
 import { cn } from 'cn';
 import { matchTitle } from '@/components/public/MatchCard';
+import { RefreshButton } from '@/components/public/RefreshButton';
 import { ShareButton } from '@/components/public/ShareButton';
 import { indexLookups, MatchStatus, MediaImg, Swatch } from '@/components/public/bits';
 import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
@@ -24,7 +25,7 @@ async function load(params: Props['params']) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const d = await load(params);
-  return { title: d ? `${d.h1?.name ?? 'House'} vs ${d.h2?.name ?? 'House'}` : 'Not found' };
+  return { title: d ? `${d.h1?.name ?? 'TBD'} vs ${d.h2?.name ?? 'TBD'}` : 'Not found' };
 }
 
 export default async function MatchPage({ params }: Props) {
@@ -54,17 +55,23 @@ export default async function MatchPage({ params }: Props) {
               const won = decided && String(m.winnerHouseId) === String(id);
               return [
                 i === 1 && <span key="vs" aria-hidden className="display text-3xl text-white/30 md:text-5xl">vs</span>,
-                <div key={String(id)} className={cn('flex min-w-0 flex-col gap-3', i === 0 ? 'items-start text-left' : 'items-end text-right', decided && !won && 'opacity-60')}>
-                  <Link href={h ? `${base}/houses/${h.slug}` : base} className={cn('flex min-h-11 max-w-full min-w-0 items-center gap-3 text-lg font-bold underline-offset-4 hover:underline md:text-2xl', i === 1 && 'flex-row-reverse')}>
-                    {h?.logoMediaId ? (
+                <div key={`${i}-${String(id)}`} className={cn('flex min-w-0 flex-col gap-3', i === 0 ? 'items-start text-left' : 'items-end text-right', decided && !won && 'opacity-60')}>
+                  {h ? (
+                  <Link href={`${base}/houses/${h.slug}`} className={cn('flex min-h-11 max-w-full min-w-0 items-center gap-3 text-lg font-bold underline-offset-4 hover:underline md:text-2xl', i === 1 && 'flex-row-reverse')}>
+                    {h.logoMediaId ? (
                       <MediaImg id={h.logoMediaId} alt="" width={48} height={48} sizes="48px" priority className="size-10 shrink-0 rounded-lg md:size-12" />
                     ) : (
-                      <Swatch colour={h?.colour} className="size-4" />
+                      <Swatch colour={h.colour} className="size-4" />
                     )}
-                    <span className="truncate">{h?.name ?? 'House'}</span>
+                    <span className="truncate">{h.name}</span>
                   </Link>
+                  ) : (
+                  <span className={cn('flex min-h-11 max-w-full min-w-0 items-center gap-3 text-lg font-bold text-ink-faint md:text-2xl', i === 1 && 'flex-row-reverse')}>
+                    <span className="truncate">TBD</span>
+                  </span>
+                  )}
                   {won && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[0.75rem] font-bold tracking-[0.12em] text-navy-950 uppercase">
+                    <span className="inline-flex items-center gap-1.5 border-[3px] border-ink bg-accent px-3 py-1 font-mono text-[0.75rem] font-bold tracking-[0.12em] text-ink uppercase">
                       <Trophy aria-hidden className="size-4" /> Winner
                     </span>
                   )}
@@ -82,8 +89,8 @@ export default async function MatchPage({ params }: Props) {
           </div>
         </dl>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <p className="text-sm text-muted-foreground">As of {formatKolkata(new Date())}. Refresh for the latest.</p>
-          <ShareButton title={`${h1?.name ?? 'House'} vs ${h2?.name ?? 'House'} · ${ev.name}`} />
+          <p className="text-sm text-muted-foreground">As of {formatKolkata(new Date())}.</p>
+          <span className="flex flex-wrap gap-2"><RefreshButton /><ShareButton title={`${h1?.name ?? 'TBD'} vs ${h2?.name ?? 'TBD'} · ${ev.name}`} /></span>
         </div>
         </div>
       </article>

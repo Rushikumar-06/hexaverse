@@ -89,15 +89,15 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
           <span className="inline-flex items-center gap-1.5"><CalendarRange aria-hidden className="size-4" />{ev.startDate === ev.endDate ? formatDay(ev.startDate) : `${formatDay(ev.startDate)} – ${formatDay(ev.endDate)}`}</span>
         </p>
         {ev.publicationState !== 'published' && (
-          <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-dashed border-navy-600/40 bg-white px-5 py-4">
-            <EyeOff aria-hidden className="size-5 shrink-0 text-navy-600" />
+          <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-[3px] border-dashed border-ink/40 bg-card px-5 py-4">
+            <EyeOff aria-hidden className="size-5 shrink-0 text-ink-soft" />
             <p className="min-w-56 flex-1 text-sm"><strong>Draft: only admins can see this event.</strong> Add houses, sports and matches, then publish it so visitors can follow along.</p>
             {section !== 'settings' && (
               <Link href={`${path}/settings#publicationState`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Go to publishing<ArrowRight aria-hidden /></Link>
             )}
           </div>
         )}
-        <nav aria-label="Event sections" className="sticky top-0 z-20 -mx-4 mb-8 border-b border-border bg-background/90 px-4 backdrop-blur md:mx-0 md:rounded-2xl md:border md:bg-white md:px-2 md:shadow-sm">
+        <nav aria-label="Event sections" className="sticky top-0 z-20 -mx-4 mb-8 border-b-[3px] border-ink bg-background/90 px-4 backdrop-blur md:mx-0 md:border-[3px] md:bg-card md:px-2">
           <ul className="flex items-stretch gap-1 overflow-x-auto [scrollbar-width:none]">
             {GROUPS.map((g, gi) => (
               <li key={g.label} className={cn('flex shrink-0 items-center gap-1', gi > 0 && 'ml-2 border-l border-border pl-3')}>
@@ -110,7 +110,7 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
                         aria-current={s === section ? 'page' : undefined}
                         className="tab-ink flex h-12 items-center gap-2 px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
                       >
-                        <Icon aria-hidden className={cn('size-4', s === section && 'text-azure-600')} />
+                        <Icon aria-hidden className={cn('size-4', s === section && 'text-accent')} />
                         {SECTIONS[s]}
                       </Link>
                     </li>
@@ -127,7 +127,7 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
               startDate: ev.startDate, endDate: ev.endDate, publicationState: ev.publicationState, lifecycleStatus: ev.lifecycleStatus,
               bannerMediaId: ev.bannerMediaId ? String(ev.bannerMediaId) : null, everPublished: !!ev.firstPublishedAt,
             }} />
-            <section aria-labelledby="danger" className="grid max-w-3xl gap-3 rounded-2xl border border-destructive/30 bg-magenta-100/40 p-6">
+            <section aria-labelledby="danger" className="grid max-w-3xl gap-3 border-[3px] border-destructive/30 bg-magenta-100/40 p-6">
               <h2 id="danger" className="display text-2xl text-destructive">Delete this event</h2>
               <p className="text-sm text-muted-foreground">Removes the event and everything in it for good, including the points history.</p>
               <div><DeleteEvent branchId={branchId} base={base} event={{ id: eventId, name: ev.name }} /></div>
@@ -148,7 +148,7 @@ type EventRow = Awaited<ReturnType<typeof listEvents>>[number];
 export function EventList({ events, base }: { events: EventRow[]; base: string }) {
   if (!events.length)
     return (
-      <div className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center">
+      <div className="border-[3px] border-dashed border-hairline bg-card p-8 text-center">
         <p className="display mb-1 text-2xl">No events yet</p>
         <p className="mb-5 text-muted-foreground">Create one to start adding houses, sports and matches.</p>
         <Link href={`${base}/new`} className={buttonVariants()}><Plus aria-hidden />Create the first event</Link>
@@ -160,11 +160,11 @@ export function EventList({ events, base }: { events: EventRow[]; base: string }
         <li key={String(e._id)}>
           <Link href={`${base}/${e._id}`} className="surface lift group flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg font-bold">{e.name}</span>
-              <span className="text-sm text-muted-foreground">{e.startDate === e.endDate ? formatDay(e.startDate) : `${formatDay(e.startDate)} – ${formatDay(e.endDate)}`}</span>
+              <span className="block text-balance text-lg font-bold leading-snug">{e.name}</span>
+              <span className="mt-1 block font-mono text-xs font-bold uppercase tracking-[0.14em]">{e.startDate === e.endDate ? formatDay(e.startDate) : `${formatDay(e.startDate)} – ${formatDay(e.endDate)}`}</span>
             </span>
             <span className="flex items-center gap-2"><Visibility state={e.publicationState} /><StatusBadge status={e.lifecycleStatus} /></span>
-            <ArrowRight aria-hidden className="size-5 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-azure-600" />
+            <ArrowRight aria-hidden className="size-5 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-accent" />
           </Link>
         </li>
       ))}

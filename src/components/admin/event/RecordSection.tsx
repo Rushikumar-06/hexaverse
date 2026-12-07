@@ -28,7 +28,7 @@ export type Row = { id: string; name: string; values: Record<string, string | nu
 type Scope = { branchId: string; eventId: string };
 
 const toSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-const textareaClass = 'rounded-lg border border-input bg-card px-3 py-2 text-sm aria-invalid:border-destructive';
+const textareaClass = 'rounded-none border-2 border-ink bg-card px-3 py-2 text-sm aria-invalid:border-destructive';
 
 /** FormData → JSON body typed by the field list ('' → null for optional selects and images). */
 function toBody(fields: Field[], f: FormData) {
@@ -52,7 +52,7 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
     if (editing && fl.when === 'frozen')
       return (
         <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint}>
-          <p id={fl.name} className="rounded-lg bg-navy-100/60 px-3 py-2 text-sm">{String(v ?? '')}</p>
+          <p id={fl.name} className="bg-paper-deep px-3 py-2 text-sm">{String(v ?? '')}</p>
         </FormField>
       );
     if (fl.kind === 'image') return <ImageUpload key={fl.name} name={fl.name} label={fl.label} value={(v as string) ?? null} branchId={scope.branchId} eventId={scope.eventId} />;
@@ -64,7 +64,7 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
           {fl.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       )
-      : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-lg border border-input bg-card p-1" />
+      : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-none border-2 border-ink bg-card p-1" />
       : fl.kind === 'slug' ? (
         <Input {...p} value={slug} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and single hyphens" onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} />
       )
@@ -116,7 +116,7 @@ export function RecordSection({
         {!open && <Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button>}
       </div>
       {open && (
-        <form key={formKey} onSubmit={create} className="surface enter grid max-w-2xl gap-5 border-azure-600/40 p-6 shadow-md" aria-label={`Add a ${noun}`}>
+        <form key={formKey} onSubmit={create} className="surface enter grid max-w-2xl gap-5 border-accent/50 p-6" aria-label={`Add a ${noun}`}>
           <h2 className="display text-2xl">Add a {noun}</h2>
           <Fields fields={fields} errors={errors} editing={false} scope={scope} />
           {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
@@ -128,11 +128,11 @@ export function RecordSection({
       )}
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-muted-foreground">{empty}</p>
+        <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-center text-muted-foreground">{empty}</p>
       ) : (
-        <div className="surface min-w-0 overflow-hidden">
+        <div className="surface min-w-0 overflow-x-auto">
           <Table>
-            <TableHeader className="bg-navy-50">
+            <TableHeader className="bg-paper-deep">
               <TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}<TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
             </TableHeader>
             <TableBody>

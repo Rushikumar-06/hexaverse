@@ -29,7 +29,7 @@ export default async function AdminsPage({ searchParams }: PageProps<'/super-adm
         <section aria-labelledby="all" className="min-w-0">
           <h2 id="all" className="display mb-4 text-2xl">All admins <span className="font-sans text-base font-semibold text-muted-foreground">({admins.length})</span></h2>
           {admins.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-muted-foreground">No branch admins yet. Add the first one with the form.</p>
+            <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-center text-muted-foreground">No branch admins yet. Add the first one with the form.</p>
           ) : (
             <div className="surface overflow-hidden">
               <ul className="divide-y divide-border">
@@ -37,14 +37,14 @@ export default async function AdminsPage({ searchParams }: PageProps<'/super-adm
                   const bId = String(a.branchId);
                   const bName = branchName.get(bId) ?? 'Deleted branch';
                   return (
-                    <li key={String(a._id)} data-testid="admin-row" className={`flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 transition-colors hover:bg-navy-50/70 ${a.active ? '' : 'bg-navy-50/60'}`}>
+                    <li key={String(a._id)} data-testid="admin-row" className={`flex flex-wrap items-center gap-x-6 gap-y-3 border-l-4 px-5 py-4 transition-colors hover:bg-paper-deep ${a.active ? 'border-transparent' : 'border-destructive/50 bg-paper-deep/60'}`}>
                       <div className="flex min-w-60 flex-1 items-center gap-3">
-                        <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-bold ${a.active ? 'bg-azure-100 text-azure-700' : 'bg-navy-100 text-muted-foreground'}`}>{a.name.charAt(0).toUpperCase()}</span>
+                        <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center border-2 border-ink text-lg font-bold ${a.active ? 'bg-accent text-ink' : 'bg-paper-deep text-muted-foreground'}`}>{a.name.charAt(0).toUpperCase()}</span>
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-2 font-semibold">
                             {a.name}
                             {a.active
-                              ? <Badge className="bg-navy-100 text-navy-800">Active</Badge>
+                              ? <Badge className="rounded-none border-2 border-ink bg-accent font-mono text-[0.7rem] font-bold tracking-[0.2em] text-ink uppercase">Active</Badge>
                               : <Badge variant="outline" className="border-dashed text-muted-foreground">Deactivated</Badge>}
                           </p>
                           <p className="truncate text-sm text-muted-foreground">{a.email} · <span className="text-foreground">{bName}</span></p>
