@@ -6,7 +6,7 @@ Target: Vercel (app) + MongoDB Atlas (database, Mumbai `ap-south-1`) + Cloudinar
 
 1. Finish `docs/hosting-checks.md` (Atlas transactions, Vercel plan terms, Cloudinary authenticated delivery, load-test permission).
 2. Atlas: create the cluster, a database user with read/write on the app database only, and allow Vercel's egress (Atlas → Network Access). Turn on Atlas backups if the tier allows (see `docs/backup-restore.md`).
-3. Cloudinary: note the cloud name, API key and secret. Images are uploaded as `authenticated` and only served through `/api/public/media/[id]`.
+3. Cloudinary: note the cloud name, API key and secret. Images are uploaded as `authenticated`; `/api/public/media/[id]` checks publication and redirects to a signed Cloudinary URL (published: cached 5 min browser / 10 min CDN).
 
 ## Vercel project
 
