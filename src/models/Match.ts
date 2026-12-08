@@ -2,6 +2,8 @@ import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 import { ROUND_KEYS } from '@/lib/utils';
 
 const { ObjectId } = Schema.Types;
+// A bracket side filled from another match's result.
+const source = new Schema({ matchId: { type: ObjectId, required: true }, take: { type: String, enum: ['winner', 'loser'], required: true } }, { _id: false });
 
 const schema = new Schema(
   {
@@ -16,6 +18,11 @@ const schema = new Schema(
     scheduledAt: { type: Date, required: true },
     winnerHouseId: { type: ObjectId, ref: 'House', default: null },
     status: { type: String, enum: ['upcoming', 'ongoing', 'completed', 'postponed', 'cancelled'], default: 'upcoming' },
+    // Auto-fixture bracket only (slot null = manual match).
+    slot: { type: String, default: null },
+    src1: { type: source, default: null },
+    src2: { type: source, default: null },
+    awarded: { type: [new Schema({ houseId: ObjectId, amount: Number }, { _id: false })], default: undefined }, // final points posted
   },
   { timestamps: true },
 );

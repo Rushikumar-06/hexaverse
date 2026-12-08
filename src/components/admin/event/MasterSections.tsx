@@ -13,6 +13,7 @@ const slugField = (published: boolean, path: string): Field =>
     : { name: 'slug', label: 'Public link', kind: 'slug', required: true, hint: `Part of ${path}. Fixed once the event is first published.` };
 // Distinct starting colours for new houses; admins pick the real house colour.
 const SUGGESTED = ['#155EEF', '#B5179E', '#6A3DF0', '#0B2545', '#5B9BFF', '#F38BE0'];
+const fixtureCount = (n: number) => (n < 2 || n > 8 ? 'no' : n === 2 ? 1 : n === 3 ? 3 : n + 2);
 const excerpt = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 export async function HousesSection({ actor, branchId, eventId, api, published }: SectionProps) {
@@ -40,23 +41,34 @@ export async function HousesSection({ actor, branchId, eventId, api, published }
 }
 
 export async function SportsSection({ actor, branchId, eventId, api, published }: SectionProps) {
-  const sports = await listSports(actor, branchId, eventId);
+  const [sports, houses] = await Promise.all([listSports(actor, branchId, eventId), listHouses(actor, branchId, eventId).then((h) => h.length)]);
   return (
     <RecordSection
       noun="sport" endpoint={`${api}/sports`} scope={{ branchId, eventId }}
       empty="No sports yet. Add any sport this event runs."
-      deleteNote="A sport with matches can’t be deleted until those are removed."
-      columns={['Sport', 'Link', 'About']}
+      deleteNote="Its auto fixtures go with it. A sport with hand-made or played matches can’t be deleted until those are removed."
+      columns={['Sport', 'Link', 'Format', 'About']}
       fields={[
         { name: 'name', label: 'Sport name', required: true, max: 100 },
         slugField(published, 'the sport page link'),
+        { name: 'participation', label: 'Participation', kind: 'select', required: true, initial: 'team', options: [{ value: 'team', label: 'Team (final: 7 / 5 points)' }, { value: 'solo', label: 'Solo (final: 5 / 3 points)' }] },
+        { name: 'categories', label: 'Category (optional)', kind: 'select', options: [{ value: 'mens', label: "Men's" }, { value: 'womens', label: "Women's" }, { value: 'both', label: "Men's and Women's" }] },
+        { name: 'autoFixtures', label: 'Auto fixtures', kind: 'checkbox', hint: `Creates every match for each category (${houses} houses → ${fixtureCount(houses)} matches). Winners move on automatically and the final posts points.` },
+        { name: 'rebuild', label: 'Rebuild fixtures for the current houses', kind: 'checkbox', when: 'edit', hint: 'Only while no fixture match has started. House choices in the fixtures are cleared.' },
         { name: 'imageMediaId', label: 'Image (optional)', kind: 'image', when: 'edit' },
         { name: 'description', label: 'Description (optional)', kind: 'textarea', max: 5000 },
       ]}
       rows={sports.map((s) => ({
         id: id(s), name: s.name,
-        values: { name: s.name, slug: s.slug, description: s.description, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null },
-        cells: [<span key="n" className="font-semibold">{s.name}</span>, s.slug, excerpt(s.description ?? '')],
+        values: {
+          name: s.name, slug: s.slug, description: s.description, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null,
+          participation: s.participation ?? 'team', categories: s.categories ?? null, autoFixtures: String(!!s.autoFixtures),
+        },
+        cells: [
+          <span key="n" className="font-semibold">{s.name}</span>, s.slug,
+          [s.participation === 'solo' ? 'Solo' : 'Team', s.categories && { mens: "Men's", womens: "Women's", both: "Men's & Women's" }[s.categories], s.autoFixtures && 'Auto fixtures'].filter(Boolean).join(' · '),
+          excerpt(s.description ?? ''),
+        ],
       }))}
     />
   );

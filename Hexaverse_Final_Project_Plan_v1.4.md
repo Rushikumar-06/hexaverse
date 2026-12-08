@@ -106,7 +106,7 @@ Fields: sport name, event-scoped slug, image and description. Each match of a sp
 
 ### 5.5 Category And Round
 
-Category and round are fixed options picked on each match, not records that admins create. Category: Men's or Women's. Round: Qualifier, Semi-final or Final. Both are optional. No fixed progression or automatic fixture generation is required.
+Category and round are fixed options picked on each match, not records that admins create. Category: Men's or Women's. Round: Qualifier, Semi-final or Final. Both are optional. A sport can turn on auto fixtures (see 5.6a); otherwise there is no fixed progression.
 
 ### 5.6 Match Management
 
@@ -120,7 +120,11 @@ Fields:
 - Winning house (manually selected; required for completed matches)
 - Match status: Upcoming / Ongoing / Completed / Postponed / Cancelled
 
-The system must support rescheduling by editing the date. All statuses appear in the public matches list and can be filtered. A match is shown as house vs house only: no scores, start or end time, playing area, court-conflict checks or venue map. No automatic brackets or advancement.
+The system must support rescheduling by editing the date. All statuses appear in the public matches list and can be filtered. A match is shown as house vs house only: no scores, start or end time, playing area, court-conflict checks or venue map. Automatic brackets and advancement only for sports with auto fixtures (5.6a).
+
+### 5.6a Auto Fixtures
+
+A sport records solo or team participation, an optional category (Men's, Women's or both) and an auto-fixtures switch. With auto fixtures on, each category gets a generated bracket: Round 1 (two matches) → Winners' match and Losers' match → Qualifier (loser of Winners' v winner of Losers') → Final (winner of Winners' v winner of Qualifier). With 5–8 houses, N−4 Eliminator matches feed Round 1 and the rest get byes; 2 and 3 houses use a shortened bracket; more than 8 is refused. Winners and losers fill the next matches automatically; a result cannot change once the next match has started. Completing the final posts 7 / 5 points (team) or 5 / 3 (solo) to the winner and runner-up; changing or reopening it reverses them. A sport with the same name, participation and an overlapping category cannot be created twice.
 
 ### 5.7 Result Management
 
@@ -602,7 +606,6 @@ Exit criteria: acceptance criteria below pass and the pilot is usable.
 
 - Student, participant or team registrations and accounts
 - Payments, fees, player rosters, player profiles and captain management
-- Automatic fixture generation, brackets or tournament progression
 - More than two houses in a single match
 - Automatic leaderboard points based on match outcomes
 - Separate venue maps or playing-area management directories

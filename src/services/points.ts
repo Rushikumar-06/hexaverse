@@ -1,7 +1,7 @@
 import 'server-only';
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, type ClientSession } from 'mongoose';
 import { z } from 'zod';
-import { House, PointTransaction } from '@/models';
+import { Event, House, PointTransaction } from '@/models';
 import type { PointTransactionDoc } from '@/models/PointTransaction';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
@@ -22,6 +22,29 @@ const receipt = (t: PointTransactionDoc): Receipt => ({
   id: String(t._id), houseId: String(t.houseId), amount: t.amount, reason: t.reason, balanceAfter: t.balanceAfter, requestId: t.requestId, createdAt: t.createdAt as Date,
 });
 
+type Entry = { branchId: string; houseId: string; amount: number; reason: string; requestId: string };
+
+/** One ledger entry inside the caller's transaction (caller has already guarded the event). Bumps the event's points sequence. */
+export async function applyPoints(s: ClientSession, eventId: string, actor: Actor, d: Entry): Promise<PointTransactionDoc> {
+  const ev = (await Event.findOneAndUpdate({ _id: eventId }, { $inc: { pointsSequence: 1 } }, { returnDocument: 'after', session: s }))!;
+  const now = new Date();
+  // The bounds keep the total within 0..MAX_SAFE_INTEGER atomically.
+  const house = await House.findOneAndUpdate(
+    { _id: d.houseId, eventId, totalPoints: { $gte: -d.amount, $lte: MAX - d.amount } },
+    { $inc: { totalPoints: d.amount }, $set: { pointsReachedOrder: ev.pointsSequence, pointsReachedAt: now } },
+    { returnDocument: 'after', session: s },
+  );
+  if (!house) {
+    if (!(await House.exists({ _id: d.houseId, eventId }).session(s))) throw new AppError(404, 'House not found');
+    throw new AppError(400, d.amount < 0 ? 'Rejected: the house total cannot go negative' : 'Rejected: the total would be too large');
+  }
+  const [t] = await PointTransaction.create(
+    [{ ...d, eventId, adminId: actor.id, adminName: actor.name, balanceAfter: house.totalPoints, pointsReachedOrder: ev.pointsSequence }],
+    { session: s },
+  );
+  return t.toObject();
+}
+
 export async function postPoints(actor: Actor, branchId: string, eventId: string, input: unknown): Promise<Receipt> {
   assertBranch(actor, branchId);
   const d = pointsInput.parse(input);
@@ -29,29 +52,14 @@ export async function postPoints(actor: Actor, branchId: string, eventId: string
   const attempt = () =>
     withTx(async (s) => {
       // Scope first: a replay must not answer for an event that is out of scope or being deleted.
-      const ev = await guardEvent(branchId, eventId, s, { pointsSequence: 1 });
+      await guardEvent(branchId, eventId, s);
       const existing = await PointTransaction.findOne({ eventId, requestId: d.requestId }).session(s).lean();
       if (existing) {
         const same = String(existing.adminId) === actor.id && String(existing.houseId) === d.houseId && existing.amount === d.amount && existing.reason === d.reason;
         if (!same) throw new AppError(409, 'This request was already used for a different points entry');
         return receipt(existing);
       }
-      const now = new Date();
-      // The bounds keep the total within 0..MAX_SAFE_INTEGER atomically.
-      const house = await House.findOneAndUpdate(
-        { _id: d.houseId, eventId, totalPoints: { $gte: -d.amount, $lte: MAX - d.amount } },
-        { $inc: { totalPoints: d.amount }, $set: { pointsReachedOrder: ev.pointsSequence, pointsReachedAt: now } },
-        { returnDocument: 'after', session: s },
-      );
-      if (!house) {
-        if (!(await House.exists({ _id: d.houseId, eventId }).session(s))) throw new AppError(404, 'House not found');
-        throw new AppError(400, d.amount < 0 ? 'Rejected: the house total cannot go negative' : 'Rejected: the total would be too large');
-      }
-      const [t] = await PointTransaction.create(
-        [{ branchId, eventId, houseId: d.houseId, amount: d.amount, reason: d.reason, adminId: actor.id, adminName: actor.name, requestId: d.requestId, balanceAfter: house.totalPoints, pointsReachedOrder: ev.pointsSequence }],
-        { session: s },
-      );
-      return receipt(t.toObject());
+      return receipt(await applyPoints(s, eventId, actor, { ...d, branchId }));
     });
   // Two identical submits racing past the lookup: the loser hits the unique index and replays.
   return attempt().catch((e) => ((e as { code?: number })?.code === 11000 ? attempt() : Promise.reject(e)));

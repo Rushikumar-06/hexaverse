@@ -14,7 +14,7 @@ import { ImageUpload } from './ImageUpload';
 export type Field = {
   name: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'select' | 'image';
+  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'select' | 'image' | 'checkbox';
   options?: { value: string; label: string }[];
   required?: boolean;
   max?: number;
@@ -34,6 +34,7 @@ const textareaClass = 'rounded-none border-2 border-ink bg-card px-3 py-2 text-s
 function toBody(fields: Field[], f: FormData) {
   const body: Record<string, unknown> = {};
   for (const fl of fields) {
+    if (fl.kind === 'checkbox') { body[fl.name] = f.has(fl.name); continue; }
     if (!f.has(fl.name)) continue;
     const v = String(f.get(fl.name) ?? '');
     if (fl.kind === 'select' || fl.kind === 'image') body[fl.name] = v === '' ? null : v;
@@ -54,6 +55,15 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
         <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint}>
           <p id={fl.name} className="bg-paper-deep px-3 py-2 text-sm">{String(v ?? '')}</p>
         </FormField>
+      );
+    if (fl.kind === 'checkbox')
+      return (
+        <div key={fl.name} className="grid gap-1.5">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input {...p} type="checkbox" defaultChecked={v === 'true'} className="size-4 accent-ink" />{fl.label}
+          </label>
+          {fl.hint && <p id={`${fl.name}-msg`} className="text-sm text-muted-foreground">{fl.hint}</p>}
+        </div>
       );
     if (fl.kind === 'image') return <ImageUpload key={fl.name} name={fl.name} label={fl.label} value={(v as string) ?? null} branchId={scope.branchId} eventId={scope.eventId} />;
     const control =

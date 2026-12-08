@@ -10,7 +10,7 @@ import { listSports } from '@/services/sports';
 import { listMatchesAdmin, matchFilters } from '@/services/matches';
 import { getLeaderboard, listPoints } from '@/services/points';
 import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
-import { CATEGORIES, ROUNDS } from '@/lib/utils';
+import { CATEGORIES, ROUNDS, slotName } from '@/lib/utils';
 import { HouseName, StatusBadge } from './bits';
 import { DeleteButton } from './DeleteButton';
 import { MatchForm, type MatchRefs } from './MatchForm';
@@ -58,7 +58,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
     const date = toKolkataDate(m.scheduledAt);
     return {
       key: id(m), when: formatDay(date), status: m.status,
-      sport: name(sportM, m.sportId), sub: [m.category && CATEGORIES[m.category], m.round && ROUNDS[m.round]].filter(Boolean).join(' · '),
+      sport: name(sportM, m.sportId), sub: [m.category && CATEGORIES[m.category], m.slot ? slotName(m.slot) : m.round && ROUNDS[m.round]].filter(Boolean).join(' · '),
       sides: <div className="grid gap-1">{side(h1, m.house1Id)}<span className="text-xs text-muted-foreground">vs</span>{side(h2, m.house2Id)}</div>,
       actions: (
         <>
@@ -66,9 +66,10 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
             id: id(m), revision: m.revision, sportId: String(m.sportId), category: m.category ?? null, round: m.round ?? null,
             house1Id: m.house1Id ? String(m.house1Id) : '', house2Id: m.house2Id ? String(m.house2Id) : '', date,
             winnerHouseId: m.winnerHouseId ? String(m.winnerHouseId) : null, status: m.status,
+            slot: m.slot ?? null, fed1: m.src1?.take ?? null, fed2: m.src2?.take ?? null,
           }} />
-          <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
-            description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatDay(date)}. Points already posted stay as they are.`} />
+          {!m.slot && <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
+            description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatDay(date)}. Points already posted stay as they are.`} />}
         </>
       ),
     };

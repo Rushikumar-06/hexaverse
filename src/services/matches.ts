@@ -8,6 +8,7 @@ import { ROUND_KEYS } from '@/lib/utils';
 import { kolkataStart, nextDay, toKolkataDate } from '@/lib/time';
 import { dateSchema, getEventForAdmin } from './events';
 import { assertBranch, guardEvent, inEvent, withTx, type Actor } from './guard';
+import { advance, checkBracketEdit } from './bracket';
 
 // Lower-cased so differently-cased spellings of one ObjectId compare equal.
 const id = z.string().min(1).transform((s) => s.toLowerCase());
@@ -67,7 +68,7 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
   const { revision, ...d } = patchInput.parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
-    const cur = await inEvent<Record<string, unknown> & { revision: number }>(Match, matchId, eventId, s, 'Match');
+    const cur = await inEvent<Record<string, unknown> & { revision: number; slot?: string | null }>(Match, matchId, eventId, s, 'Match');
     const stale = () => new AppError(409, 'This match was changed by someone else. Reload to see the latest version.');
     if (cur.revision !== revision) throw stale();
     const next = settle({
@@ -77,9 +78,13 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
       ...d,
     });
     await validateMatch(next, ev, s);
+    await checkBracketEdit(s, cur as never, next);
     const m = await Match.findOneAndUpdate({ _id: matchId, eventId, revision }, { $set: next, $inc: { revision: 1 } }, { returnDocument: 'after', session: s }).lean();
     if (!m) throw stale();
-    return m;
+    if (!cur.slot) return m;
+    const sport = (await Sport.findById(m.sportId).session(s).lean())!;
+    await advance(s, actor, cur as never, m as never, sport);
+    return (await Match.findById(matchId).session(s).lean())!;
   });
 }
 
@@ -87,7 +92,8 @@ export async function removeMatch(actor: Actor, branchId: string, eventId: strin
   assertBranch(actor, branchId);
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
-    await inEvent(Match, matchId, eventId, s, 'Match');
+    const m = await inEvent<{ slot?: string | null }>(Match, matchId, eventId, s, 'Match');
+    if (m.slot) throw new AppError(400, 'This match is part of auto fixtures. Turn off auto fixtures or delete the sport instead.');
     await Match.deleteOne({ _id: matchId, eventId }, { session: s });
   });
 }

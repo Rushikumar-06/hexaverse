@@ -179,6 +179,43 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(page.getByRole('heading', { name: /Points history/ })).toContainText('(3)');
   if (shots) await page.screenshot({ path: `${shots}/leaderboard.png`, fullPage: true });
 
+  // Auto fixtures: 3 houses → Round 1, Qualifier, Final; results move on; the final posts solo points (5 / 3).
+  await page.getByRole('link', { name: 'Sports', exact: true }).click();
+  await addRecord(page, 'sport', 'Kabaddi', async (f) => {
+    await f.getByLabel('Sport name').fill('Kabaddi');
+    await f.getByLabel('Public link').fill('kabaddi'); // event is published: the link isn't auto-filled
+    await f.getByLabel('Participation').selectOption('solo');
+    await f.getByLabel('Auto fixtures').check();
+  });
+  // Same name + solo/team + category is refused with the reason.
+  await addRecord(page, 'sport', 'Kabaddi', async (f) => {
+    await f.getByLabel('Sport name').fill('kabaddi');
+    await f.getByLabel('Public link').fill('kabaddi-2');
+    await f.getByLabel('Participation').selectOption('solo');
+  });
+  await expect(page.getByRole('form', { name: 'Add a sport' }).getByRole('alert')).toContainText('Kabaddi (Solo, no category) already exists');
+  await page.getByRole('link', { name: 'Matches', exact: true }).click();
+  const fx = (round: string) => page.getByTestId('match-row').filter({ hasText: 'Kabaddi' }).filter({ hasText: round });
+  await expect(page.getByTestId('match-row').filter({ hasText: 'Kabaddi' })).toHaveCount(3);
+  const finish = async (round: string, winner: string, houses: [string?, string?] = []) => {
+    await fx(round).getByRole('button', { name: /Edit/ }).click();
+    if (houses[0]) await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: houses[0] });
+    if (houses[1]) await dlg.getByLabel('House 2', { exact: true }).selectOption({ label: houses[1] });
+    await dlg.getByLabel('Status').selectOption('completed');
+    await dlg.getByLabel('Winner').selectOption({ label: winner });
+    await dlg.getByRole('button', { name: 'Save match' }).click();
+    await expect(fx(round)).toContainText('(winner)');
+  };
+  await finish('Round 1', 'Red House', ['Red House', 'Blue House']);
+  await expect(fx('Qualifier')).toContainText('Blue House');
+  await finish('Qualifier', 'Violet House', [undefined, 'Violet House']);
+  await expect(fx('Final')).toContainText('Violet House');
+  await finish('Final', 'Red House');
+  await page.getByRole('link', { name: 'Leaderboard', exact: true }).click();
+  await expect(board.locator('li').nth(1)).toContainText('Red House');
+  await expect(board.locator('li').nth(1)).toContainText('45');
+  await expect(page.getByText('Kabaddi final: runner-up').filter({ visible: true })).toBeVisible();
+
   if (shots) {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const s of ['matches', 'leaderboard', 'houses']) {

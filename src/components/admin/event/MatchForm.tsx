@@ -18,6 +18,8 @@ export type MatchRefs = {
 export type MatchValues = {
   id: string; revision: number; sportId: string; category: string | null; round: string | null;
   house1Id: string; house2Id: string; date: string; winnerHouseId: string | null; status: string;
+  /** Auto-fixture match: its bracket slot, and per side 'winner'/'loser' when that side fills from an earlier match. */
+  slot?: string | null; fed1?: string | null; fed2?: string | null;
 };
 
 const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['completed', 'Done'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']];
@@ -35,6 +37,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
   const [status, setStatus] = useState(match?.status ?? 'upcoming');
 
   const name = (id: string) => refs.houses.find((h) => h.id === id)?.name ?? '';
+  const fixture = !!match?.slot;
 
   function reset(o: boolean) {
     setOpen(o);
@@ -53,12 +56,16 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
     setErrors({});
     setSummary(null);
     const d = formObject(e.currentTarget);
-    const body = {
+    const body: Record<string, unknown> = {
       sportId: d.sportId, category: d.category || null, round: d.round || null,
       house1Id: d.house1Id || null, house2Id: d.house2Id || null, scheduledAt: `${d.date}T00:00:00+05:30`, status: d.status,
       winnerHouseId: d.status === 'completed' ? d.winnerHouseId || null : null,
       ...(match ? { revision: match.revision } : {}),
     };
+    // Fixture matches keep sport/category/round; fed sides fill themselves.
+    if (fixture) for (const k of ['sportId', 'category', 'round']) delete body[k];
+    if (match?.fed1) delete body.house1Id;
+    if (match?.fed2) delete body.house2Id;
     try {
       await api(match ? `${endpoint}/${match.id}` : endpoint, match ? 'PATCH' : 'POST', body);
       toast.success(match ? 'Match saved' : 'Match scheduled');
@@ -84,32 +91,38 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">{match ? `Edit ${label}` : 'Schedule a match'}</DialogTitle>
             <DialogDescription className="text-foreground/80">
-              Winner and status save together. Points are never added automatically: post them under Leaderboard.
+              {fixture
+                ? 'Auto fixture: the winner and loser move on to their next matches when you save. Completing the final posts the points.'
+                : 'Winner and status save together. Points are never added automatically: post them under Leaderboard.'}
             </DialogDescription>
           </DialogHeader>
           <div className="grid max-h-[65vh] gap-5 overflow-y-auto pr-1">
             <div className="grid gap-4 sm:grid-cols-3">
               <FormField id="sportId" label="Sport" error={errors.sportId}>
-                <select {...fieldProps('sportId', errors)} required value={sportId} onChange={(e) => setSportId(e.target.value)} className={selectClass}>
+                <select {...fieldProps('sportId', errors)} disabled={fixture} required value={sportId} onChange={(e) => setSportId(e.target.value)} className={selectClass}>
                   <option value="" disabled>Choose…</option>
                   {refs.sports.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </FormField>
               <FormField id="category" label="Category (optional)" error={errors.category}>
-                <select {...fieldProps('category', errors)} defaultValue={match?.category ?? ''} className={selectClass}>
+                <select {...fieldProps('category', errors)} disabled={fixture} defaultValue={match?.category ?? ''} className={selectClass}>
                   <option value="">None</option>
                   {Object.entries(CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </FormField>
               <FormField id="round" label="Round (optional)" error={errors.round}>
-                <select {...fieldProps('round', errors)} defaultValue={match?.round ?? ''} className={selectClass}>
+                <select {...fieldProps('round', errors)} disabled={fixture} defaultValue={match?.round ?? ''} className={selectClass}>
                   <option value="">None</option>
                   {Object.entries(ROUNDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </FormField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {([['house1Id', 'House 1', h1, setH1, h2], ['house2Id', 'House 2', h2, setH2, h1]] as const).map(([hk, hl, val, set, other]) => (
+              {([['house1Id', 'House 1', h1, setH1, h2, match?.fed1], ['house2Id', 'House 2', h2, setH2, h1, match?.fed2]] as const).map(([hk, hl, val, set, other, fed]) => fed ? (
+                <FormField key={hk} id={hk} label={hl} hint={`Filled by the ${fed} of an earlier match.`}>
+                  <p id={hk} className="bg-paper-deep px-3 py-2 text-sm">{name(val) || 'To be decided'}</p>
+                </FormField>
+              ) : (
                 <FormField key={hk} id={hk} label={hl} error={errors[hk]}>
                   <select {...fieldProps(hk, errors)} value={val} onChange={(e) => set(e.target.value)} className={selectClass}>
                     <option value="">To be decided</option>
@@ -121,7 +134,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="status" label="Status" error={errors.status}>
                 <select {...fieldProps('status', errors)} value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
-                  {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {STATUSES.filter(([v]) => !fixture || v !== 'cancelled').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </FormField>
               {status === 'completed' ? (

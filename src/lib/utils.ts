@@ -7,3 +7,12 @@ export const ROUNDS = {
   eliminator: 'Eliminator', 'semi-final': 'Semi-final', final: 'Final',
 } as const;
 export const ROUND_KEYS = Object.keys(ROUNDS) as [keyof typeof ROUNDS, ...(keyof typeof ROUNDS)[]];
+
+/** Auto-fixture bracket positions (stored as match.slot). */
+const SLOTS: Record<string, string> = {
+  E1: 'Eliminator 1', E2: 'Eliminator 2', E3: 'Eliminator 3', E4: 'Eliminator 4', R1: 'Round 1',
+  R1a: 'Round 1 · Match 1', R1b: 'Round 1 · Match 2', WM: "Winners' match", LM: "Losers' match", Q: 'Qualifier', F: 'Final',
+};
+export const slotName = (slot: string) => SLOTS[slot] ?? slot;
+/** Final points by participation: [winner, runner-up]. */
+export const FINAL_POINTS = { team: [7, 5], solo: [5, 3] } as const;
