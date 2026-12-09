@@ -24,9 +24,11 @@ export default async function HousesPage({ params }: PageProps<'/branches/[branc
               className="surface lift group block overflow-hidden"
             >
               {house.logoMediaId ? (
-                <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={80} height={80} sizes="80px" className="team-logo mx-auto mt-4 size-16 md:size-20" />
+                <span className="block h-36 border-b border-hairline bg-white p-2 md:h-44 md:p-3">
+                  <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={176} height={176} sizes="176px" className="h-full w-full bg-white object-contain" />
+                </span>
               ) : (
-                <span aria-hidden className="relative block aspect-[8/3] w-full overflow-hidden" style={{ background: house.colour }}><span className="display absolute right-3 -bottom-4 text-8xl text-white/30">{house.name.charAt(0)}</span><span className="absolute inset-0 bg-[linear-gradient(135deg,rgb(255_255_255/0.2),transparent_55%)]" /></span>
+                <span aria-hidden className="relative block h-36 w-full overflow-hidden border-b border-hairline md:h-44" style={{ background: house.colour }}><span className="display absolute right-3 -bottom-4 text-8xl text-white/30">{house.name.charAt(0)}</span><span className="absolute inset-0 bg-[linear-gradient(135deg,rgb(255_255_255/0.2),transparent_55%)]" /></span>
               )}
               <span className="display flex items-center gap-2 px-4 pt-4 text-2xl">
                 <Swatch colour={house.colour} />

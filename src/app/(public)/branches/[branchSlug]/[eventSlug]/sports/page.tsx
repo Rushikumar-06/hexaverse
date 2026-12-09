@@ -23,19 +23,21 @@ export default async function SportsPage({ params }: PageProps<'/branches/[branc
             <li key={String(s._id)}>
               <Link
                 href={`${base}/sports/${s.slug}`}
-                className="group flex items-center gap-4 surface lift overflow-hidden pr-4"
+                className="group flex items-stretch surface lift overflow-hidden pr-4"
               >
                 {s.imageMediaId ? (
-                  <MediaImg id={s.imageMediaId} alt="" width={112} height={84} sizes="112px" className="h-24 w-32 shrink-0 transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+                  <span className="relative block min-h-28 w-36 shrink-0 self-stretch overflow-hidden border-r border-hairline md:min-h-32 md:w-44">
+                    <MediaImg id={s.imageMediaId} alt="" width={176} height={128} sizes="(min-width: 768px) 176px, 144px" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+                  </span>
                 ) : (
-                  <span aria-hidden className="field flex h-24 w-32 shrink-0 items-center justify-center text-azure-400">
-                    <Volleyball className="size-8" />
+                  <span aria-hidden className="field flex min-h-28 w-36 shrink-0 items-center justify-center border-r border-hairline text-azure-400 md:min-h-32 md:w-44">
+                    <Volleyball className="size-10" />
                   </span>
                 )}
-                <span className="min-w-0 flex-1 py-3">
+                <span className="flex min-w-0 flex-1 items-center px-4 py-3">
                   <span className="display block text-3xl">{s.name}</span>
                 </span>
-                <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                <ChevronRight aria-hidden className="size-5 shrink-0 self-center text-muted-foreground" />
               </Link>
             </li>
           );
