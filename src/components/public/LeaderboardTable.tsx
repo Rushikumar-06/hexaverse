@@ -5,55 +5,40 @@ import { MediaImg, Swatch } from './bits';
 
 type Rows = Awaited<ReturnType<typeof getLeaderboard>>;
 
-/** House standings as a zine table: giant mono ranks, leader on an ink block with an accent rail. */
 export function LeaderboardTable({ rows, base, limit }: { rows: Rows; base: string; limit?: number }) {
   const shown = limit ? rows.slice(0, limit) : rows;
-  const max = Math.max(1, ...rows.map((r) => r.house.totalPoints));
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-[3px] border-ink bg-paper text-left">
+    <div className="overflow-x-auto rounded-lg border border-hairline bg-card">
+      <table className="w-full text-left">
       <caption className="sr-only">House standings by points</caption>
-      <thead className="mono border-b-[3px] border-ink text-[0.6875rem] font-bold tracking-[0.2em] text-ink-soft uppercase">
+      <thead className="border-b border-hairline bg-paper-deep text-sm text-ink-soft">
         <tr>
-          <th scope="col" className="w-20 px-4 py-3 font-bold">Rank</th>
-          <th scope="col" className="font-bold">House</th>
-          <th scope="col" className="px-4 py-3 text-right font-bold">Points</th>
+          <th scope="col" className="w-12 px-2 py-3 text-center md:w-20">Rank</th>
+          <th scope="col" className="px-2">House</th>
+          <th scope="col" className="px-3 text-right md:px-6">Points</th>
         </tr>
       </thead>
-      <tbody className="deal">
+      <tbody>
         {shown.map(({ rank, house }) => {
-          const top = rank === 1;
+          const identity = (
+            <>
+              {house.logoMediaId ? (
+                <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={40} height={40} sizes="40px" className="team-logo size-9 md:size-10" />
+              ) : <Swatch colour={house.colour} />}
+              <span className="min-w-0 break-words">{house.name}</span>
+            </>
+          );
           return (
-            <tr key={String(house._id)} className={cn('group border-b-2 border-ink/15 last:border-b-0', top && 'border-ink bg-ink text-paper')}>
-              <td className="mono relative px-4 py-3 text-2xl font-extrabold">
-                {top && <span aria-hidden className="absolute top-0 left-0 h-full w-1.5 bg-accent" />}
-                <span className={cn('pl-2', top ? 'text-accent' : 'text-ink-soft')}>{rank}</span>
+            <tr key={String(house._id)} className={cn('border-b border-hairline last:border-0', rank === 1 && 'bg-ink text-paper')}>
+              <td className="text-center">
+                <span className={cn('inline-grid size-8 place-items-center rounded-full font-bold tabular-nums', rank === 1 ? 'bg-accent text-ink' : 'text-ink-soft')}>{rank}</span>
               </td>
-              <th scope="row" className="py-4 font-bold">
+              <th scope="row" className="px-2 py-2 text-base md:text-lg">
                 {house.slug ? (
-                <Link href={`${base}/houses/${house.slug}`} className="flex min-h-11 items-center gap-3 text-lg">
-                  {house.logoMediaId ? (
-                    <MediaImg id={house.logoMediaId} alt="" width={40} height={40} sizes="40px" className="size-10 border-2 border-current" />
-                  ) : (
-                    <Swatch colour={house.colour} className="size-5" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 underline-offset-4 group-hover:underline">
-                      {house.name}
-                    </span>
-                    <span aria-hidden className={cn('mt-2 block h-1.5 max-w-60 overflow-hidden rounded-full', top ? 'bg-paper/15' : 'bg-ink/10')}>
-                      <span className="bar-fill block h-full rounded-full" style={{ width: `${(house.totalPoints / max) * 100}%`, background: top ? 'var(--accent)' : (house.colour ?? 'var(--ink)') }} />
-                    </span>
-                  </span>
-                </Link>
-                ) : (
-                <span className="flex min-h-11 items-center gap-3 text-lg">
-                  <Swatch colour={house.colour} className="size-5" />
-                  <span className="min-w-0 flex-1">{house.name}</span>
-                </span>
-                )}
+                  <Link href={`${base}/houses/${house.slug}`} className="flex min-h-11 items-center gap-2 underline-offset-4 hover:underline md:gap-3">{identity}</Link>
+                ) : <span className="flex min-h-11 items-center gap-2">{identity}</span>}
               </th>
-              <td className="mono px-4 py-4 text-right text-xl font-extrabold tabular-nums md:text-2xl">
+              <td className="px-3 text-right font-heading text-3xl font-extrabold tabular-nums md:px-6 md:text-4xl">
                 {house.totalPoints.toLocaleString('en-IN')}
               </td>
             </tr>

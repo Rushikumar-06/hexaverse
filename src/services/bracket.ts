@@ -5,13 +5,13 @@ import type { EventDoc } from '@/models/Event';
 import type { SportDoc } from '@/models/Sport';
 import { AppError } from '@/lib/errors';
 import { kolkataStart } from '@/lib/time';
-import { CATEGORIES, FINAL_POINTS, ROUNDS, slotName } from '@/lib/utils';
+import { CATEGORIES, currentRound, FINAL_POINTS, ROUNDS, slotName } from '@/lib/utils';
 import { applyPoints } from './points';
 import type { Actor } from './guard';
 
 type Cat = keyof typeof CATEGORIES | null;
 type Src = { matchId: Types.ObjectId; take: 'winner' | 'loser' } | null;
-type Plan = { slot: string; round: keyof typeof ROUNDS; src1: Src; src2: Src };
+type Plan = { slot: string; round: keyof typeof ROUNDS | null; src1: Src; src2: Src };
 
 /** 'both' → both categories; null → one bracket with no category. */
 export const expandCategories = (c: string | null | undefined): Cat[] => (c === 'both' ? ['mens', 'womens'] : [(c ?? null) as Cat]);
@@ -20,7 +20,7 @@ const MAX_HOUSES = 8;
 
 /**
  * Bracket for n houses. 4 houses: R1a, R1b → Winners' (WM) / Losers' (LM) match → Qualifier (L WM v W LM) → Final (W WM v W Q).
- * 5–8: n−4 eliminators feed core slots (s2, s4, s3, s1 in that order); the rest are byes the admin assigns.
+ * 5–8: n−4 opening matches feed core slots (s2, s4, s3, s1 in that order); the rest are byes the admin assigns.
  */
 export function plan(n: number): (Plan & { _id: Types.ObjectId })[] {
   if (n < 2) throw new AppError(400, 'Add at least 2 houses before generating fixtures');
@@ -42,7 +42,7 @@ export function plan(n: number): (Plan & { _id: Types.ObjectId })[] {
   const core: Src[] = [null, null, null, null];
   const elims: Plan[] = [];
   [1, 3, 2, 0].slice(0, n - 4).forEach((pos, i) => {
-    elims.push({ slot: `E${i + 1}`, round: 'eliminator', src1: null, src2: null });
+    elims.push({ slot: `E${i + 1}`, round: null, src1: null, src2: null });
     core[pos] = W(`E${i + 1}`);
   });
   return withIds([
@@ -81,7 +81,7 @@ export async function syncBrackets(s: ClientSession, ev: EventDoc, sport: SportD
 }
 
 type M = {
-  _id: Types.ObjectId; eventId: Types.ObjectId; sportId: Types.ObjectId; category: Cat; slot: string | null; branchId: Types.ObjectId;
+  _id: Types.ObjectId; eventId: Types.ObjectId; sportId: Types.ObjectId; category: Cat; round: unknown; slot: string | null; branchId: Types.ObjectId;
   house1Id: unknown; house2Id: unknown; winnerHouseId: unknown; status: string; revision: number;
   src1?: Src; src2?: Src; awarded?: { houseId: Types.ObjectId; amount: number }[] | null;
 };
@@ -96,7 +96,7 @@ const result = (m: { status: string; winnerHouseId: unknown; house1Id: unknown; 
 /** Bracket rules on an edit, checked before the match is saved. */
 export async function checkBracketEdit(s: ClientSession, cur: M, next: Next) {
   if (!cur.slot) return;
-  if (next.sportId !== String(cur.sportId) || next.category !== (cur.category ?? null) || next.round !== (cur as unknown as { round: unknown }).round)
+  if (next.sportId !== String(cur.sportId) || next.category !== (cur.category ?? null) || next.round !== currentRound(cur.round))
     throw new AppError(400, 'Fixture matches keep their sport, category and round');
   if (next.status === 'cancelled') throw new AppError(400, 'A fixture match can’t be cancelled. Mark it done with the walkover winner instead.');
   for (const side of [1, 2] as const) {

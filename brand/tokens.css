@@ -1,28 +1,25 @@
-/* Hexaverse colour tokens — "brutal sports zine" (merged final: BRUTAL base + NEON mono/ticker + EDITORIAL paper discipline).
-   Paper ground for sunlight legibility; one accent (#FF3D00) owns LIVE/CTAs; house colours stay data-only.
-   Old navy/azure/live scales are kept as aliases so admin surfaces keep compiling; public chrome uses paper/ink/accent. */
-
+/* Hexavers festival palette. */
 :root {
   /* Zine ground + ink */
-  --paper: #FAF7F0;
-  --paper-deep: #F1E9DA;
+  --paper: #FAF6E9;
+  --paper-deep: #EFE9D7;
   --zine-card: #FFFDF8;
-  --ink: #0A0A0A;
-  --ink-block: #101014;
-  --ink-soft: #3F3A33;         /* 7:1+ on paper               */
-  --ink-faint: #8A8172;
+  --ink: #051A2B;
+  --ink-block: #102D42;
+  --ink-soft: #455561;         /* 7:1+ on paper               */
+  --ink-faint: #586974;
   --hairline: #E0D5C1;         /* 1px dividers on paper       */
 
   /* Single accent — owns LIVE, winners, CTAs. Black text on accent ≈ 7:1. */
-  --accent: #FF3D00;
-  --accent-fg: #0A0A0A;
-  --accent-tint: #FFE3D6;
+  --accent: #FFCA18;
+  --accent-fg: #051A2B;
+  --accent-tint: #FFF0AF;
 
   /* Poster rules */
   --rule: 3px solid var(--ink);
   --rule-thin: 2px solid var(--ink);
   --hard: 6px 6px 0 var(--ink);
-  --hard-sm: 4px 4px 0 var(--ink);
+  --hard-sm: 0 5px 16px rgb(5 26 43 / 12%);
 
   /* Midnight navy — legacy aliases (admin + untouched corners) */
   --navy-950: #011931;
@@ -79,7 +76,7 @@
   --destructive: var(--magenta-600);
   --border: var(--hairline);
   --input: var(--ink);
-  --ring: var(--accent);
+  --ring: #AA7900;
   --brand-field: var(--ink);
   --brand-field-foreground: var(--paper);
 
@@ -92,4 +89,4 @@
   --status-success: var(--accent);
 }
 
-::selection { background: var(--accent); color: var(--paper); }
+::selection { background: var(--accent); color: var(--ink); }

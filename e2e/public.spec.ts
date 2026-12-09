@@ -96,7 +96,7 @@ test('draft, removed, mismatched and invalid URLs are 404 and leak nothing', asy
   expect(cross?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   // Public 404s keep the site header.
-  await expect(page.getByRole('link', { name: /Hexaverse/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Hexavers/ }).first()).toBeVisible();
 });
 
 test('completed event stays public', async ({ page }) => {

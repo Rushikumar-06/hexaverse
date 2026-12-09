@@ -202,15 +202,12 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
           ) : (
             <ol className="surface divide-y divide-border overflow-hidden" data-testid="leaderboard">
               {board.map(({ rank, house: h }) => (
-                <li key={String(h._id)} className={cn('grid grid-cols-[3rem_1fr_auto] items-center gap-3 px-5 py-4', rank === 1 && 'border-l-4 border-accent bg-ink text-paper')}>
+                <li key={String(h._id)} className={cn('grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 px-3 md:px-5 py-4', rank === 1 && 'border-l-4 border-accent bg-ink text-paper')}>
                   <span className={cn('mono text-3xl font-extrabold', rank === 1 ? 'text-accent' : 'text-ink-faint')}>{rank}</span>
                   <span className="min-w-0 font-semibold">
                     <HouseName name={h.name} colour={h.colour} />
-                    <span aria-hidden className={cn('mt-2 block h-1.5 max-w-64 overflow-hidden', rank === 1 ? 'bg-paper/10' : 'bg-paper-deep')}>
-                      <span className="bar-fill block h-full" style={{ width: `${(h.totalPoints / Math.max(1, board[0].house.totalPoints)) * 100}%`, background: h.colour }} />
-                    </span>
                   </span>
-                  <span className="display text-3xl">{h.totalPoints}<span className="sr-only"> points</span></span>
+                  <span className="text-right"><strong className="display block text-3xl tabular-nums">{h.totalPoints.toLocaleString('en-IN')}</strong><span className="text-xs">points</span></span>
                 </li>
               ))}
             </ol>

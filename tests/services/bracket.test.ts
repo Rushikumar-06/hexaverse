@@ -39,6 +39,7 @@ test('bracket size by house count', () => {
   // 6 houses: eliminators feed the second slot of each Round 1 match.
   const p = plan(6);
   const by = Object.fromEntries(p.map((m) => [m.slot, m]));
+  expect(by.E1.round).toBeNull();
   expect(String(by.R1a.src2!.matchId)).toBe(String(by.E1._id));
   expect(String(by.R1b.src2!.matchId)).toBe(String(by.E2._id));
   expect(by.R1a.src1).toBeNull();

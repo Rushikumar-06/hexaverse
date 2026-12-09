@@ -35,7 +35,7 @@ export default async function HousePage({ params, searchParams }: Props) {
       <section className="field enter mt-8 flex flex-wrap items-center gap-6 rounded-3xl p-6 shadow-lg md:p-10">
         <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: house.colour }} />
         {house.logoMediaId ? (
-          <MediaImg id={house.logoMediaId} alt={`${house.name} logo`} width={96} height={96} sizes="96px" priority className="size-24 shrink-0 rounded-2xl ring-1 ring-white/20" />
+          <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt={`${house.name} logo`} width={96} height={96} sizes="96px" priority className="team-logo size-24" />
         ) : null}
         <div className="min-w-0 flex-1">
           <h2 className="display flex items-center gap-3 text-5xl md:text-6xl">

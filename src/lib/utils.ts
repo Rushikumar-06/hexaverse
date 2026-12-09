@@ -4,13 +4,17 @@ export { cn } from "cn"
 export const CATEGORIES = { mens: "Men's", womens: "Women's" } as const;
 export const ROUNDS = {
   'round-1': 'Round 1', qualifier: 'Qualifier', 'winners-match': "Winners' match", 'losers-match': "Losers' match",
-  eliminator: 'Eliminator', 'semi-final': 'Semi-final', final: 'Final',
+  final: 'Final',
 } as const;
 export const ROUND_KEYS = Object.keys(ROUNDS) as [keyof typeof ROUNDS, ...(keyof typeof ROUNDS)[]];
 
+export function currentRound(value: unknown): keyof typeof ROUNDS | null {
+  return typeof value === 'string' && Object.hasOwn(ROUNDS, value) ? value as keyof typeof ROUNDS : null;
+}
+
 /** Auto-fixture bracket positions (stored as match.slot). */
 const SLOTS: Record<string, string> = {
-  E1: 'Eliminator 1', E2: 'Eliminator 2', E3: 'Eliminator 3', E4: 'Eliminator 4', R1: 'Round 1',
+  E1: 'Opening match 1', E2: 'Opening match 2', E3: 'Opening match 3', E4: 'Opening match 4', R1: 'Round 1',
   R1a: 'Round 1 · Match 1', R1b: 'Round 1 · Match 2', WM: "Winners' match", LM: "Losers' match", Q: 'Qualifier', F: 'Final',
 };
 export const slotName = (slot: string) => SLOTS[slot] ?? slot;

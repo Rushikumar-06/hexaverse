@@ -97,20 +97,20 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
             )}
           </div>
         )}
-        <nav aria-label="Event sections" className="sticky top-0 z-20 -mx-4 mb-8 border-b-[3px] border-ink bg-background/90 px-4 backdrop-blur md:mx-0 md:border-[3px] md:bg-card md:px-2">
-          <ul className="flex items-stretch gap-1 overflow-x-auto [scrollbar-width:none]">
+        <nav aria-label="Event sections" className="sticky top-0 z-20 -mx-4 mb-5 border-b border-hairline bg-card/95 px-1 backdrop-blur md:mx-0 md:mb-8 md:border md:bg-card md:px-2">
+          <ul className="grid grid-cols-[1fr_1.3fr_1fr_1fr_1fr] items-stretch md:flex md:gap-1 md:overflow-x-auto">
             {GROUPS.map((g, gi) => (
-              <li key={g.label} className={cn('flex shrink-0 items-center gap-1', gi > 0 && 'ml-2 border-l border-border pl-3')}>
+              <li key={g.label} className={cn('contents md:flex md:shrink-0 md:items-center md:gap-1', gi > 0 && 'md:ml-2 md:border-l md:border-border md:pl-3')}>
                 <span aria-hidden className="kicker hidden pr-1 text-[0.625rem] text-muted-foreground 2xl:inline">{g.label}</span>
-                <ul className="flex gap-1">
+                <ul className="contents md:flex md:gap-1">
                   {g.tabs.map(({ id: s, icon: Icon }) => (
                     <li key={s}>
                       <Link
                         href={`${path}/${s}`}
                         aria-current={s === section ? 'page' : undefined}
-                        className="tab-ink flex h-12 items-center gap-2 px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+                        className="tab-ink flex min-h-14 flex-col items-center justify-center gap-1 text-xs md:min-h-12 md:flex-row md:gap-2 md:px-3 md:text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
                       >
-                        <Icon aria-hidden className={cn('size-4', s === section && 'text-accent')} />
+                        <Icon aria-hidden className={cn('size-4', s === section && 'text-ink')} />
                         {SECTIONS[s]}
                       </Link>
                     </li>

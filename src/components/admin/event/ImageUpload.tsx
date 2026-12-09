@@ -42,7 +42,7 @@ export function ImageUpload({ name, label, value, branchId, eventId }: { name: s
       <div className="flex flex-wrap items-center gap-3">
         {id ? (
           // eslint-disable-next-line @next/next/no-img-element -- streamed through the checked media route, not optimisable
-          <img src={`/api/public/media/${id}?w=320`} alt="" className="h-16 w-24 border-2 border-ink bg-paper-deep object-cover" />
+          <img src={`/api/public/media/${id}?w=320`} alt="" className={name === 'logoMediaId' ? 'team-logo size-16' : 'h-16 w-24 border border-hairline object-cover'} />
         ) : (
           <span className="grid h-16 w-24 place-items-center border-2 border-dashed border-hairline text-xs text-muted-foreground">No image</span>
         )}

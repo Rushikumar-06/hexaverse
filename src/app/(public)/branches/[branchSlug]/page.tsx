@@ -57,7 +57,7 @@ export default async function BranchPage({ params }: Props) {
             <span className="kicker">All branches</span>
           </Link>
           <div className="mt-2 flex items-center gap-5">
-            {branch.logoMediaId && <MediaImg id={branch.logoMediaId} alt="" width={80} height={80} sizes="80px" priority className="size-20 shrink-0 rounded-2xl ring-1 ring-white/20" />}
+            {branch.logoMediaId && <MediaImg fallback={branch.name.charAt(0).toUpperCase()} id={branch.logoMediaId} alt="" width={80} height={80} sizes="80px" priority className="team-logo size-20" />}
             <h1 className="display text-[clamp(2.75rem,8vw,6rem)] text-balance">{branch.name}</h1>
           </div>
           {branch.description && <p className="mt-5 max-w-[60ch] text-lg whitespace-pre-wrap text-muted-on-navy">{branch.description}</p>}

@@ -16,7 +16,7 @@ export type EventValues = {
 };
 
 const toSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-const area = 'rounded-none border-2 border-ink bg-card px-3 py-2 text-sm aria-invalid:border-destructive';
+const area = 'rounded-none border-2 border-ink bg-card px-3 py-2 text-base md:text-sm aria-invalid:border-destructive';
 
 export function EventForm({ branchId, base, event, publicPath }: { branchId: string; base: string; event?: EventValues; publicPath: string }) {
   const router = useRouter();
@@ -58,8 +58,8 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
 
   return (
     <form onSubmit={submit} className="grid max-w-3xl gap-6">
-      <fieldset className="grid gap-5 border-[3px] border-ink bg-card p-6">
-      <legend className="display float-left w-full bg-ink px-2 text-2xl text-paper">Basics</legend>
+      <fieldset className="grid gap-5 min-w-0 border border-hairline bg-card p-4 sm:p-6">
+      <legend className="display float-left w-full border-b border-hairline pb-3 text-2xl">Basics</legend>
       <FormField id="name" label="Event name" error={errors.name}>
         <Input {...fieldProps('name', errors)} required maxLength={150} defaultValue={event?.name} autoComplete="off"
           onChange={(e) => { if (!slugTouched) setSlug(toSlug(e.target.value)); }} />
@@ -84,7 +84,7 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
       </div>
       </fieldset>
       {event && (
-        <fieldset className="grid gap-5 border-[3px] border-accent/50 bg-accent-tint/40 p-6 sm:grid-cols-2">
+        <fieldset className="grid gap-5 min-w-0 border border-accent/60 bg-accent-tint/40 p-4 sm:p-6 sm:grid-cols-2">
           <legend className="display float-left w-full text-2xl sm:col-span-2">Publishing</legend>
           <FormField id="publicationState" label="Visibility" hint="Drafts are hidden from the public, including direct links.">
             <select {...fieldProps('publicationState', errors)} defaultValue={event.publicationState} className={selectClass}>
@@ -101,7 +101,7 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
           </FormField>
         </fieldset>
       )}
-      <fieldset className="grid gap-5 border-[3px] border-ink bg-card p-6">
+      <fieldset className="grid gap-5 min-w-0 border border-hairline bg-card p-4 sm:p-6">
       <legend className="display float-left w-full text-2xl">What visitors read</legend>
       {event && <ImageUpload name="bannerMediaId" label="Banner (optional)" value={event.bannerMediaId} branchId={branchId} eventId={event.id} />}
       <FormField id="description" label="Description (optional)" error={errors.description}>
@@ -109,7 +109,7 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
       </FormField>
       </fieldset>
       {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
-      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t-[3px] border-ink bg-background/90 px-4 py-3 backdrop-blur md:mx-0 md:border-[3px] md:bg-card/90 md:px-4">
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-hairline bg-background/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur md:mx-0 md:border-[3px] md:bg-card/90 md:px-4">
         <Button type="submit" size="lg" disabled={pending}>{pending ? 'Saving…' : event ? 'Save changes' : 'Create draft event'}</Button>
         {!event && <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>}
       </div>

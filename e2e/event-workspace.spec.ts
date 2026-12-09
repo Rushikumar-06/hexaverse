@@ -101,7 +101,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('Date').fill('2026-12-11');
   await dlg.getByRole('button', { name: 'Schedule match' }).click();
   await expect(page.getByText('Match scheduled')).toBeVisible();
-  const row = page.getByTestId('match-row');
+  const row = page.getByTestId(/^match-(row|item)$/).filter({ visible: true });
   await expect(row).toContainText("Men's · Final");
   await expect(row).toContainText('Upcoming');
 
@@ -133,7 +133,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('Date').fill('2026-12-11');
   await dlg.getByRole('button', { name: 'Schedule match' }).click();
   await expect(page.getByText('Match scheduled')).toBeVisible();
-  const tbd = page.getByTestId('match-row').filter({ hasText: "Winners' match" });
+  const tbd = row.filter({ hasText: "Winners' match" });
   await expect(tbd).toContainText('TBD');
   // It cannot start until both houses are chosen.
   await tbd.getByRole('button', { name: /Edit/ }).click();
@@ -195,8 +195,8 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   });
   await expect(page.getByRole('form', { name: 'Add a sport' }).getByRole('alert')).toContainText('Kabaddi (Solo, no category) already exists');
   await page.getByRole('link', { name: 'Matches', exact: true }).click();
-  const fx = (round: string) => page.getByTestId('match-row').filter({ hasText: 'Kabaddi' }).filter({ hasText: round });
-  await expect(page.getByTestId('match-row').filter({ hasText: 'Kabaddi' })).toHaveCount(3);
+  const fx = (round: string) => row.filter({ hasText: 'Kabaddi' }).filter({ hasText: round });
+  await expect(row.filter({ hasText: 'Kabaddi' })).toHaveCount(3);
   const finish = async (round: string, winner: string, houses: [string?, string?] = []) => {
     await fx(round).getByRole('button', { name: /Edit/ }).click();
     if (houses[0]) await dlg.getByLabel('House 1', { exact: true }).selectOption({ label: houses[0] });

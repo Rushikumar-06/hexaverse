@@ -11,12 +11,12 @@ const STATUSES = [['upcoming', 'Upcoming'], ['ongoing', 'Live'], ['completed', '
 
 function Field({ label, name, value, options }: { label: string; name: string; value?: string; options: [string, string][] }) {
   return (
-    <label className="grid gap-1.5 text-sm font-bold">
-      <span className="mono text-[0.6875rem] font-bold tracking-[0.2em] uppercase">{label}</span>
+    <label className="grid min-w-0 gap-1.5 text-sm font-bold">
+      <span className="text-sm font-semibold">{label}</span>
       <select
         name={name}
         defaultValue={value ?? ''}
-        className="h-11 w-full border-2 border-ink bg-paper px-3 text-base font-normal text-foreground transition-colors hover:bg-paper-deep"
+        className="h-11 w-full min-w-0 rounded-sm border border-ink-faint bg-card px-3 text-base font-normal text-foreground transition-colors hover:bg-paper-deep"
       >
         <option value="">All</option>
         {options.map(([v, l]) => (
@@ -34,11 +34,11 @@ export function MatchFilters({ lookups, filters, days, action }: { lookups: Look
     <details open={active || undefined} className="group surface overflow-hidden bg-paper">
       <summary className="flex h-12 cursor-pointer list-none items-center gap-2 px-4 text-base font-bold [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal aria-hidden className="size-4" />
-        <span className="mono text-[0.75rem] font-bold tracking-[0.2em] uppercase">Filter matches</span>
+        <span className="text-base font-semibold">Filter matches</span>
         {active && <span className="stamp bg-accent text-ink">{Object.values(filters).filter(Boolean).length} on</span>}
         <ChevronDown aria-hidden className="ml-auto size-5 transition-transform duration-150 group-open:rotate-180" />
       </summary>
-      <form method="get" action={action} className="border-t-[3px] border-ink p-4">
+      <form method="get" action={action} className="border-t border-hairline p-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Field label="Sport" name="sport" value={filters.sport} options={lookups.sports.map((s) => [String(s._id), s.name])} />
           <Field label="Category" name="category" value={filters.category} options={Object.entries(CATEGORIES)} />
@@ -47,8 +47,8 @@ export function MatchFilters({ lookups, filters, days, action }: { lookups: Look
           <Field label="Status" name="status" value={filters.status} options={STATUSES as [string, string][]} />
           <Field label="Day" name="date" value={filters.date} options={days.map((d) => [d, formatDay(d)])} />
         </div>
-        <div className="mt-4 flex items-center gap-3">
-          <button type="submit" className="press mono h-12 border-[3px] border-ink bg-ink px-6 text-sm font-bold tracking-[0.18em] text-paper uppercase">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="submit" className="press h-12 rounded-sm bg-ink px-5 text-base font-semibold text-paper">
             Show matches
           </button>
           {active && (

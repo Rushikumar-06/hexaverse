@@ -51,7 +51,7 @@ export default async function Dashboard() {
             <p className="kicker text-accent">01 — Start here</p>
             <h2 className="display mt-2 text-4xl">Start with a branch</h2>
             <p className="mt-2 max-w-prose text-paper/70">Each branch runs its own events, houses and leaderboard. Create one, then add the admins who will run it.</p>
-            <Link href="/super-admin/branches/new" className={buttonVariants({ size: 'lg', className: 'mt-6' })}><Plus aria-hidden />Create the first branch</Link>
+            <Link href="/super-admin/branches/new" className="press mt-6 inline-flex min-h-12 items-center gap-2 bg-accent px-5 font-bold text-ink hover:bg-paper focus-visible:outline-paper"><Plus aria-hidden />Create the first branch</Link>
           </section>
         ) : (
           <>

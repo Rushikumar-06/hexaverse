@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { House, Match, Sport } from '@/models';
 import type { EventDoc } from '@/models/Event';
 import { AppError } from '@/lib/errors';
-import { ROUND_KEYS } from '@/lib/utils';
+import { currentRound, ROUND_KEYS } from '@/lib/utils';
 import { kolkataStart, nextDay, toKolkataDate } from '@/lib/time';
 import { dateSchema, getEventForAdmin } from './events';
 import { assertBranch, guardEvent, inEvent, withTx, type Actor } from './guard';
@@ -72,7 +72,7 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
     const stale = () => new AppError(409, 'This match was changed by someone else. Reload to see the latest version.');
     if (cur.revision !== revision) throw stale();
     const next = settle({
-      sportId: String(cur.sportId), category: (cur.category ?? null) as Next['category'], round: (cur.round ?? null) as Next['round'],
+      sportId: String(cur.sportId), category: (cur.category ?? null) as Next['category'], round: currentRound(cur.round),
       house1Id: str(cur.house1Id), house2Id: str(cur.house2Id), scheduledAt: cur.scheduledAt as Date,
       winnerHouseId: str(cur.winnerHouseId), status: cur.status as Next['status'],
       ...d,
@@ -111,5 +111,6 @@ export async function listMatchesAdmin(actor: Actor, branchId: string, eventId: 
   for (const k of ['sportId', 'category', 'round', 'status'] as const) if (f[k]) q[k] = f[k];
   if (f.houseId) q.$or = [{ house1Id: f.houseId }, { house2Id: f.houseId }];
   if (f.date) q.scheduledAt = { $gte: kolkataStart(f.date), $lt: kolkataStart(nextDay(f.date)) };
-  return Match.find(q).sort({ scheduledAt: 1, _id: 1 }).lean();
+  const matches = await Match.find(q).sort({ scheduledAt: 1, _id: 1 }).lean();
+  return matches.map(m => ({ ...m, round: currentRound(m.round) }));
 }

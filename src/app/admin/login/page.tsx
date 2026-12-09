@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import logo from '../../../../public/brand/hexaverse-logo.png';
+import logo from '../../../../public/brand/hexaverse-mark.png';
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,12 +20,12 @@ export default function LoginPage() {
           <p className="display mt-4 text-7xl lg:text-8xl">Run the<br />scoreboard.</p>
           <p className="mt-6 max-w-[40ch] text-lg text-paper/70">Schedule matches, record winners and award house points for your branch.</p>
         </div>
-        <p className="kicker text-[0.6875rem] text-paper/70">Hexaverse · NIAT Sports Fest</p>
+        <p className="kicker text-[0.6875rem] text-paper/70">Hexavers · NIAT Sports Fest</p>
       </section>
       <div className="flex flex-col justify-center p-6 md:p-12">
       <div className="enter mx-auto flex w-full max-w-sm flex-col gap-8">
       <div>
-        <Image src={logo} alt="Hexaverse, NIAT Sports Fest" sizes="128px" className="-mt-4 mb-2 h-32 w-auto md:hidden" priority />
+        <Image src={logo} alt="Hexavers, NIAT Sports Fest" sizes="128px" className="-mt-4 mb-2 h-32 w-auto md:hidden" priority />
         <p className="kicker text-ink-soft"><span aria-hidden className="mr-2 inline-block h-2 w-6 bg-accent" />Admins only</p>
         <h1 className="display mt-2 text-5xl">Admin sign in</h1>
       </div>

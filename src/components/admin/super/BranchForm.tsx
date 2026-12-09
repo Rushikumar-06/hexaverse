@@ -46,7 +46,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
   }
 
   return (
-    <form onSubmit={submit} className="surface grid max-w-2xl gap-5 p-6 shadow-sm" noValidate={false}>
+    <form onSubmit={submit} className="surface grid max-w-2xl gap-5 p-4 sm:p-6 shadow-sm" noValidate={false}>
       <FormField id="name" label="Branch name" error={errors.name}>
         <Input
           {...fieldProps('name', errors)} required maxLength={100} defaultValue={branch?.name} autoComplete="off"
@@ -69,11 +69,11 @@ export function BranchForm({ branch }: { branch?: Branch }) {
       <FormField id="description" label="Description (optional)" error={errors.description}>
         <textarea
           {...fieldProps('description', errors)} maxLength={2000} rows={4} defaultValue={branch?.description}
-          className="rounded-none border-2 border-ink bg-card px-3 py-2 text-sm aria-invalid:border-destructive"
+          className="rounded-none border-2 border-ink bg-card px-3 py-2 text-base md:text-sm aria-invalid:border-destructive"
         />
       </FormField>
       {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 border-t border-hairline pt-4">
         <Button type="submit" disabled={pending}>{pending ? 'Saving…' : branch ? 'Save changes' : 'Create branch'}</Button>
         {!branch && <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>}
       </div>

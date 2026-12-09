@@ -42,9 +42,11 @@ test('house or sport from another event → 404', async () => {
 
 test('category and round are fixed choices', async () => {
   const w = await setup();
-  expect(await createMatch(sa, w.b, w.e, { ...w.base, category: 'womens', round: 'semi-final' })).toMatchObject({ category: 'womens', round: 'semi-final' });
+  expect(await createMatch(sa, w.b, w.e, { ...w.base, category: 'womens', round: 'qualifier' })).toMatchObject({ category: 'womens', round: 'qualifier' });
   await expect(createMatch(sa, w.b, w.e, { ...w.base, category: 'mixed' })).rejects.toMatchObject({ name: 'ZodError' });
-  await expect(createMatch(sa, w.b, w.e, { ...w.base, round: 'quarter' })).rejects.toMatchObject({ name: 'ZodError' });
+  for (const round of ['quarter', 'eliminator', 'semi-final']) {
+    await expect(createMatch(sa, w.b, w.e, { ...w.base, round })).rejects.toMatchObject({ name: 'ZodError' });
+  }
 });
 
 test('scheduled outside event dates (Kolkata) → 400 "extend event dates first"', async () => {

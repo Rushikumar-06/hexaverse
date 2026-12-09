@@ -59,7 +59,7 @@ export default async function MatchPage({ params }: Props) {
                   {h ? (
                   <Link href={`${base}/houses/${h.slug}`} className={cn('flex min-h-11 max-w-full min-w-0 items-center gap-3 text-lg font-bold underline-offset-4 hover:underline md:text-2xl', i === 1 && 'flex-row-reverse')}>
                     {h.logoMediaId ? (
-                      <MediaImg id={h.logoMediaId} alt="" width={48} height={48} sizes="48px" priority className="size-10 shrink-0 rounded-lg md:size-12" />
+                      <MediaImg fallback={h.name.charAt(0).toUpperCase()} id={h.logoMediaId} alt="" width={48} height={48} sizes="48px" priority className="team-logo size-10 md:size-12" />
                     ) : (
                       <Swatch colour={h.colour} className="size-4" />
                     )}

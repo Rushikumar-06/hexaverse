@@ -57,8 +57,8 @@ export function Swatch({ colour, className }: { colour?: string; className?: str
 const WIDTHS = [320, 640, 1280];
 
 /** Publication-checked image from the media route, sized by the browser. */
-export function MediaImg({ id, alt, width, height, sizes, className, priority }: {
-  id: Ref; alt: string; width: number; height: number; sizes: string; className?: string; priority?: boolean;
+export function MediaImg({ id, alt, width, height, sizes, className, priority, fallback }: {
+  id: Ref; alt: string; width: number; height: number; sizes: string; className?: string; priority?: boolean; fallback?: string;
 }) {
   if (!id) return null;
   const src = (w: number) => `/api/public/media/${String(id)}?w=${w}`;
@@ -72,6 +72,7 @@ export function MediaImg({ id, alt, width, height, sizes, className, priority }:
       alt={alt}
       width={width}
       height={height}
+      fallback={fallback}
       eager={priority}
       className={className}
     />
