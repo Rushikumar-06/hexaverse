@@ -306,8 +306,10 @@ span.team-logo {
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 220ms; animation-timing-function: var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hl-line, .poster-art, .poster-art-wrap { animation: none !important; }
+  .hl-line, .poster-art, .poster-art-wrap, .sport-float { animation: none !important; }
   .tap { transition: none; transform: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+/* Sport icons bob gently. */
+.sport-float { animation: float 5s ease-in-out infinite; }
 @keyframes podium-label { from { opacity: 0; transform: translateY(8px); } }
