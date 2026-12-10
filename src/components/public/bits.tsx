@@ -79,6 +79,28 @@ export function MediaImg({ id, alt, width, height, sizes, className, priority, f
   );
 }
 
+export function HouseLogo({ house, size, priority }: {
+  house?: { name: string; colour?: string; logoMediaId?: Ref } | null;
+  size: number;
+  priority?: boolean;
+}) {
+  const initial = house?.name.trim().charAt(0).toUpperCase() || '?';
+  if (house?.logoMediaId) {
+    return (
+      <span className="block shrink-0" style={{ width: size, height: size, fontSize: size * 0.45 }}>
+        <MediaImg id={house.logoMediaId} alt="" fallback={initial} width={size} height={size} sizes={`${size}px`} priority={priority}
+          className="grid size-full place-items-center rounded-lg border border-white/15 bg-white object-contain p-[8%] font-display text-on-gold" />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-lg border border-white/20 bg-raised font-display text-white"
+      style={{ width: size, height: size, borderBottomColor: house?.colour, fontSize: size * 0.45 }}>
+      {initial}
+    </span>
+  );
+}
+
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="rounded-lg bg-surface px-6 py-14 text-center ring-1 ring-white/6">

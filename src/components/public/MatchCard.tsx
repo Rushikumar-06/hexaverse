@@ -3,9 +3,8 @@ import { ArrowUpRight, CalendarDays, Trophy } from 'lucide-react';
 import { cn } from 'cn';
 import { formatDay, toKolkataDate } from '@/lib/time';
 import { CATEGORIES, ROUNDS, slotName } from '@/lib/utils';
-import { MatchStatus, MediaImg, Swatch, type Index } from './bits';
+import { HouseLogo, MatchStatus, type Index } from './bits';
 import { LinkPending } from './LinkPending';
-import { SportIcon } from '@/components/fest/SportIcon';
 import { Rise } from '@/components/fest/motion';
 
 type Ref = { toString(): string } | null | undefined;
@@ -25,11 +24,7 @@ function Side({ id, m, ix }: { id: Ref; m: PublicMatch; ix: Index }) {
   const won = decided && String(m.winnerHouseId) === String(id);
   return (
     <div className={cn('flex min-h-12 items-center gap-3', decided && !won && 'text-muted')}>
-      {house?.logoMediaId ? (
-        <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={40} height={40} sizes="40px" className="team-logo size-10" />
-      ) : (
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-raised"><Swatch colour={house?.colour} className="size-4" /></span>
-      )}
+      <HouseLogo house={house} size={40} />
       <span className={cn('min-w-0 flex-1 text-lg leading-tight break-words', won ? 'font-black' : 'font-bold')}>{house?.name ?? 'TBD'}</span>
       {won && (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[0.7rem] font-extrabold tracking-[0.12em] text-on-gold uppercase">
@@ -59,9 +54,8 @@ export function MatchCard({ m, ix, base }: { m: PublicMatch; ix: Index; base: st
     >
       <div className="flex items-start justify-between gap-3 px-4 pt-4 md:px-5">
         <div className="min-w-0">
-          <p className={cn('flex items-center gap-2 text-sm font-extrabold tracking-[0.12em] uppercase', live ? 'text-gold' : 'text-muted')}>
-            <SportIcon name={sport?.name ?? ''} className="size-4 shrink-0" />
-            <span className="min-w-0 break-words">{sport?.name ?? 'Match'}</span>
+          <p className={cn('text-sm font-extrabold tracking-[0.12em] break-words uppercase', live ? 'text-gold' : 'text-muted')}>
+            {sport?.name ?? 'Match'}
           </p>
           {details.length > 0 && <p className="mt-1 text-sm text-muted">{details.join(' · ')}</p>}
         </div>

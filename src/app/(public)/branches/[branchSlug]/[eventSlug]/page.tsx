@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, Trophy } from 'lucide-react';
 import { LiveDot } from '@/components/fest/motion';
 import { Chip, chipClass, GoldButton, Panel } from '@/components/fest/Poster';
-import { SportIcon } from '@/components/fest/SportIcon';
 import { cn } from 'cn';
 import { LeaderboardTable } from '@/components/public/LeaderboardTable';
 import { MatchList } from '@/components/public/MatchCard';
@@ -50,7 +49,7 @@ export default async function EventTodayPage({ params, searchParams }: Props) {
         <nav aria-label="Sports" className="-mx-4 mt-6 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
           <ul className="flex gap-2">
             {lookups.sports.map((s) => (
-              <li key={String(s._id)}><Chip href={`${base}/sports/${s.slug}`} icon={<SportIcon name={s.name} />}>{s.name}</Chip></li>
+              <li key={String(s._id)}><Chip href={`${base}/sports/${s.slug}`}>{s.name}</Chip></li>
             ))}
           </ul>
         </nav>

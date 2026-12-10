@@ -11,46 +11,6 @@
   --line: rgb(255 255 255 / 12%);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Legacy aliases mapped onto the new palette (removed in the cleanup task). */
-  --paper: var(--ground);
-  --paper-deep: var(--surface);
-  --zine-card: var(--raised);
-  --ink: var(--text);
-  --ink-block: var(--surface);
-  --ink-soft: var(--muted);
-  --ink-faint: var(--muted);
-  --hairline: var(--line);
-  --accent: var(--gold);
-  --accent-fg: var(--on-gold);
-  --accent-tint: #3A3A3A;
-  --navy-950: var(--ground);
-  --navy-900: var(--ground);
-  --navy-800: var(--surface);
-  --navy-600: var(--raised);
-  --navy-200: var(--muted);
-  --navy-100: var(--raised);
-  --navy-50: var(--surface);
-  --azure-600: var(--gold);
-  --azure-700: var(--gold);
-  --azure-400: var(--gold);
-  --azure-100: var(--raised);
-  --live-600: var(--gold);
-  --live-400: var(--gold);
-  --live-300: var(--gold);
-  --live-100: var(--raised);
-  --magenta-600: var(--danger);
-  --magenta-300: var(--danger);
-  --magenta-100: var(--raised);
-  --ink-muted: var(--muted);
-  --ink-on-navy: var(--text);
-  --muted-on-navy: var(--muted);
-  --border-strong: var(--muted);
-  --hard: 0 12px 32px rgb(0 0 0 / 35%);
-  --hard-sm: 0 6px 18px rgb(0 0 0 / 30%);
-  --shadow-sm: var(--hard-sm);
-  --shadow-md: var(--hard);
-  --shadow-lg: 0 20px 48px rgb(0 0 0 / 40%);
-
   /* shadcn/ui semantic mapping (navy-only world) */
   --background: var(--ground);
   --foreground: var(--text);
@@ -63,21 +23,12 @@
   --secondary: var(--raised);
   --secondary-foreground: var(--text);
   --muted-foreground: var(--muted);
+  --accent: var(--gold);
   --accent-foreground: var(--on-gold);
   --destructive: var(--danger);
   --border: var(--line);
   --input: rgb(255 255 255 / 22%);
   --ring: var(--gold);
-  --brand-field: var(--surface);
-  --brand-field-foreground: var(--text);
-
-  /* Match status — always shown with its text label */
-  --status-upcoming-bg: var(--raised);      --status-upcoming-fg: var(--muted);
-  --status-ongoing-bg:  var(--gold);        --status-ongoing-fg:  var(--on-gold);
-  --status-completed-bg:var(--raised);      --status-completed-fg:var(--text);
-  --status-postponed-bg:transparent;        --status-postponed-fg:var(--muted);
-  --status-cancelled-bg:transparent;        --status-cancelled-fg:var(--muted);
-  --status-success: var(--gold);
 }
 
 ::selection { background: var(--gold); color: var(--on-gold); }

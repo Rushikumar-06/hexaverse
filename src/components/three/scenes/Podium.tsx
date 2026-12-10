@@ -1,13 +1,22 @@
 'use client';
-import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { PodiumSlot } from '@/lib/podium';
 
 const STEP_W = 1.35;
 const GAP = 0.12;
 const MAX_H = 1.9;
+
+type PodiumProps = { slots: PodiumSlot[]; labelsRef: RefObject<HTMLDivElement | null> };
+
+function stepDelay(place: number) {
+  return place === 1 ? 0.35 : place === 2 ? 0.15 : 0;
+}
+
+function stepX(index: number, count: number) {
+  return (index - (count - 1) / 2) * (STEP_W + GAP);
+}
 
 function Step({ slot, x, delay }: { slot: PodiumSlot; x: number; delay: number }) {
   const ref = useRef<THREE.Group>(null);
@@ -33,31 +42,54 @@ function Step({ slot, x, delay }: { slot: PodiumSlot; x: number; delay: number }
           <meshStandardMaterial color="#FFC531" metalness={0.6} roughness={0.3} />
         </mesh>
       </group>
-      <Html position={[0, h + 0.08, 0]} zIndexRange={[10, 0]} style={{ transform: 'translate(-50%, -100%)' }}>
-        <div className="pointer-events-none flex w-36 flex-col items-center pb-1 text-center leading-tight text-white md:w-44" style={{ animation: `podium-label 600ms ${delay + 0.5}s both` }}>
-          <span className="font-display text-4xl text-gold md:text-5xl">{slot.place}</span>
-          <span className="mt-0.5 text-sm font-extrabold break-words md:text-base">{slot.name}</span>
-          <span className="text-xs font-bold text-muted md:text-sm">{slot.points.toLocaleString('en-IN')} pts</span>
-        </div>
-      </Html>
     </group>
   );
 }
 
+// Keep the labels in the page's React root and position them above the canvas.
+export function PodiumLabels({ slots, labelsRef }: PodiumProps) {
+  return (
+    <div ref={labelsRef} aria-hidden className="pointer-events-none invisible absolute inset-0 z-10">
+      {slots.map((slot) => (
+        <div key={slot.place} className="absolute -translate-x-1/2 -translate-y-full">
+          <div className="flex w-36 flex-col items-center pb-1 text-center leading-tight text-white md:w-44" style={{ animation: `podium-label 600ms ${stepDelay(slot.place) + 0.5}s both` }}>
+            <span className="font-display text-4xl text-gold md:text-5xl">{slot.place}</span>
+            <span className="mt-0.5 text-sm font-extrabold break-words md:text-base">{slot.name}</span>
+            <span className="text-xs font-bold text-muted md:text-sm">{slot.points.toLocaleString('en-IN')} pts</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The top three houses on a podium of their colours, rising in. */
-export default function Podium({ slots }: { slots: PodiumSlot[] }) {
+export default function Podium({ slots, labelsRef }: PodiumProps) {
   const camera = useThree((s) => s.camera);
-  useEffect(() => {
+  const size = useThree((s) => s.size);
+  useLayoutEffect(() => {
     camera.position.set(0, 1.9, 5.6);
     camera.lookAt(0, 1.25, 0);
-  }, [camera]);
-  const xs = slots.map((_, i) => (i - (slots.length - 1) / 2) * (STEP_W + GAP));
+    camera.updateMatrixWorld();
+
+    const labels = labelsRef.current;
+    if (!labels) return;
+    const point = new THREE.Vector3();
+    slots.forEach((slot, index) => {
+      const label = labels.children[index];
+      if (!(label instanceof HTMLElement)) return;
+      point.set(stepX(index, slots.length), slot.height * MAX_H + 0.08, 0).project(camera);
+      label.style.left = `${(point.x + 1) * size.width / 2}px`;
+      label.style.top = `${(1 - point.y) * size.height / 2}px`;
+    });
+    labels.style.visibility = 'visible';
+  }, [camera, labelsRef, size, slots]);
   return (
     <>
       <ambientLight intensity={0.8} />
       <directionalLight position={[2, 5, 4]} intensity={2} />
       <pointLight position={[0, 3, 3]} intensity={8} color="#FFC531" />
-      {slots.map((s, i) => <Step key={s.place} slot={s} x={xs[i]} delay={s.place === 1 ? 0.35 : s.place === 2 ? 0.15 : 0} />)}
+      {slots.map((slot, index) => <Step key={slot.place} slot={slot} x={stepX(index, slots.length)} delay={stepDelay(slot.place)} />)}
     </>
   );
 }

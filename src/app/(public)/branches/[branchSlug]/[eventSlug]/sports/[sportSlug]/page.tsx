@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { chipClass } from '@/components/fest/Poster';
-import { SportIcon } from '@/components/fest/SportIcon';
 import { MatchList } from '@/components/public/MatchCard';
 import { Pager } from '@/components/public/Pager';
 import { Empty, indexLookups, MediaImg, PageTitle, Prose } from '@/components/public/bits';
@@ -35,7 +34,6 @@ export default async function SportPage({ params, searchParams }: Props) {
       <Link href={`${base}/sports`} className="group mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-[0.14em] text-gold uppercase hover:text-white">
         <ArrowLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-1" /> All sports
       </Link>
-      {/* The sport's poster: big icon and name on a surface band; the image bleeds in from the right when there is one. */}
       <section className="relative isolate mt-2 overflow-hidden rounded-lg bg-surface ring-1 ring-white/8">
         {sport.imageMediaId && (
           <div className="absolute inset-y-0 right-0 -z-10 w-full md:w-3/5">
@@ -43,19 +41,14 @@ export default async function SportPage({ params, searchParams }: Props) {
             <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-surface via-surface/60 to-transparent" />
           </div>
         )}
-        <div className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:gap-8 md:p-10">
-          <span aria-hidden className="sport-float grid size-24 shrink-0 place-items-center rounded-3xl bg-gold text-on-gold shadow-[0_16px_40px_rgb(255_197_49/0.3)] md:size-32">
-            <SportIcon name={sport.name} className="size-14 md:size-18" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-extrabold tracking-[0.16em] text-gold uppercase">{sport.participation === 'solo' ? 'Individual' : 'Team'} sport</p>
-            <h2 className="display mt-2 text-[clamp(2.75rem,8vw,5rem)] leading-[0.92] break-words text-balance">{sport.name}</h2>
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Categories">
-              {Object.entries(CATEGORIES).map(([c, label]) => (
-                <li key={c}><Link href={`${base}/matches?sport=${String(sport._id)}&category=${c}`} className={chipClass()}>{label}</Link></li>
-              ))}
-            </ul>
-          </div>
+        <div className="p-6 md:p-10">
+          <p className="text-sm font-extrabold tracking-[0.16em] text-gold uppercase">{sport.participation === 'solo' ? 'Individual' : 'Team'} sport</p>
+          <h2 className="display mt-2 text-[clamp(2.75rem,8vw,5rem)] leading-[0.92] break-words text-balance">{sport.name}</h2>
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Categories">
+            {Object.entries(CATEGORIES).map(([c, label]) => (
+              <li key={c}><Link href={`${base}/matches?sport=${String(sport._id)}&category=${c}`} className={chipClass()}>{label}</Link></li>
+            ))}
+          </ul>
         </div>
         {sport.description && <div className="border-t border-white/8 px-6 py-5 text-muted md:px-10"><Prose text={sport.description} /></div>}
       </section>

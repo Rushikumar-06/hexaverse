@@ -4,11 +4,10 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarDays, Trophy } from 'lucide-react';
 import { cn } from 'cn';
 import { LiveDot } from '@/components/fest/motion';
-import { SportIcon } from '@/components/fest/SportIcon';
 import { matchTitle } from '@/components/public/MatchCard';
 import { RefreshButton } from '@/components/public/RefreshButton';
 import { ShareButton } from '@/components/public/ShareButton';
-import { indexLookups, MatchStatus, MediaImg } from '@/components/public/bits';
+import { HouseLogo, indexLookups, MatchStatus } from '@/components/public/bits';
 import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
 import { getPublicEvent, getPublicLookups, getPublicMatch } from '@/services/public';
 
@@ -36,7 +35,6 @@ export default async function MatchPage({ params }: Props) {
   const { ev, m, ix, h1, h2 } = d;
   const base = `/branches/${ev.branch.slug}/${ev.slug}`;
   const title = matchTitle(m, ix) || 'Match';
-  const sport = ix.sport.get(String(m.sportId));
   const live = m.status === 'ongoing';
   const decided = m.status === 'completed' && m.winnerHouseId != null;
   const day = toKolkataDate(new Date(m.scheduledAt));
@@ -56,9 +54,8 @@ export default async function MatchPage({ params }: Props) {
       )}
       <article className={cn('mt-4 overflow-hidden rounded-lg bg-surface ring-1', live ? 'ring-gold/60' : 'ring-white/8')}>
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-6 md:px-10 md:pt-8">
-          <h2 className={cn('flex min-w-0 items-center gap-2.5 font-sans text-sm font-extrabold tracking-[0.14em] uppercase', live ? 'text-gold' : 'text-muted')}>
-            <SportIcon name={sport?.name ?? ''} className="size-5 shrink-0" />
-            <span className="min-w-0 break-words">{title}</span>
+          <h2 className={cn('min-w-0 font-sans text-sm font-extrabold tracking-[0.14em] break-words uppercase', live ? 'text-gold' : 'text-muted')}>
+            {title}
           </h2>
           <MatchStatus status={m.status} />
         </header>
@@ -67,23 +64,16 @@ export default async function MatchPage({ params }: Props) {
             const won = decided && String(m.winnerHouseId) === String(id);
             const block = (
               <div className={cn('relative flex h-full min-h-36 flex-col justify-between gap-4 overflow-hidden rounded-lg bg-raised p-5 md:min-h-52 md:p-6', won && 'ring-2 ring-gold', decided && !won && 'opacity-60')}>
-                {/* The house colour block, always beside the name. */}
                 <span aria-hidden className="absolute inset-x-0 top-0 h-2 ring-1 ring-white/20 ring-inset" style={{ background: h?.colour ?? 'transparent' }} />
                 <span className="flex items-center gap-3">
-                  {h?.logoMediaId ? (
-                    <MediaImg fallback={h.name.charAt(0).toUpperCase()} id={h.logoMediaId} alt="" width={56} height={56} sizes="56px" priority className="team-logo size-14" />
-                  ) : (
-                    <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl font-display text-3xl ring-1 ring-white/20" style={{ background: h?.colour ?? 'transparent' }}>
-                      <span className="rounded bg-ground/70 px-1.5 text-white">{(h?.name ?? '?').charAt(0).toUpperCase()}</span>
-                    </span>
-                  )}
-                  {won && (
-                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1.5 text-[0.75rem] font-extrabold tracking-[0.12em] text-on-gold uppercase">
-                      <Trophy aria-hidden className="size-4" /> Winner
-                    </span>
-                  )}
+                  <HouseLogo house={h} size={64} priority />
+                  <span className="display min-w-0 text-[clamp(1.75rem,4vw,2.75rem)] leading-none break-words">{h?.name ?? 'TBD'}</span>
                 </span>
-                <span className="display text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] break-words">{h?.name ?? 'TBD'}</span>
+                {won && (
+                  <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-gold px-3 py-1.5 text-xs font-extrabold tracking-[0.12em] text-on-gold uppercase">
+                    <Trophy aria-hidden className="size-4" /> Winner
+                  </span>
+                )}
               </div>
             );
             return [

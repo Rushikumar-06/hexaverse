@@ -27,22 +27,6 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
         </div>
       </header>
       <div className="flex flex-1 flex-col"><ViewTransition>{children}</ViewTransition></div>
-      <footer className="border-t border-white/8 bg-surface pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:px-6">
-          <div className="flex items-start gap-4">
-            <Image src={mark} alt="" sizes="56px" className="h-14 w-auto shrink-0" />
-            <div>
-              <p className="display text-3xl">{BRAND.name} <span className="text-gold">{BRAND.tagline}</span></p>
-              <p className="mt-2 max-w-[44ch] text-sm leading-relaxed text-muted">
-                Fixtures, results and house standings for every NIAT branch. Results and standings update when you refresh the page.
-              </p>
-            </div>
-          </div>
-          <nav aria-label="Festival index" className="flex flex-wrap gap-x-8 gap-y-3 md:justify-end md:content-start">
-            <Link href="/branches" className="text-sm font-bold tracking-[0.14em] text-white uppercase hover:text-gold">All branches</Link>
-          </nav>
-        </div>
-      </footer>
     </>
   );
 }

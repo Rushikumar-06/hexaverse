@@ -3,15 +3,14 @@ import { cn } from 'cn';
 import type { getLeaderboard } from '@/services/points';
 import { clampPct } from '@/lib/clamp-pct';
 import { CountUp, FillBar } from '@/components/fest/motion';
-import { MediaImg, Swatch } from './bits';
+import { HouseLogo } from './bits';
 
 type Rows = Awaited<ReturnType<typeof getLeaderboard>>;
 
-/** Standings: rank, house (colour beside the name), a bar in the house colour against the leader, and points. */
-/** `compact`: for a narrow side panel — no logo tile, no box of its own. */
+/** Compact standings include a progress bar for the event overview. */
 export function LeaderboardTable({ rows, base, limit, compact }: { rows: Rows; base: string; limit?: number; compact?: boolean }) {
   const shown = limit ? rows.slice(0, limit) : rows;
-  const max = Math.max(0, ...rows.map(({ house }) => house.totalPoints));
+  const max = rows[0]?.house.totalPoints ?? 0;
   return (
     <div className={cn('overflow-hidden', compact ? '-mx-2' : 'rounded-lg bg-surface ring-1 ring-white/6')}>
       <table className="w-full text-left">
@@ -36,21 +35,18 @@ export function LeaderboardTable({ rows, base, limit, compact }: { rows: Rows; b
                 <th scope="row" className="min-w-0 px-3 py-4 text-left font-normal">
                   <span className="sr-only">Rank {rank} of {rows.length}: </span>
                   <span className="flex items-center gap-3">
-                    {compact ? null : house.logoMediaId ? (
-                      <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={48} height={48} sizes="48px" className="team-logo size-11 md:size-12" />
-                    ) : (
-                      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-raised md:size-12"><Swatch colour={house.colour} className="size-5" /></span>
-                    )}
+                    <HouseLogo house={house} size={compact ? 28 : 44} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 text-base font-extrabold md:text-lg">
-                        <Swatch colour={house.colour} className="size-3" />
+                      <span className="block text-base font-extrabold md:text-lg">
                         {house.slug ? (
                           <Link href={`${base}/houses/${house.slug}`} className="min-w-0 break-words underline-offset-4 hover:text-gold hover:underline">{house.name}</Link>
                         ) : <span className="min-w-0 break-words">{house.name}</span>}
                       </span>
-                      <span role="img" aria-label={`${house.name} has ${Math.round(pct)} percent of the leader's points`} className="mt-2 block max-w-72">
-                        <FillBar pct={pct} colour={house.colour} />
-                      </span>
+                      {compact && (
+                        <span role="img" aria-label={`${house.name} has ${Math.round(pct)} percent of the leader's points`} className="mt-2 block max-w-72">
+                          <FillBar pct={pct} colour={house.colour} />
+                        </span>
+                      )}
                       <span className="mt-1.5 block text-xs text-muted md:text-sm">
                         {lead ? `Leading the board · top of ${rows.length}` : `${behind.toLocaleString('en-IN')} pts behind leader`}
                       </span>

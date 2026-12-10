@@ -15,22 +15,22 @@ export const chipClass = (active?: boolean) =>
 export function PosterHero({ eyebrow, lines, sub, actions, art, decor, as = 'h1', compact, children }: {
   eyebrow?: ReactNode; lines: ReactNode[]; sub?: ReactNode; actions?: ReactNode;
   art?: 'athletes' | ReactNode; decor?: ReactNode; as?: 'h1' | 'h2';
-  /** Sub-page hero: no minimum height and a smaller headline, so the content stays near the top. */
+  /** Inner-page heading with smaller type and no background art. */
   compact?: boolean; children?: ReactNode;
 }) {
   return (
-    <section className={`poster-hero relative isolate flex flex-col overflow-hidden bg-ground md:flex-row md:items-center ${compact ? 'md:min-h-[22rem]' : 'md:min-h-[min(78vh,720px)]'}`}>
-      {art && (
-        <div className={`poster-art-wrap ${compact ? 'max-h-[30svh] md:max-h-none' : ''}`}>
+    <section className={`poster-hero relative isolate flex flex-col overflow-hidden bg-ground md:flex-row md:items-center ${compact ? '' : 'md:min-h-[min(78vh,720px)]'}`}>
+      {!compact && art && (
+        <div className="poster-art-wrap">
           <div className="poster-art">{art === 'athletes' ? <div className="poster-athletes" /> : art}</div>
         </div>
       )}
-      {decor && <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 items-center justify-end pr-[4vw] md:flex">{decor}</div>}
-      <div className={`relative mx-auto w-full max-w-6xl px-4 pt-2 md:px-6 ${compact ? 'pb-8 md:py-14' : 'pb-12 md:py-24'}`}>
-        <div className="max-w-[min(100%,40rem)]">
+      {!compact && decor && <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 items-center justify-end pr-[4vw] md:flex">{decor}</div>}
+      <div className={`relative mx-auto w-full max-w-6xl px-4 md:px-6 ${compact ? 'py-4 md:py-6' : 'pt-2 pb-12 md:py-24'}`}>
+        <div className={compact ? undefined : 'max-w-[min(100%,40rem)]'}>
           {eyebrow && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold tracking-[0.16em] text-gold uppercase">{eyebrow}</div>}
-          <HeadlineRise as={as} lines={lines} className={`display mt-4 leading-[0.92] break-words text-white ${compact ? 'text-[clamp(2.75rem,8vw,5rem)]' : 'text-[clamp(3rem,10.5vw,6.5rem)]'}`} />
-          {sub && <div className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted">{sub}</div>}
+          <HeadlineRise as={as} lines={lines} className={`display leading-[0.92] break-words text-white ${compact ? 'mt-2 text-3xl md:text-4xl' : 'mt-4 text-[clamp(3rem,10.5vw,6.5rem)]'}`} />
+          {sub && <div className={`max-w-[46ch] leading-relaxed text-muted ${compact ? 'mt-2 text-base' : 'mt-5 text-lg'}`}>{sub}</div>}
           {actions && <div className="mt-8 flex flex-wrap gap-3">{actions}</div>}
           {children}
         </div>
@@ -64,10 +64,9 @@ export function Panel({ title, icon, action, children, className }: { title?: Re
 }
 
 /** Pill chip: a link when `href` is given; gold when active. */
-export function Chip({ href, active, icon, children, className }: { href?: string; active?: boolean; icon?: ReactNode; children: ReactNode; className?: string }) {
+export function Chip({ href, active, children, className }: { href?: string; active?: boolean; children: ReactNode; className?: string }) {
   const cls = `${chipClass(active)} ${className ?? ''}`;
-  const body = <>{icon && <span className={`[&>svg]:size-4 ${active ? '' : 'text-gold'}`}>{icon}</span>}{children}</>;
-  return href ? <Link href={href} aria-current={active ? 'page' : undefined} className={cls}>{body}</Link> : <span className={cls}>{body}</span>;
+  return href ? <Link href={href} aria-current={active ? 'page' : undefined} className={cls}>{children}</Link> : <span className={cls}>{children}</span>;
 }
 
 /** The main gold pill action. */

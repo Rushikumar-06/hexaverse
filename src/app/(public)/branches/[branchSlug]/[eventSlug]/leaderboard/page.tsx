@@ -2,27 +2,41 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LeaderboardTable } from '@/components/public/LeaderboardTable';
 import { RefreshButton } from '@/components/public/RefreshButton';
-import { Empty, PageTitle, Swatch } from '@/components/public/bits';
-import { LazyScene } from '@/components/three/LazyScene';
+import { Empty, HouseLogo, PageTitle } from '@/components/public/bits';
 import { formatKolkata } from '@/lib/time';
-import { podiumSlots, type PodiumSlot } from '@/lib/podium';
 import { getPublicEvent, getPublicLeaderboard } from '@/services/public';
 
 export const metadata: Metadata = { title: 'Standings' };
 
-/** Flat podium: the still fallback for the 3D one, same steps and names. */
-function FlatPodium({ slots }: { slots: PodiumSlot[] }) {
+type Rows = Awaited<ReturnType<typeof getPublicLeaderboard>>;
+const chartNumber = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 });
+
+function PointsChart({ rows }: { rows: Rows }) {
+  const max = rows[0].house.totalPoints || 1;
   return (
-    <div aria-hidden className="flex h-full items-end justify-center gap-2 px-4 pb-4 md:gap-3">
-      {slots.map((s) => (
-        <div key={s.place} className="flex w-full max-w-40 flex-col items-center text-center">
-          <span className="font-display text-3xl text-gold md:text-4xl">{s.place}</span>
-          <span className="mt-1 flex max-w-full items-center gap-1.5 text-sm font-extrabold break-words md:text-base"><Swatch colour={s.colour} />{s.name}</span>
-          <span className="mb-2 text-xs text-muted">{s.points.toLocaleString('en-IN')} pts</span>
-          <span className="block w-full rounded-t-md border-t-2 border-gold ring-1 ring-white/15" style={{ height: `${s.height * 9}rem`, background: s.colour }} />
-        </div>
-      ))}
-    </div>
+    <figure aria-labelledby="points-chart-title" className="mb-6 rounded-lg bg-surface p-4 ring-1 ring-white/6 md:p-6">
+      <figcaption id="points-chart-title" className="display text-2xl">Points by house</figcaption>
+      <div tabIndex={0} role="group" aria-label="House points columns" className="overflow-x-auto">
+        <ul className="flex gap-2 pt-7 pb-1 md:gap-4">
+          {rows.map(({ house }) => (
+            <li key={String(house._id)} className="min-w-11 flex-1 text-center">
+              <div aria-hidden className="flex h-36 items-end justify-center border-b border-white/20 md:h-44">
+                <div className="relative w-full max-w-24 rounded-t"
+                  style={{ height: `${(house.totalPoints / max) * 100}%`, backgroundColor: house.colour }}>
+                  {house.totalPoints > 0 && <span className="absolute inset-0 rounded-t ring-1 ring-white/30 ring-inset" />}
+                  <span className="absolute inset-x-0 bottom-full mb-1 text-xs font-bold whitespace-nowrap tabular-nums md:text-sm">{chartNumber.format(house.totalPoints)}</span>
+                </div>
+              </div>
+              <div className="mt-2 flex min-w-0 flex-col items-center gap-1.5">
+                <HouseLogo house={house} size={32} />
+                <span className="w-full text-xs font-bold break-words md:text-sm">{house.name}</span>
+                <span className="sr-only">{house.totalPoints.toLocaleString('en-IN')} points</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </figure>
   );
 }
 
@@ -31,19 +45,12 @@ export default async function LeaderboardPage({ params }: PageProps<'/branches/[
   const ev = await getPublicEvent(branchSlug, eventSlug);
   if (!ev) notFound();
   const rows = await getPublicLeaderboard(ev);
-  const slots = podiumSlots(rows.map(({ rank, house }) => ({ rank, name: house.name, colour: house.colour, points: house.totalPoints })));
   return (
     <>
       <PageTitle>Standings</PageTitle>
       {rows.length ? (
         <>
-          <LazyScene
-            scene="podium"
-            props={{ slots }}
-            label={`Podium: ${slots.slice().sort((a, b) => a.place - b.place).map((s) => `${s.place}. ${s.name}`).join(', ')}`}
-            className="mb-6 h-72 overflow-hidden rounded-lg bg-surface ring-1 ring-white/6 md:h-96"
-            fallback={<FlatPodium slots={slots} />}
-          />
+          <PointsChart rows={rows} />
           <LeaderboardTable rows={rows} base={`/branches/${ev.branch.slug}/${ev.slug}`} />
           <div className="mt-3 flex max-w-[65ch] flex-wrap items-center gap-3">
             <p className="text-sm text-muted">

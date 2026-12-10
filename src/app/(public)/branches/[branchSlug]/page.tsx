@@ -23,30 +23,21 @@ const GROUPS = [
 
 type BranchEvent = NonNullable<Awaited<ReturnType<typeof getPublicBranch>>>['events'][number];
 
-/** One event card: banner (or the athletes art), name, dates, lifecycle. Shared by the visible list and the overflow disclosure. */
 function EventCard({ e, status, slug }: { e: BranchEvent; status: string; slug: string }) {
   const live = status === 'ongoing';
   return (
     <Link
       href={`/branches/${slug}/${e.slug}`}
-      className={`tap group relative flex h-full flex-col overflow-hidden rounded-lg bg-surface ring-1 hover:ring-gold/50 ${live ? 'ring-gold/40' : 'ring-white/8'}`}
+      className={`tap group relative flex h-full items-center justify-between gap-4 overflow-hidden rounded-lg bg-surface p-5 ring-1 hover:ring-gold/50 ${live ? 'ring-gold/40' : 'ring-white/8'}`}
     >
-      <span className="relative block aspect-[16/7] overflow-hidden bg-raised">
-        {e.bannerMediaId
-          ? <MediaImg id={e.bannerMediaId} alt="" width={640} height={280} sizes="(min-width: 768px) 50vw, 100vw" className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
-          : <span aria-hidden className="poster-athletes absolute inset-0 opacity-55 transition-transform duration-500 ease-out group-hover:scale-[1.03]" />}
-        <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface via-surface/10 to-transparent" />
-      </span>
-      <span className="relative flex flex-1 items-end justify-between gap-4 p-5 pt-0">
-        <span className="min-w-0">
-          <span className="display -mt-6 block text-3xl leading-[0.95] break-words text-balance md:text-4xl">{e.name}</span>
-          <span className="mt-3 flex flex-wrap items-center gap-3 text-sm font-bold text-muted">
-            <Lifecycle status={status} />
-            {dateRange(e.startDate, e.endDate)}
-          </span>
+      <span className="min-w-0">
+        <span className="display block text-3xl leading-[0.95] break-words text-balance md:text-4xl">{e.name}</span>
+        <span className="mt-3 flex flex-wrap items-center gap-3 text-sm font-bold text-muted">
+          <Lifecycle status={status} />
+          {dateRange(e.startDate, e.endDate)}
         </span>
-        <ArrowUpRight aria-hidden className="size-9 shrink-0 rounded-full bg-raised p-2 text-gold transition-colors group-hover:bg-gold group-hover:text-on-gold" />
       </span>
+      <ArrowUpRight aria-hidden className="size-9 shrink-0 rounded-full bg-raised p-2 text-gold transition-colors group-hover:bg-gold group-hover:text-on-gold" />
       <LinkPending />
     </Link>
   );
@@ -74,10 +65,9 @@ export default async function BranchPage({ params }: Props) {
         }
         lines={[branch.name]}
         sub={branch.description ? <span className="whitespace-pre-wrap">{branch.description}</span> : undefined}
-        art="athletes"
       >
         {branch.logoMediaId && (
-          <MediaImg fallback={branch.name.charAt(0).toUpperCase()} id={branch.logoMediaId} alt="" width={72} height={72} sizes="72px" priority className="team-logo mt-6 size-18" />
+          <MediaImg fallback={branch.name.charAt(0).toUpperCase()} id={branch.logoMediaId} alt="" width={48} height={48} sizes="48px" priority className="team-logo mt-4 size-12" />
         )}
       </PosterHero>
       <div className="mx-auto w-full max-w-6xl px-4 py-12 md:px-6 md:py-16">
