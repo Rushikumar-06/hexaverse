@@ -9,18 +9,18 @@ export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 export function NavLinks({ items }: { items: NavItem[] }) {
   const path = usePathname();
   return (
-    <ul className="flex gap-1 md:flex-col">
+    <ul className="flex gap-1.5 overflow-x-auto lg:flex-col lg:gap-1">
       {items.map(({ href, label, icon }) => {
         const Icon = icons[icon];
         const active = path === href || path.startsWith(href + '/');
         return (
-          <li key={href} className="min-w-0 flex-1 md:flex-none">
+          <li key={href} className="min-w-0 flex-1 lg:flex-none">
             <Link
               href={href}
               aria-current={active ? 'page' : undefined}
-              className="flex h-11 items-center justify-center gap-1.5 rounded-sm px-1 text-sm font-semibold text-muted-foreground md:justify-start md:gap-3 md:px-3.5 transition-[background-color,color,transform] duration-200 hover:translate-x-0.5 hover:bg-paper-deep hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:shadow-[inset_0_-3px_var(--accent)] aria-[current=page]:hover:translate-x-0"
+              className="tap flex h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-bold whitespace-nowrap text-muted transition-colors hover:bg-raised hover:text-white lg:justify-start lg:px-4 aria-[current=page]:bg-gold aria-[current=page]:text-on-gold"
             >
-              <Icon aria-hidden className="size-4" />
+              <Icon aria-hidden className="size-4 shrink-0" />
               {label}
             </Link>
           </li>

@@ -9,6 +9,7 @@ const Scene = dynamic(() => import('./Scene'), { ssr: false });
 
 // Server and incapable devices get `fallback`. Otherwise the scene mounts once the box is within 200px of
 // the viewport, sits over the fallback (no layout shift), and stops rendering when off-screen or hidden.
+// An empty `label` marks the scene decorative (aria-hidden).
 export function LazyScene({ scene, fallback, label, props, className }: {
   scene: SceneName; fallback: ReactNode; label: string; props?: object; className?: string;
 }) {
@@ -32,7 +33,7 @@ export function LazyScene({ scene, fallback, label, props, className }: {
   }, []);
 
   return (
-    <div ref={ref} role="img" aria-label={label} className={`relative ${className ?? ''}`}>
+    <div ref={ref} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className={`relative ${className ?? ''}`}>
       <div aria-hidden={ready} className={`h-full w-full transition-opacity duration-500 ${ready ? 'opacity-0' : ''}`}>{fallback}</div>
       {mount && <Scene scene={scene} props={props} active={onScreen && visible} onReady={() => setReady(true)} />}
     </div>
