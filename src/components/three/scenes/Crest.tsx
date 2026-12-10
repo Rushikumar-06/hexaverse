@@ -1,5 +1,5 @@
 'use client';
-import { useFrame, useLoader } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -75,8 +75,11 @@ function Shuttle({ radius, speed, phase, tilt }: { radius: number; speed: number
 export default function Crest() {
   const group = useRef<THREE.Group>(null);
   const pointer = useRef({ x: 0, y: 0 });
-  const crest = useLoader(THREE.TextureLoader, '/brand/hexaverse-mark.png');
-  useEffect(() => { crest.colorSpace = THREE.SRGBColorSpace; crest.needsUpdate = true; }, [crest]);
+  const crest = useMemo(() => {
+    const t = new THREE.TextureLoader().load('/brand/hexaverse-mark.png');
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
 
   const plate = useMemo(() => {
     const s = new THREE.Shape();
