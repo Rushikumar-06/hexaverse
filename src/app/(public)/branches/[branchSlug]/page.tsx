@@ -34,10 +34,10 @@ function EventCard({ e, status, slug }: { e: BranchEvent; status: string; slug: 
       <span className="relative block aspect-[16/7] overflow-hidden bg-raised">
         {e.bannerMediaId
           ? <MediaImg id={e.bannerMediaId} alt="" width={640} height={280} sizes="(min-width: 768px) 50vw, 100vw" className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
-          : <span aria-hidden className="poster-athletes absolute inset-0 opacity-70 transition-transform duration-500 ease-out group-hover:scale-[1.03]" />}
+          : <span aria-hidden className="poster-athletes absolute inset-0 opacity-55 transition-transform duration-500 ease-out group-hover:scale-[1.03]" />}
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface via-surface/10 to-transparent" />
       </span>
-      <span className="flex flex-1 items-end justify-between gap-4 p-5 pt-0">
+      <span className="relative flex flex-1 items-end justify-between gap-4 p-5 pt-0">
         <span className="min-w-0">
           <span className="display -mt-6 block text-3xl leading-[0.95] break-words text-balance md:text-4xl">{e.name}</span>
           <span className="mt-3 flex flex-wrap items-center gap-3 text-sm font-bold text-muted">
