@@ -307,7 +307,6 @@ span.team-logo {
 
 @media (prefers-reduced-motion: reduce) {
   .hl-line, .poster-art, .poster-art-wrap { animation: none !important; }
-  [data-rise] { opacity: 1 !important; transform: none !important; }
   .tap { transition: none; transform: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

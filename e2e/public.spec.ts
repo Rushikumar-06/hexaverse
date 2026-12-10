@@ -55,8 +55,9 @@ test('anonymous visitor browses home → branch → event → matches → match'
 
 test('filters live in the URL and survive reload and sharing', async ({ page }) => {
   await page.goto(`${A.eventPath}/matches`);
+  await page.getByRole('navigation', { name: 'Sports' }).getByRole('link', { name: 'Volleyball', exact: true }).click();
+  await expect(page).toHaveURL(/sport=[0-9a-f]{24}/);
   await page.getByText('Filter matches').click();
-  await page.getByLabel('Sport').selectOption({ label: 'Volleyball' });
   await page.getByLabel('Status').selectOption({ label: 'Done' });
   await page.getByRole('button', { name: 'Show matches' }).click();
   await expect(page).toHaveURL(/sport=[0-9a-f]{24}/);

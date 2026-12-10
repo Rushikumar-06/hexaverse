@@ -1,5 +1,6 @@
 'use client';
-import { animate, motion, MotionConfig, useInView, useReducedMotion } from 'motion/react';
+import { animate, inView } from 'motion';
+import { MotionConfig, useInView, useReducedMotion } from 'motion/react';
 import { Children, useEffect, useRef, type ReactNode } from 'react';
 import { clampPct } from '@/lib/clamp-pct';
 
@@ -11,14 +12,26 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
+/**
+ * Runs `enter` once when `el` scrolls into view, but only if it starts below the fold: the server HTML is
+ * always visible, so nothing waits for hydration, and on-screen content never flashes.
+ */
+function useEntrance(ref: React.RefObject<HTMLElement | null>, hide: (el: HTMLElement) => void, enter: (el: HTMLElement) => void) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    hide(el);
+    return inView(el, () => { enter(el); }, { margin: '0px 0px -8% 0px' });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /** Fades and rises 40px when scrolled into view, once. */
-export function Rise({ children, delay = 0, as = 'div', className }: { children: ReactNode; delay?: number; as?: 'div' | 'li' | 'section'; className?: string }) {
-  const M = motion[as];
-  return (
-    <M data-rise className={className} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '0px 0px -10% 0px' }} transition={{ duration: 0.7, ease: EASE, delay }}>
-      {children}
-    </M>
-  );
+export function Rise({ children, delay = 0, as: T = 'div', className }: { children: ReactNode; delay?: number; as?: 'div' | 'li' | 'section'; className?: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useEntrance(ref, (el) => { el.style.opacity = '0'; el.style.transform = 'translateY(40px)'; },
+    (el) => animate(el, { opacity: 1, transform: 'translateY(0px)' }, { duration: 0.7, ease: EASE, delay }));
+  return <T ref={ref as never} className={className}>{children}</T>;
 }
 
 /** Children rise 80ms apart. */
@@ -45,18 +58,14 @@ export function CountUp({ value, className }: { value: number; className?: strin
   return <span ref={ref} className={`tabular-nums ${className ?? ''}`}>{fmt(value)}</span>;
 }
 
-/** A bar in `colour` filled to `pct` of the track, growing from zero in view. */
+/** A bar in `colour` filled to `pct` of the track; grows from zero at first paint or when scrolled into view. */
 export function FillBar({ pct, colour, className }: { pct: number; colour: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEntrance(ref, (el) => { el.style.animation = 'none'; el.style.transform = 'scaleX(0)'; },
+    (el) => animate(el, { transform: 'scaleX(1)' }, { duration: 0.9, ease: EASE, delay: 0.1 }));
   return (
     <span aria-hidden className={`block h-2.5 overflow-hidden rounded-full bg-white/10 ${className ?? ''}`}>
-      <motion.span
-        className="block h-full origin-left rounded-full ring-1 ring-white/20 ring-inset"
-        style={{ width: `${clampPct(pct)}%`, background: colour }}
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-      />
+      <span ref={ref} className="bar-fill block h-full rounded-full ring-1 ring-white/20 ring-inset" style={{ width: `${clampPct(pct)}%`, background: colour }} />
     </span>
   );
 }
