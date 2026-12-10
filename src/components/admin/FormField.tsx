@@ -8,9 +8,9 @@ export function FormField({ id, label, hint, error, children }: { id: string; la
       <Label htmlFor={id} className="font-semibold">{label}</Label>
       {children}
       {error ? (
-        <p id={`${id}-msg`} className="text-sm font-semibold text-destructive">{error}</p>
+        <p id={`${id}-msg`} className="text-sm font-semibold text-danger">{error}</p>
       ) : hint ? (
-        <p id={`${id}-msg`} className="text-sm text-muted-foreground">{hint}</p>
+        <p id={`${id}-msg`} className="text-sm text-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -24,4 +24,4 @@ export const fieldProps = (id: string, errors: Record<string, string>) => ({
 });
 
 export const selectClass =
-  'h-11 w-full rounded-none border-2 border-ink bg-card px-3 text-base md:text-sm transition-colors hover:border-ink text-foreground aria-invalid:border-destructive';
+  'h-11 w-full rounded-md border-2 border-white/15 bg-raised px-3 text-base text-white transition-colors outline-none hover:border-white/30 focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm';

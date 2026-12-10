@@ -36,18 +36,18 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); setError(null); }}>
-      <DialogTrigger render={<Button variant={quiet ? 'ghost' : destructive ? 'destructive' : 'outline'} size="sm" className={quiet && destructive ? 'text-muted-foreground hover:bg-magenta-100 hover:text-destructive' : undefined} />}>{trigger}</DialogTrigger>
+      <DialogTrigger render={<Button variant={quiet ? 'ghost' : destructive ? 'destructive' : 'outline'} size="sm" className={quiet && destructive ? 'text-muted hover:bg-danger/10 hover:text-destructive' : undefined} />}>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
+            <DialogTitle className="font-sans text-xl font-extrabold">{title}</DialogTitle>
             <DialogDescription className="text-foreground/80">{description}</DialogDescription>
           </DialogHeader>
           {children}
-          {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
-          <DialogFooter className="border-t-[3px] border-ink bg-paper-deep">
+          {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+          <DialogFooter className="border-t border-white/10 bg-raised">
             <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={pending} className={destructive ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}>
+            <Button type="submit" disabled={pending} className={destructive ? 'bg-danger text-on-gold hover:bg-danger/90' : undefined}>
               {pending ? 'Working…' : confirmLabel}
             </Button>
           </DialogFooter>

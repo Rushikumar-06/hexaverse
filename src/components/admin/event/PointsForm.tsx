@@ -51,16 +51,16 @@ export function PointsForm({ endpoint, houses }: { endpoint: string; houses: { i
     }
   }
 
-  if (!houses.length) return <p className="border-[3px] border-dashed border-hairline bg-card p-6 text-muted-foreground">Add houses first; points are posted to a house.</p>;
+  if (!houses.length) return <p className="rounded-lg border border-dashed border-white/15 bg-surface p-6 text-muted">Add houses first; points are posted to a house.</p>;
 
   return (
-    <form key={formKey} onSubmit={submit} className="surface grid gap-5 p-6 shadow-md" aria-label="Add or deduct points">
-      <h2 className="text-lg font-bold">Add or deduct points</h2>
+    <form key={formKey} onSubmit={submit} className="rounded-lg bg-surface ring-1 ring-white/8 grid gap-5 p-6" aria-label="Add or deduct points">
+      <h2 className="display text-2xl">Add or deduct points</h2>
       <fieldset className="grid gap-1.5">
         <legend className="mb-1.5 text-sm font-semibold">Change</legend>
-        <div className="inline-flex w-fit border-2 border-ink bg-paper-deep p-1">
+        <div className="inline-flex w-fit rounded-full bg-raised p-1">
           {(['add', 'deduct'] as const).map((dir) => (
-            <label key={dir} className="flex h-9 cursor-pointer items-center gap-1.5 px-3 font-mono text-[0.7rem] font-bold tracking-[0.18em] uppercase has-checked:border-2 has-checked:border-ink has-checked:bg-card has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
+            <label key={dir} className="flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[0.7rem] font-bold tracking-[0.18em] uppercase rounded-full has-checked:bg-gold has-checked:text-on-gold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
               <input type="radio" name="direction" value={dir} checked={direction === dir} onChange={() => setDirection(dir)} className="sr-only" />
               {dir === 'add' ? <Plus aria-hidden className="size-4" /> : <Minus aria-hidden className="size-4" />}
               {dir === 'add' ? 'Add' : 'Deduct'}
@@ -82,9 +82,9 @@ export function PointsForm({ endpoint, houses }: { endpoint: string; houses: { i
       <FormField id="reason" label="Reason" error={errors.reason} hint="Shown in the points history. Correct a mistake with a new entry the other way.">
         <Input {...fieldProps('reason', errors)} required maxLength={500} placeholder="e.g. Won the football final" autoComplete="off" />
       </FormField>
-      {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
+      {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}
       <div>
-        <Button type="submit" disabled={pending} className={direction === 'deduct' ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}>
+        <Button type="submit" disabled={pending} className={direction === 'deduct' ? 'bg-danger text-on-gold hover:bg-danger/90' : undefined}>
           {pending ? 'Posting…' : direction === 'add' ? 'Add points' : 'Deduct points'}
         </Button>
       </div>

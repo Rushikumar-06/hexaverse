@@ -12,12 +12,12 @@ const badgeVariants = cva(
         secondary:
           "bg-raised text-white [a]:hover:bg-raised/80",
         destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+          "bg-destructive/10 text-danger focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
         outline:
           "border-white/20 text-white [a]:hover:bg-raised",
         ghost:
           "hover:bg-raised",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-gold underline-offset-4 hover:underline",
       },
     },
     defaultVariants: {

@@ -28,7 +28,7 @@ export type Row = { id: string; name: string; values: Record<string, string | nu
 type Scope = { branchId: string; eventId: string };
 
 const toSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-const textareaClass = 'rounded-none border-2 border-ink bg-card px-3 py-2 text-sm aria-invalid:border-destructive';
+const textareaClass = 'rounded-md border-2 border-white/15 bg-raised px-3 py-2 text-white outline-none hover:border-white/30 focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-ring/50 text-sm aria-invalid:border-destructive';
 
 /** FormData → JSON body typed by the field list ('' → null for optional selects and images). */
 function toBody(fields: Field[], f: FormData) {
@@ -53,16 +53,16 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
     if (editing && fl.when === 'frozen')
       return (
         <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint}>
-          <p id={fl.name} className="bg-paper-deep px-3 py-2 text-sm">{String(v ?? '')}</p>
+          <p id={fl.name} className="rounded-md bg-raised px-3 py-2 text-sm">{String(v ?? '')}</p>
         </FormField>
       );
     if (fl.kind === 'checkbox')
       return (
         <div key={fl.name} className="grid gap-1.5">
           <label className="flex items-center gap-2 text-sm font-semibold">
-            <input {...p} type="checkbox" defaultChecked={v === 'true'} className="size-4 accent-ink" />{fl.label}
+            <input {...p} type="checkbox" defaultChecked={v === 'true'} className="size-4 accent-gold" />{fl.label}
           </label>
-          {fl.hint && <p id={`${fl.name}-msg`} className="text-sm text-muted-foreground">{fl.hint}</p>}
+          {fl.hint && <p id={`${fl.name}-msg`} className="text-sm text-muted">{fl.hint}</p>}
         </div>
       );
     if (fl.kind === 'image') return <ImageUpload key={fl.name} name={fl.name} label={fl.label} value={(v as string) ?? null} branchId={scope.branchId} eventId={scope.eventId} />;
@@ -74,7 +74,7 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
           {fl.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       )
-      : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-none border-2 border-ink bg-card p-1" />
+      : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-md border-2 border-white/20 bg-surface p-1" />
       : fl.kind === 'slug' ? (
         <Input {...p} value={slug} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and single hyphens" onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} />
       )
@@ -122,14 +122,14 @@ export function RecordSection({
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="kicker text-[0.6875rem] text-muted-foreground">{rows.length} {rows.length === 1 ? noun : noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`}</p>
+        <p className="kicker text-[0.6875rem] text-muted">{rows.length} {rows.length === 1 ? noun : noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`}</p>
         {!open && <Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button>}
       </div>
       {open && (
-        <form key={formKey} onSubmit={create} className="surface enter grid max-w-2xl gap-5 border-accent/50 p-6" aria-label={`Add a ${noun}`}>
+        <form key={formKey} onSubmit={create} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-6" aria-label={`Add a ${noun}`}>
           <h2 className="display text-2xl">Add a {noun}</h2>
           <Fields fields={fields} errors={errors} editing={false} scope={scope} />
-          {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
+          {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}
           <div className="flex gap-3">
             <Button type="submit" disabled={pending}>{pending ? 'Saving…' : `Add ${noun}`}</Button>
             {rows.length > 0 && <Button type="button" variant="outline" onClick={() => setOpen(false)}>Close</Button>}
@@ -138,11 +138,11 @@ export function RecordSection({
       )}
 
       {rows.length === 0 ? (
-        <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-center text-muted-foreground">{empty}</p>
+        <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">{empty}</p>
       ) : (
-        <div className="surface min-w-0 overflow-x-auto">
+        <div className="rounded-lg bg-surface ring-1 ring-white/8 min-w-0 overflow-x-auto">
           <Table>
-            <TableHeader className="bg-paper-deep">
+            <TableHeader className="bg-raised">
               <TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}<TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
             </TableHeader>
             <TableBody>

@@ -89,7 +89,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
       <DialogContent className="sm:max-w-2xl">
         <form key={match?.revision} onSubmit={submit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold">{match ? `Edit ${label}` : 'Schedule a match'}</DialogTitle>
+            <DialogTitle className="font-sans text-xl font-extrabold">{match ? `Edit ${label}` : 'Schedule a match'}</DialogTitle>
             <DialogDescription className="text-foreground/80">
               {fixture
                 ? 'Auto fixture: the winner and loser move on to their next matches when you save. Completing the final posts the points.'
@@ -120,7 +120,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
             <div className="grid gap-4 sm:grid-cols-2">
               {([['house1Id', 'House 1', h1, setH1, h2, match?.fed1], ['house2Id', 'House 2', h2, setH2, h1, match?.fed2]] as const).map(([hk, hl, val, set, other, fed]) => fed ? (
                 <FormField key={hk} id={hk} label={hl} hint={`Filled by the ${fed} of an earlier match.`}>
-                  <p id={hk} className="bg-paper-deep px-3 py-2 text-sm">{name(val) || 'To be decided'}</p>
+                  <p id={hk} className="rounded-md bg-raised px-3 py-2 text-sm">{name(val) || 'To be decided'}</p>
                 </FormField>
               ) : (
                 <FormField key={hk} id={hk} label={hl} error={errors[hk]}>
@@ -145,7 +145,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
                   </select>
                 </FormField>
               ) : (
-                match?.status === 'completed' && <p className="self-end border-2 border-hairline bg-accent-tint px-3 py-2 text-sm">Reopening this match clears its winner.</p>
+                match?.status === 'completed' && <p className="self-end rounded-md border border-gold/40 bg-gold/10 px-3 py-2 text-sm">Reopening this match clears its winner.</p>
               )}
             </div>
             <FormField id="date" label="Date" error={errors.scheduledAt} hint={`Within the event: ${refs.startDate} to ${refs.endDate}.`}>
@@ -153,7 +153,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
             </FormField>
           </div>
           {summary && (
-            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm font-semibold text-destructive">
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm font-semibold text-danger">
               {summary}
               {stale && (
                 <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); router.refresh(); }}>
@@ -164,7 +164,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
           )}
           <div className="flex justify-end gap-3 border-t border-border pt-4">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={pending || stale}>{pending ? 'Saving…' : match ? 'Save match' : 'Schedule match'}</Button>
+            <Button type="submit" size="lg" disabled={pending || stale}>{pending ? 'Saving…' : match ? 'Save match' : 'Schedule match'}</Button>
           </div>
         </form>
       </DialogContent>

@@ -46,7 +46,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
   }
 
   return (
-    <form onSubmit={submit} className="surface grid max-w-2xl gap-5 p-4 sm:p-6 shadow-sm" noValidate={false}>
+    <form onSubmit={submit} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-4 sm:p-6 shadow-sm" noValidate={false}>
       <FormField id="name" label="Branch name" error={errors.name}>
         <Input
           {...fieldProps('name', errors)} required maxLength={100} defaultValue={branch?.name} autoComplete="off"
@@ -55,7 +55,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
       </FormField>
       {branch ? (
         <FormField id="slug" label="Public link" hint="Fixed: links to this branch may already be shared.">
-          <p id="slug" className="bg-paper-deep px-3 py-2 font-mono text-sm">/branches/{branch.slug}</p>
+          <p id="slug" className="rounded-md bg-raised px-3 py-2 text-sm">/branches/{branch.slug}</p>
         </FormField>
       ) : (
         <FormField id="slug" label="Public link" error={errors.slug} hint={<>Shown as /branches/<strong>{slug || 'your-branch'}</strong>. Can’t be changed later.</>}>
@@ -69,11 +69,11 @@ export function BranchForm({ branch }: { branch?: Branch }) {
       <FormField id="description" label="Description (optional)" error={errors.description}>
         <textarea
           {...fieldProps('description', errors)} maxLength={2000} rows={4} defaultValue={branch?.description}
-          className="rounded-none border-2 border-ink bg-card px-3 py-2 text-base md:text-sm aria-invalid:border-destructive"
+          className="rounded-md border-2 border-white/20 bg-surface px-3 py-2 text-base md:text-sm aria-invalid:border-destructive"
         />
       </FormField>
-      {summary && <p role="alert" className="text-sm font-semibold text-destructive">{summary}</p>}
-      <div className="flex flex-wrap gap-3 border-t border-hairline pt-4">
+      {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}
+      <div className="flex flex-wrap gap-3 border-t border-white/8 pt-4">
         <Button type="submit" disabled={pending}>{pending ? 'Saving…' : branch ? 'Save changes' : 'Create branch'}</Button>
         {!branch && <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>}
       </div>

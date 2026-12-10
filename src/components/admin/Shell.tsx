@@ -73,7 +73,7 @@ export function Backdrop({ className }: { className?: string }) {
         scene="backdrop"
         label=""
         className="h-full w-full"
-        fallback={<Image src={mark} alt="" sizes="480px" className="ml-auto h-full w-auto object-contain p-6 opacity-60" />}
+        fallback={<Image src={mark} alt="" sizes="480px" className="mx-auto h-full w-auto object-contain p-6 opacity-60" />}
       />
     </div>
   );

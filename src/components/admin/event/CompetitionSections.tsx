@@ -11,6 +11,8 @@ import { listMatchesAdmin, matchFilters } from '@/services/matches';
 import { getLeaderboard, listPoints } from '@/services/points';
 import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
 import { CATEGORIES, ROUNDS, slotName } from '@/lib/utils';
+import { SportIcon } from '@/components/fest/SportIcon';
+import { LiveDot } from '@/components/fest/motion';
 import { HouseName, StatusBadge } from './bits';
 import { DeleteButton } from './DeleteButton';
 import { MatchForm, type MatchRefs } from './MatchForm';
@@ -51,15 +53,15 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
     const won = (hid: unknown) => m.winnerHouseId != null && String(m.winnerHouseId) === String(hid);
     const side = (h: typeof h1, hid: unknown) => (
       <span className={won(hid) ? 'font-bold' : undefined}>
-        {h ? <HouseName name={h.name} colour={h.colour} /> : <span className="text-muted-foreground">TBD</span>}
-        {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-live-600" /><span className="sr-only"> (winner)</span></>}
+        {h ? <HouseName name={h.name} colour={h.colour} /> : <span className="text-muted">TBD</span>}
+        {won(hid) && <><Trophy aria-hidden className="ml-1.5 inline size-4 text-gold" /><span className="sr-only"> (winner)</span></>}
       </span>
     );
     const date = toKolkataDate(m.scheduledAt);
     return {
       key: id(m), when: formatDay(date), status: m.status,
       sport: name(sportM, m.sportId), sub: [m.category && CATEGORIES[m.category], m.slot ? slotName(m.slot) : m.round && ROUNDS[m.round]].filter(Boolean).join(' · '),
-      sides: <div className="grid gap-1">{side(h1, m.house1Id)}<span className="text-xs text-muted-foreground">vs</span>{side(h2, m.house2Id)}</div>,
+      sides: <div className="grid gap-1">{side(h1, m.house1Id)}<span className="text-xs text-muted">vs</span>{side(h2, m.house2Id)}</div>,
       actions: (
         <>
           <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={{
@@ -88,10 +90,10 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       {!ready && (
-        <p className="border-[3px] border-accent/40 bg-accent-tint p-4">
+        <p className="rounded-lg border border-gold/40 bg-gold/10 p-4">
           A match needs at least two houses and one sport. Add them under{' '}
-          <Link href={`${path}/houses`} className="font-semibold text-primary underline underline-offset-4">Houses</Link> and{' '}
-          <Link href={`${path}/sports`} className="font-semibold text-primary underline underline-offset-4">Sports</Link> first.
+          <Link href={`${path}/houses`} className="font-semibold text-gold underline underline-offset-4">Houses</Link> and{' '}
+          <Link href={`${path}/sports`} className="font-semibold text-gold underline underline-offset-4">Sports</Link> first.
         </p>
       )}
 
@@ -105,11 +107,11 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
                 href={chipHref(st)}
                 aria-current={on ? 'true' : undefined}
                 className={cn(
-                  'press inline-flex h-10 shrink-0 items-center gap-2 border-2 px-4 font-mono text-[0.7rem] font-bold tracking-[0.2em] uppercase',
-                  on ? 'border-ink bg-ink text-paper' : 'border-ink bg-card text-muted-foreground hover:text-ink',
+                  'tap inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-bold',
+                  on ? 'bg-gold text-on-gold' : 'bg-raised text-white hover:bg-[#203670]',
                 )}
               >
-                {st === 'ongoing' && <span aria-hidden className={cn('live-dot', on ? 'text-accent' : 'text-accent')} />}
+                {st === 'ongoing' && <LiveDot className={on ? 'text-on-gold' : 'text-gold'} />}
                 {label}
               </Link>
             );
@@ -118,11 +120,11 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
         {ready && <MatchForm endpoint={`${api}/matches`} refs={refs} label="match" />}
       </div>
 
-      <details open={extra > 0 || undefined} className="group surface overflow-hidden">
+      <details open={extra > 0 || undefined} className="group rounded-lg bg-surface ring-1 ring-white/8 overflow-hidden">
         <summary className="flex h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
           <SlidersHorizontal aria-hidden className="size-4" />
           More filters
-          {extra > 0 && <span className="bg-accent-tint px-2 text-xs font-bold text-ink">{extra} on</span>}
+          {extra > 0 && <span className="rounded-full bg-gold px-2 text-xs font-bold text-on-gold">{extra} on</span>}
           <ChevronDown aria-hidden className="ml-auto size-4 transition-transform duration-200 group-open:rotate-180" />
         </summary>
         <form method="get" className="grid min-w-0 grid-cols-2 gap-3 border-t border-border p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
@@ -143,17 +145,17 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
       </details>
 
       {matches.length === 0 ? (
-        <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-center text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">
           {filtered ? 'No matches fit these filters.' : 'No matches scheduled yet.'}
         </p>
       ) : (
         <>
           {/* Phones: one stacked item per match, Edit always in view. */}
-          <ul className="surface divide-y divide-border overflow-hidden sm:hidden">
+          <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden sm:hidden">
             {views.map((v) => (
-              <li key={v.key} data-testid="match-item" className={cn('grid gap-2 border-l-4 p-4', v.status === 'ongoing' ? 'border-accent bg-accent-tint/40' : 'border-transparent')}>
+              <li key={v.key} data-testid="match-item" className={cn('grid gap-2 border-l-4 p-4', v.status === 'ongoing' ? 'border-gold bg-gold/5' : 'border-transparent')}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="text-muted-foreground">{[v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
+                  <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="flex items-center gap-1.5 text-muted"><SportIcon name={v.sport ?? ''} className="size-4 shrink-0 text-gold" />{[v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
                   <StatusBadge status={v.status} />
                 </div>
                 {v.sides}
@@ -161,17 +163,17 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
               </li>
             ))}
           </ul>
-          <div className="surface hidden min-w-0 overflow-x-auto sm:block">
+          <div className="rounded-lg bg-surface ring-1 ring-white/8 hidden min-w-0 overflow-x-auto sm:block">
             <Table>
-              <TableHeader className="bg-paper-deep">
+              <TableHeader className="bg-raised">
                 <TableRow><TableHead>Date</TableHead><TableHead>Match</TableHead><TableHead>Sport</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {views.map((v) => (
-                  <TableRow key={v.key} data-testid="match-row" className={v.status === 'ongoing' ? 'bg-accent-tint/40 hover:bg-accent-tint' : undefined}>
+                  <TableRow key={v.key} data-testid="match-row" className={v.status === 'ongoing' ? 'bg-gold/5 hover:bg-gold/10' : undefined}>
                     <TableCell className="whitespace-nowrap">{v.when}</TableCell>
                     <TableCell className="min-w-48 whitespace-normal">{v.sides}</TableCell>
-                    <TableCell className="whitespace-normal"><p>{v.sport}</p><p className="text-muted-foreground">{v.sub}</p></TableCell>
+                    <TableCell className="whitespace-normal"><p className="flex items-center gap-2 font-semibold"><SportIcon name={v.sport ?? ''} className="size-4 shrink-0 text-gold" />{v.sport}</p><p className="text-muted">{v.sub}</p></TableCell>
                     <TableCell><StatusBadge status={v.status} /></TableCell>
                     <TableCell><div className="flex justify-end gap-2">{v.actions}</div></TableCell>
                   </TableRow>
@@ -196,14 +198,14 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <section aria-labelledby="standings" className="min-w-0">
           <h2 id="standings" className="display mb-1 text-2xl">Standings</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Most points first. On a tie, the house that reached that total first ranks higher.</p>
+          <p className="mb-3 text-sm text-muted">Most points first. On a tie, the house that reached that total first ranks higher.</p>
           {board.length === 0 ? (
-            <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-center text-muted-foreground">No houses yet.</p>
+            <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">No houses yet.</p>
           ) : (
-            <ol className="surface divide-y divide-border overflow-hidden" data-testid="leaderboard">
+            <ol className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden" data-testid="leaderboard">
               {board.map(({ rank, house: h }) => (
-                <li key={String(h._id)} className={cn('grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 px-3 md:px-5 py-4', rank === 1 && 'border-l-4 border-accent bg-ink text-paper')}>
-                  <span className={cn('mono text-3xl font-extrabold', rank === 1 ? 'text-accent' : 'text-ink-faint')}>{rank}</span>
+                <li key={String(h._id)} className={cn('grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 px-3 md:px-5 py-4', rank === 1 && 'border-l-4 border-gold bg-gold/5')}>
+                  <span className={cn('font-display text-3xl', rank === 1 ? 'text-gold' : 'text-muted')}>{rank}</span>
                   <span className="min-w-0 font-semibold">
                     <HouseName name={h.name} colour={h.colour} />
                   </span>
@@ -217,30 +219,30 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
       </div>
 
       <section aria-labelledby="history" className="min-w-0">
-        <h2 id="history" className="display mb-1 text-2xl">Points history <span className="font-normal text-muted-foreground">({ledger.total})</span></h2>
-        <p className="mb-3 text-sm text-muted-foreground">Entries can’t be edited or removed. To correct one, post a new entry the other way.</p>
+        <h2 id="history" className="display mb-1 text-2xl">Points history <span className="font-normal text-muted">({ledger.total})</span></h2>
+        <p className="mb-3 text-sm text-muted">Entries can’t be edited or removed. To correct one, post a new entry the other way.</p>
         {ledger.items.length === 0 ? (
-          <p className="border-[3px] border-dashed border-hairline bg-card p-8 text-center text-muted-foreground">No points posted yet.</p>
+          <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">No points posted yet.</p>
         ) : (
           <>
-          <ul className="surface divide-y divide-border overflow-hidden sm:hidden">
+          <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden sm:hidden">
             {ledger.items.map((t) => {
               const h = house.get(String(t.houseId));
               return (
                 <li key={String(t._id)} className="grid gap-1 p-4 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold">{h ? <HouseName name={h.name} colour={h.colour} /> : 'Deleted house'}</span>
-                    <span className="font-semibold tabular-nums">{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`} <span className="font-normal text-muted-foreground">→ {t.balanceAfter}</span></span>
+                    <span className="font-semibold tabular-nums">{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`} <span className="font-normal text-muted">→ {t.balanceAfter}</span></span>
                   </div>
                   <p>{t.reason}</p>
-                  <p className="text-muted-foreground">{formatKolkata(t.createdAt as Date)} · {t.adminName}</p>
+                  <p className="text-muted">{formatKolkata(t.createdAt as Date)} · {t.adminName}</p>
                 </li>
               );
             })}
           </ul>
-          <div className="surface hidden min-w-0 overflow-x-auto sm:block">
+          <div className="rounded-lg bg-surface ring-1 ring-white/8 hidden min-w-0 overflow-x-auto sm:block">
             <Table>
-              <TableHeader className="bg-paper-deep">
+              <TableHeader className="bg-raised">
                 <TableRow><TableHead>When (IST)</TableHead><TableHead>House</TableHead><TableHead className="text-right">Change</TableHead><TableHead className="text-right">Total after</TableHead><TableHead>Reason</TableHead><TableHead>By</TableHead></TableRow>
               </TableHeader>
               <TableBody>
@@ -250,7 +252,7 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
                     <TableRow key={String(t._id)}>
                       <TableCell>{formatKolkata(t.createdAt as Date)}</TableCell>
                       <TableCell>{h ? <HouseName name={h.name} colour={h.colour} /> : 'Deleted house'}</TableCell>
-                      <TableCell className={cn('text-right font-bold tabular-nums', t.amount > 0 ? 'text-ink' : 'text-destructive')}>{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`}<span className="sr-only">{t.amount > 0 ? ' added' : ' deducted'}</span></TableCell>
+                      <TableCell className={cn('text-right font-bold tabular-nums', t.amount > 0 ? 'text-white' : 'text-danger')}>{t.amount > 0 ? `+${t.amount}` : `−${-t.amount}`}<span className="sr-only">{t.amount > 0 ? 'added' : 'deducted'}</span></TableCell>
                       <TableCell className="text-right tabular-nums">{t.balanceAfter}</TableCell>
                       <TableCell className="max-w-md whitespace-normal">{t.reason}</TableCell>
                       <TableCell>{t.adminName}</TableCell>

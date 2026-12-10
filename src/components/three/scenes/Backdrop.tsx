@@ -22,7 +22,7 @@ export default function Backdrop() {
   const dummy = useMemo(() => new THREE.Object3D(), []);
   // Top-right on tall panels (login art), right-centre on wide header bands.
   const { width, height, aspect } = useThree((st) => st.viewport);
-  const at: [number, number, number] = [width / 2 - 1.6, aspect > 1.5 ? 0 : height / 2 - 1.5, 0];
+  const at: [number, number, number] = aspect > 1.5 ? [width * 0.12, 0, 0] : [width / 2 - 1.6, height / 2 - 1.5, 0];
   useEffect(() => () => tex.dispose(), [tex]);
 
   useFrame(({ clock }) => {
