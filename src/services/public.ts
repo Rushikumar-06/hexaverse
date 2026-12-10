@@ -133,6 +133,13 @@ export async function listPublicMatches(ev: PublicEvent, sp: Record<string, stri
   return { items, total, page: p, pageSize: PAGE_SIZE, filters };
 }
 
+const bracketFixtures = cached('publicBracketFixtures', byEvent, async (eventId: string) => {
+  await connectDb();
+  return Match.find({ eventId, slot: { $type: 'string' } }).sort({ slot: 1, _id: 1 }).select(`${MATCH} src1 src2`).lean();
+});
+
+export const getPublicBracketFixtures = (ev: PublicEvent) => bracketFixtures(String(ev._id));
+
 const TODAY_LIMIT = 20;
 
 /** The event's opening view: live now, the next upcoming, the latest results. */

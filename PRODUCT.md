@@ -27,13 +27,16 @@ See the spec. Out of scope: registrations, rosters, brackets, draws, real-time p
 
 ## Brand Commitments
 - Name: **Hexaverse — NIAT Sports Fest** (never "Hexaverse 3.0" in the UI). Logo: `brand/hexaverse-logo.png` (transparent background with a soft glow; hexagon crest with four sports icons, orbiting arcs, "HEXAVERSE / NIAT SPORTS FEST" wordmark). `public/brand/hexaverse-mark.png` is the crest alone, for small sizes.
-- The logo is used as-is, in full colour. It is the **only** place yellow, red and green appear.
-- The site's own palette must not use yellow, red or green (user rule). Status and error colours use other hues, always with text or icon labels.
+- The logo is used as-is, in full colour.
+- Site palette ("Fest Poster", from the athletes artwork and the crest): ground `#0A1630` navy, surface `#0F1F42`, raised `#17295A`, **gold `#FFC531` accent** (primary actions, active states, live, key headline words), text `#FFFFFF`, muted `#8FA0C8`, error `#FF8FA3` (always with an icon and text). Text on gold is navy. Tokens live in `brand/tokens.css`; `tests/lib/contrast.test.ts` checks AA on every surface.
+- The old "no yellow, red or green in the site palette" rule was dropped on 2026-12-07 (user decision): gold is now the accent.
+- Typography: Anton (display, uppercase, poster headlines) + Archivo 500–900 (UI and body), tabular numbers.
+- No racing motifs (diagonal stripes, timing towers, slanted italic type, red/carbon), no stock gradient blobs or glassmorphism.
 - House colours are admin-entered data and may be any colour (e.g. a real "Red House"). They are always paired with the house name.
 
 ## Evidence on Hand
 - Logo PNG (transparent, trimmed to 1029×1024; crest mark 512×483). No vector or SVG yet.
-- No photography supplied. Typography chosen for the redesign: Big Shoulders (display) + Hanken Grotesk (body).
+- No photography supplied. Typography: Anton (display) + Archivo (body). Athletes artwork: `public/brand/fest-athletes.webp`.
 
 ## Accessibility & Inclusion
 Must be readable on phones in direct sunlight: high contrast (WCAG AA minimum), large touch targets, colour never the only signal.

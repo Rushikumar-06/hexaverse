@@ -18,12 +18,12 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await login(page, SUPER.email, SUPER.password);
   await expect(page).toHaveURL(/\/super-admin\/dashboard$/);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  // Browser surfaces themed from the tokens (--accent, --ink-faint)
+  // Browser surfaces themed from the tokens (--accent, --muted)
   const surf = await page.evaluate(() => {
     const s = getComputedStyle(document.body), probe = document.createElement('i');
     document.body.append(probe);
     const tok = (v: string) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-    const out = [s.caretColor, s.accentColor, s.scrollbarColor, tok('--accent'), tok('--ink-faint')];
+    const out = [s.caretColor, s.accentColor, s.scrollbarColor, tok('--accent'), tok('--muted')];
     probe.remove(); return out;
   });
   expect(surf.slice(0, 3)).toEqual([surf[3], surf[3], `${surf[4]} rgba(0, 0, 0, 0)`]);
@@ -49,10 +49,19 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   await expect(page.getByRole('heading', { name: 'Bengaluru' })).toBeVisible();
 
   // Create an admin for Hyderabad
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/super-admin/admins');
   await page.getByLabel('Full name').fill('Asha Rao');
   await page.getByLabel('Email (used to sign in)').fill('asha@e2e.test');
-  await page.getByLabel('Branch').selectOption({ label: 'Hyderabad Campus' });
+  const branchPicker = page.getByRole('combobox', { name: 'Branch', exact: true });
+  await branchPicker.click();
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeInViewport();
+  const triggerBounds = (await branchPicker.boundingBox())!;
+  const listBounds = (await listbox.boundingBox())!;
+  expect(listBounds.x).toBeGreaterThanOrEqual(triggerBounds.x);
+  expect(listBounds.x + listBounds.width).toBeLessThanOrEqual(triggerBounds.x + triggerBounds.width);
+  await page.getByRole('option', { name: 'Hyderabad Campus' }).click();
   await page.getByLabel('Password').fill('asha-initial-pass');
   await page.getByRole('button', { name: 'Create admin' }).click();
   const row = page.getByTestId('admin-row').filter({ hasText: 'Asha Rao' });
@@ -62,10 +71,21 @@ test('super admin creates a branch and an admin; admin is locked to that branch'
   // Second admin in the same branch
   await page.getByLabel('Full name').fill('Vikram Das');
   await page.getByLabel('Email (used to sign in)').fill('vikram@e2e.test');
-  await page.getByLabel('Branch').selectOption({ label: 'Hyderabad Campus' });
+  await expect(branchPicker).toHaveText('Choose a branch');
+  await branchPicker.press('Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(branchPicker).toHaveText('Hyderabad Campus');
   await page.getByLabel('Password').fill('vikram-initial-pass');
   await page.getByRole('button', { name: 'Create admin' }).click();
-  await expect(page.getByTestId('admin-row').filter({ hasText: 'Vikram Das' })).toContainText('Hyderabad Campus');
+  const secondAdmin = page.getByTestId('admin-row').filter({ hasText: 'Vikram Das' });
+  await expect(secondAdmin).toContainText('Hyderabad Campus');
+  await secondAdmin.getByRole('button', { name: 'Move', exact: true }).click();
+  await page.getByRole('combobox', { name: 'New branch' }).click();
+  await page.getByRole('option', { name: 'Bengaluru' }).click();
+  await page.getByRole('button', { name: 'Move admin', exact: true }).click();
+  await expect(secondAdmin).toContainText('Bengaluru');
+  await page.setViewportSize({ width: 1280, height: 800 });
   if (shots) await page.screenshot({ path: `${shots}/admins.png`, fullPage: true });
 
   // Set password via dialog

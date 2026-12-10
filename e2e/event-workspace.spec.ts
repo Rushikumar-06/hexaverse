@@ -31,6 +31,13 @@ test.afterAll(async () => {
 
 async function login(page: Page) {
   await page.goto('/admin/login');
+  if (shots) {
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${shots}/login.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${shots}/login-mobile.png`, fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByLabel('Password', { exact: true }).fill(ADMIN.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -100,7 +107,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await dlg.getByLabel('House 2', { exact: true }).selectOption({ label: 'Blue House' });
   await dlg.getByLabel('Date').fill('2026-12-11');
   await dlg.getByRole('button', { name: 'Schedule match' }).click();
-  await expect(page.getByText('Match scheduled')).toBeVisible();
+  await expect(page.getByText('Match scheduled').first()).toBeVisible();
   const row = page.getByTestId(/^match-(row|item)$/).filter({ visible: true });
   await expect(row).toContainText("Men's · Final");
   await expect(row).toContainText('Upcoming');
@@ -132,7 +139,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(dlg.getByLabel('House 1', { exact: true })).toHaveValue('');
   await dlg.getByLabel('Date').fill('2026-12-11');
   await dlg.getByRole('button', { name: 'Schedule match' }).click();
-  await expect(page.getByText('Match scheduled')).toBeVisible();
+  await expect(page.getByText('Match scheduled').first()).toBeVisible();
   const tbd = row.filter({ hasText: "Winners' match" });
   await expect(tbd).toContainText('TBD');
   // It cannot start until both houses are chosen.
@@ -218,13 +225,13 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
 
   if (shots) {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const s of ['matches', 'leaderboard', 'houses']) {
+    for (const s of ['matches', 'leaderboard', 'houses', 'settings']) {
       await page.getByRole('link', { name: s[0].toUpperCase() + s.slice(1), exact: true }).click();
       await page.waitForURL(new RegExp(`/${s}$`));
       await page.screenshot({ path: `${shots}/${s}-mobile.png`, fullPage: true });
     }
     await page.getByRole('link', { name: 'Matches', exact: true }).click();
-    await page.getByTestId('match-item').getByRole('button', { name: /Edit/ }).click();
+    await page.getByTestId('match-item').getByRole('button', { name: /Edit/ }).first().click();
     await page.getByRole('dialog').screenshot({ path: `${shots}/match-edit-mobile.png` });
   }
 });

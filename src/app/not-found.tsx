@@ -1,15 +1,18 @@
-import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { GoldButton } from '@/components/fest/Poster';
 
 export default function NotFound() {
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-      <h1 className="display text-6xl">Page not found</h1>
-      <p className="mt-2 max-w-[60ch] text-base text-muted-foreground">
-        This link may be wrong, or the event is not published. Start from the branch list to find your event.
-      </p>
-      <Link href="/" className="mt-5 press inline-flex h-12 items-center rounded-full bg-primary px-6 text-base font-bold text-primary-foreground shadow-md hover:bg-azure-700">
-        All branches
-      </Link>
+    <main className="relative isolate flex flex-1 items-center overflow-hidden">
+      <span aria-hidden className="poster-athletes absolute inset-0 -z-10 opacity-15 [mask-image:linear-gradient(to_left,#000,transparent_75%)]" />
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 md:px-6 md:py-24">
+        <p aria-hidden className="display text-[clamp(7rem,28vw,16rem)] leading-[0.8] text-gold">404</p>
+        <h1 className="display mt-4 text-[clamp(2.5rem,7vw,4.5rem)]">Page not found</h1>
+        <p className="mt-4 max-w-[52ch] text-lg text-muted">
+          This link may be wrong, or the event is not published. Start from the branch list to find your event.
+        </p>
+        <GoldButton href="/" className="mt-8">All branches <ArrowRight aria-hidden /></GoldButton>
+      </div>
     </main>
   );
 }

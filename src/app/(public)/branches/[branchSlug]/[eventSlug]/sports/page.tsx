@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronRight, Volleyball } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { Rise } from '@/components/fest/motion';
 import { Empty, MediaImg, PageTitle } from '@/components/public/bits';
+import { LinkPending } from '@/components/public/LinkPending';
 import { getPublicEvent, getPublicLookups } from '@/services/public';
 
 export const metadata: Metadata = { title: 'Sports' };
+
+const CATS: Record<string, string> = { mens: "Men's", womens: "Women's", both: "Men's & Women's" };
+const TAG = 'inline-flex h-7 items-center rounded-full bg-raised px-3 text-[0.72rem] font-extrabold tracking-[0.12em] text-white uppercase ring-1 ring-white/10';
 
 export default async function SportsPage({ params }: PageProps<'/branches/[branchSlug]/[eventSlug]/sports'>) {
   const { branchSlug, eventSlug } = await params;
@@ -15,33 +20,30 @@ export default async function SportsPage({ params }: PageProps<'/branches/[branc
   const base = `/branches/${ev.branch.slug}/${ev.slug}`;
   return (
     <>
-      <PageTitle>Sports</PageTitle>
+      <PageTitle aside={sports.length ? `${sports.length} ${sports.length === 1 ? 'sport' : 'sports'}` : undefined}>Sports</PageTitle>
       {!sports.length && <Empty title="No sports yet">Sports appear here once the event team adds them.</Empty>}
-      <ul className="deal grid gap-4 md:grid-cols-2">
-        {sports.map((s) => {
-          return (
-            <li key={String(s._id)}>
-              <Link
-                href={`${base}/sports/${s.slug}`}
-                className="group flex items-stretch surface lift overflow-hidden pr-4"
-              >
-                {s.imageMediaId ? (
-                  <span className="relative block min-h-28 w-36 shrink-0 self-stretch overflow-hidden border-r border-hairline md:min-h-32 md:w-44">
-                    <MediaImg id={s.imageMediaId} alt="" width={176} height={128} sizes="(min-width: 768px) 176px, 144px" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
-                  </span>
-                ) : (
-                  <span aria-hidden className="field flex min-h-28 w-36 shrink-0 items-center justify-center border-r border-hairline text-azure-400 md:min-h-32 md:w-44">
-                    <Volleyball className="size-10" />
-                  </span>
-                )}
-                <span className="flex min-w-0 flex-1 items-center px-4 py-3">
-                  <span className="display block text-3xl">{s.name}</span>
-                </span>
-                <ChevronRight aria-hidden className="size-5 shrink-0 self-center text-muted-foreground" />
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        {sports.map((s, i) => (
+          <Rise as="li" key={String(s._id)} delay={Math.min(i, 6) * 0.06}>
+            <Link href={`${base}/sports/${s.slug}`} className="tap group relative isolate flex h-full min-h-32 flex-col justify-between gap-4 overflow-hidden rounded-lg bg-surface p-5 ring-1 ring-white/8 hover:ring-gold/50">
+              {s.imageMediaId && (
+                <>
+                  <MediaImg id={s.imageMediaId} alt="" width={640} height={400} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="absolute inset-0 -z-10 size-full object-cover opacity-35 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+                  <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-surface via-surface/70 to-surface/20" />
+                </>
+              )}
+              <span className="flex items-start justify-between gap-3">
+                <span className="display min-w-0 text-[2rem] leading-[0.95] break-words text-balance">{s.name}</span>
+                <ArrowUpRight aria-hidden className="size-9 shrink-0 rounded-full bg-raised p-2 text-gold transition-colors group-hover:bg-gold group-hover:text-on-gold" />
+              </span>
+              <span className="flex flex-wrap gap-2">
+                <span className={TAG}>{s.participation === 'solo' ? 'Individual' : 'Team'}</span>
+                {s.categories && CATS[s.categories] && <span className={TAG}>{CATS[s.categories]}</span>}
+              </span>
+              <LinkPending />
+            </Link>
+          </Rise>
+        ))}
       </ul>
     </>
   );

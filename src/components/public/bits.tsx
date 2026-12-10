@@ -1,4 +1,6 @@
 import { cn } from 'cn';
+import { Trophy } from 'lucide-react';
+import { LiveDot } from '@/components/fest/motion';
 import type { getPublicLookups } from '@/services/public';
 import { formatDay } from '@/lib/time';
 import { SafeImg } from './SafeImg';
@@ -13,20 +15,23 @@ export function indexLookups(l: Lookups) {
 }
 export type Index = ReturnType<typeof indexLookups>;
 
+const OUTLINE = 'ring-1 ring-inset ring-white/25 text-muted';
 const STATUS: Record<string, { label: string; className: string; dot?: boolean }> = {
-  upcoming: { label: 'Upcoming', className: 'border-2 border-dashed border-ink-faint bg-paper-deep text-ink-soft' },
-  ongoing: { label: 'Live', className: 'stamp border-ink bg-accent text-ink', dot: true },
-  completed: { label: 'Done', className: 'border-2 border-ink bg-ink text-paper' },
-  postponed: { label: 'Postponed', className: 'border-2 border-dashed border-ink-faint text-ink-faint' },
-  cancelled: { label: 'Cancelled', className: 'border-2 border-ink-faint text-ink-faint line-through' },
+  upcoming: { label: 'Upcoming', className: OUTLINE },
+  ongoing: { label: 'Live', className: 'bg-gold text-on-gold', dot: true },
+  completed: { label: 'Done', className: 'bg-raised text-white' },
+  postponed: { label: 'Postponed', className: OUTLINE },
+  cancelled: { label: 'Cancelled', className: `${OUTLINE} line-through` },
 };
 
-/** Match status as a text stamp; the single accent is reserved for Live. */
+const PILL = 'inline-flex h-7 shrink-0 items-center gap-2 rounded-full px-3 text-[0.72rem] font-extrabold tracking-[0.14em] uppercase whitespace-nowrap';
+
+/** Match status as a text pill; gold is reserved for Live. */
 export function MatchStatus({ status, className }: { status: string; className?: string }) {
   const s = STATUS[status] ?? STATUS.upcoming;
   return (
-    <span className={cn('inline-flex h-7 shrink-0 items-center gap-2 px-3 font-mono text-[0.7rem] font-bold tracking-[0.2em] uppercase whitespace-nowrap', s.className, className)}>
-      {s.dot && <span aria-hidden className="live-dot" />}
+    <span className={cn(PILL, s.className, className)}>
+      {s.dot && <LiveDot className="text-on-gold" />}
       {s.label}
     </span>
   );
@@ -34,24 +39,19 @@ export function MatchStatus({ status, className }: { status: string; className?:
 
 const LIFECYCLE: Record<string, string> = { upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed' };
 
-/** Event lifecycle, for use on ink grounds. */
+/** Event lifecycle pill. */
 export function Lifecycle({ status }: { status: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex h-8 items-center gap-2 border-2 px-3.5 font-mono text-[0.7rem] font-bold tracking-[0.2em] uppercase',
-        status === 'ongoing' ? 'border-accent bg-accent text-ink' : status === 'completed' ? 'border-paper bg-paper text-ink' : 'border-paper/40 text-paper',
-      )}
-    >
-      {status === 'ongoing' && <span aria-hidden className="live-dot" />}
+    <span className={cn(PILL, 'h-8 px-3.5', status === 'ongoing' ? 'bg-gold text-on-gold' : status === 'completed' ? 'bg-raised text-white' : OUTLINE)}>
+      {status === 'ongoing' && <LiveDot className="text-on-gold" />}
       {LIFECYCLE[status] ?? status}
     </span>
   );
 }
 
-/** House colour chip beside the name: the name carries the meaning. */
+/** House colour chip beside the name: the name carries the meaning. The ring keeps navy or gold houses visible. */
 export function Swatch({ colour, className }: { colour?: string; className?: string }) {
-  return <span aria-hidden className={cn('inline-block size-3.5 shrink-0 rounded-[4px] shadow-[0_0_0_1px_var(--ink)]', className)} style={{ background: colour ?? 'transparent' }} />;
+  return <span aria-hidden className={cn('inline-block size-3.5 shrink-0 rounded-full ring-1 ring-white/20', className)} style={{ background: colour ?? 'transparent' }} />;
 }
 
 const WIDTHS = [320, 640, 1280];
@@ -79,23 +79,43 @@ export function MediaImg({ id, alt, width, height, sizes, className, priority, f
   );
 }
 
+export function HouseLogo({ house, size, priority }: {
+  house?: { name: string; colour?: string; logoMediaId?: Ref } | null;
+  size: number;
+  priority?: boolean;
+}) {
+  const initial = house?.name.trim().charAt(0).toUpperCase() || '?';
+  if (house?.logoMediaId) {
+    return (
+      <span className="block shrink-0" style={{ width: size, height: size, fontSize: size * 0.45 }}>
+        <MediaImg id={house.logoMediaId} alt="" fallback={initial} width={size} height={size} sizes={`${size}px`} priority={priority}
+          className="grid size-full place-items-center rounded-lg border border-white/15 bg-white object-contain p-[8%] font-display text-on-gold" />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-lg border border-white/20 bg-raised font-display text-white"
+      style={{ width: size, height: size, borderBottomColor: house?.colour, fontSize: size * 0.45 }}>
+      {initial}
+    </span>
+  );
+}
+
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="border-[3px] border-dashed border-ink bg-paper px-6 py-12 text-center">
-      <span aria-hidden className="mx-auto mb-4 block size-10 rotate-45 border-[3px] border-ink bg-accent" />
-      <p className="display text-2xl">{title}</p>
-      {children && <div className="mt-1 text-base text-ink-soft">{children}</div>}
+    <div className="rounded-lg bg-surface px-6 py-14 text-center ring-1 ring-white/6">
+      <Trophy aria-hidden className="mx-auto mb-4 size-9 text-gold" />
+      <p className="display text-3xl">{title}</p>
+      {children && <div className="mx-auto mt-2 max-w-[46ch] text-base text-muted">{children}</div>}
     </div>
   );
 }
 
 export function PageTitle({ children, aside, className }: { children: React.ReactNode; aside?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('mt-10 mb-5 border-b-[3px] border-ink pb-4', className)}>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <h2 className="display text-4xl text-balance md:text-5xl">{children}</h2>
-        {aside && <div className="mono text-[0.72rem] font-bold tracking-[0.2em] text-ink-soft uppercase">{aside}</div>}
-      </div>
+    <div className={cn('mt-12 mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2', className)}>
+      <h2 className="display text-[clamp(2.25rem,6vw,3.5rem)] leading-[0.95] text-balance break-words">{children}</h2>
+      {aside && <div className="text-sm font-bold tracking-[0.14em] text-muted uppercase">{aside}</div>}
     </div>
   );
 }

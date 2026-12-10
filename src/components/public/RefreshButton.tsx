@@ -19,7 +19,7 @@ export function RefreshButton({ className }: { className?: string }) {
         setTimeout(() => setBusy(false), 1500);
       }}
       className={cn(
-        'inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-card px-3 font-mono text-[0.7rem] font-bold tracking-[0.18em] text-ink uppercase transition-colors hover:bg-paper-deep disabled:opacity-60',
+        'tap inline-flex min-h-11 items-center gap-2 rounded-full bg-raised px-4 text-xs font-extrabold tracking-[0.14em] text-white uppercase hover:bg-[#203670] disabled:opacity-60 [&>svg]:text-gold',
         className,
       )}
     >

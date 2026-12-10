@@ -57,7 +57,7 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
       <>
         <ScopeBar items={[...trail, eventsCrumb, { label: 'New event' }]} />
         <Page title="New event">
-          <p className="mb-6 max-w-prose text-muted-foreground">Events start as drafts, hidden from the public. Add houses, sports and matches, then publish from Settings.</p>
+          <p className="mb-6 max-w-prose text-muted">Events start as drafts, hidden from the public. Add houses, sports and matches, then publish from Settings.</p>
           <EventForm branchId={branchId} base={base} publicPath={publicPath} />
         </Page>
       </>
@@ -75,42 +75,42 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
   return (
     <>
       <ScopeBar items={[...trail, eventsCrumb, { label: ev.name, href: `${path}/settings` }, { label: SECTIONS[section as Section] }]} />
-      <Page
-        title={ev.name}
-        action={ev.publicationState === 'published' ? (
-          <Link href={`${publicPath}/${ev.slug}`} className={buttonVariants({ variant: 'outline' })} target="_blank">
-            <ExternalLink aria-hidden />Public page<span className="sr-only"> (opens in a new tab)</span>
-          </Link>
-        ) : undefined}
-      >
-        <p className="-mt-5 mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <Page title={ev.name}>
+        <p className="-mt-2 mb-6 flex flex-wrap items-center gap-x-2 text-sm text-muted">
           <Visibility state={ev.publicationState} />
           <StatusBadge status={ev.lifecycleStatus} />
           <span className="inline-flex items-center gap-1.5"><CalendarRange aria-hidden className="size-4" />{ev.startDate === ev.endDate ? formatDay(ev.startDate) : `${formatDay(ev.startDate)} – ${formatDay(ev.endDate)}`}</span>
+          {ev.publicationState === 'published' && (
+            <Link href={`${publicPath}/${ev.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-gold underline-offset-4 hover:underline sm:ml-auto">
+              <ExternalLink aria-hidden className="size-4" />Public page<span className="sr-only"> (opens in a new tab)</span>
+            </Link>
+          )}
         </p>
         {ev.publicationState !== 'published' && (
-          <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-[3px] border-dashed border-ink/40 bg-card px-5 py-4">
-            <EyeOff aria-hidden className="size-5 shrink-0 text-ink-soft" />
+          <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed border-gold/40 bg-gold/5 px-5 py-4">
+            <EyeOff aria-hidden className="size-5 shrink-0 text-gold" />
             <p className="min-w-56 flex-1 text-sm"><strong>Draft: only admins can see this event.</strong> Add houses, sports and matches, then publish it so visitors can follow along.</p>
             {section !== 'settings' && (
               <Link href={`${path}/settings#publicationState`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Go to publishing<ArrowRight aria-hidden /></Link>
             )}
           </div>
         )}
-        <nav aria-label="Event sections" className="sticky top-0 z-20 -mx-4 mb-5 border-b border-hairline bg-card/95 px-1 backdrop-blur md:mx-0 md:mb-8 md:border md:bg-card md:px-2">
-          <ul className="grid grid-cols-[1fr_1.3fr_1fr_1fr_1fr] items-stretch md:flex md:gap-1 md:overflow-x-auto">
+        <nav data-bottom-nav aria-label="Event sections" className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-white/10 max-lg:bg-surface/95 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:backdrop-blur lg:sticky lg:top-2 lg:z-20 lg:mb-8 lg:rounded-full lg:border lg:border-white/8 lg:bg-ground/95 lg:p-2 lg:backdrop-blur">
+          <ul className="grid grid-cols-5 lg:flex lg:items-center lg:gap-1.5">
             {GROUPS.map((g, gi) => (
-              <li key={g.label} className={cn('contents md:flex md:shrink-0 md:items-center md:gap-1', gi > 0 && 'md:ml-2 md:border-l md:border-border md:pl-3')}>
-                <span aria-hidden className="kicker hidden pr-1 text-[0.625rem] text-muted-foreground 2xl:inline">{g.label}</span>
-                <ul className="contents md:flex md:gap-1">
+              <li key={g.label} className={cn('contents lg:flex lg:shrink-0 lg:items-center lg:gap-1.5', gi > 0 && 'lg:ml-1 lg:border-l lg:border-white/10 lg:pl-2.5')}>
+                <span aria-hidden className="hidden pr-1 pl-2 text-[0.62rem] font-extrabold tracking-[0.14em] text-muted uppercase xl:inline">{g.label}</span>
+                <ul className="contents lg:flex lg:gap-1.5">
                   {g.tabs.map(({ id: s, icon: Icon }) => (
                     <li key={s}>
                       <Link
                         href={`${path}/${s}`}
                         aria-current={s === section ? 'page' : undefined}
-                        className="tab-ink flex min-h-14 flex-col items-center justify-center gap-1 text-xs md:min-h-12 md:flex-row md:gap-2 md:px-3 md:text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+                        className="group/tab flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold whitespace-nowrap text-muted transition-colors aria-[current=page]:text-white min-[400px]:text-xs lg:tap lg:h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-sm lg:font-bold lg:hover:bg-raised lg:hover:text-white lg:aria-[current=page]:bg-gold lg:aria-[current=page]:text-on-gold"
                       >
-                        <Icon aria-hidden className={cn('size-4', s === section && 'text-ink')} />
+                        <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 max-lg:group-aria-[current=page]/tab:bg-gold max-lg:group-aria-[current=page]/tab:text-on-gold lg:size-auto">
+                          <Icon aria-hidden className="size-5 shrink-0 lg:size-4" />
+                        </span>
                         {SECTIONS[s]}
                       </Link>
                     </li>
@@ -127,9 +127,9 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
               startDate: ev.startDate, endDate: ev.endDate, publicationState: ev.publicationState, lifecycleStatus: ev.lifecycleStatus,
               bannerMediaId: ev.bannerMediaId ? String(ev.bannerMediaId) : null, everPublished: !!ev.firstPublishedAt,
             }} />
-            <section aria-labelledby="danger" className="grid max-w-3xl gap-3 border-[3px] border-destructive/30 bg-magenta-100/40 p-6">
-              <h2 id="danger" className="display text-2xl text-destructive">Delete this event</h2>
-              <p className="text-sm text-muted-foreground">Removes the event and everything in it for good, including the points history.</p>
+            <section aria-labelledby="danger" className="grid max-w-3xl gap-3 rounded-lg border border-danger/30 bg-danger/5 p-6">
+              <h2 id="danger" className="display text-2xl text-danger">Delete this event</h2>
+              <p className="text-sm text-muted">Removes the event and everything in it for good, including the points history.</p>
               <div><DeleteEvent branchId={branchId} base={base} event={{ id: eventId, name: ev.name }} /></div>
             </section>
           </div>
@@ -148,23 +148,23 @@ type EventRow = Awaited<ReturnType<typeof listEvents>>[number];
 export function EventList({ events, base }: { events: EventRow[]; base: string }) {
   if (!events.length)
     return (
-      <div className="border-[3px] border-dashed border-hairline bg-card p-8 text-center">
-        <p className="display mb-1 text-2xl">No events yet</p>
-        <p className="mb-5 text-muted-foreground">Create one to start adding houses, sports and matches.</p>
+      <div className="rounded-lg border border-dashed border-white/15 bg-surface p-10 text-center">
+        <p className="display mb-1 text-3xl">No events yet</p>
+        <p className="mb-5 text-muted">Create one to start adding houses, sports and matches.</p>
         <Link href={`${base}/new`} className={buttonVariants()}><Plus aria-hidden />Create the first event</Link>
       </div>
     );
   return (
-    <ul className="deal grid gap-3">
+    <ul className="grid gap-3">
       {events.map((e) => (
         <li key={String(e._id)}>
-          <Link href={`${base}/${e._id}`} className="surface lift group flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4">
+          <Link href={`${base}/${e._id}`} className="rounded-lg bg-surface ring-1 ring-white/8 tap hover:ring-gold/50 group flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4">
             <span className="min-w-0 flex-1">
-              <span className="block text-balance text-lg font-bold leading-snug">{e.name}</span>
-              <span className="mt-1 block font-mono text-xs font-bold uppercase tracking-[0.14em]">{e.startDate === e.endDate ? formatDay(e.startDate) : `${formatDay(e.startDate)} – ${formatDay(e.endDate)}`}</span>
+              <span className="display block text-2xl leading-tight text-balance">{e.name}</span>
+              <span className="mt-1 block text-xs font-bold tracking-[0.14em] text-muted uppercase">{e.startDate === e.endDate ? formatDay(e.startDate) : `${formatDay(e.startDate)} – ${formatDay(e.endDate)}`}</span>
             </span>
             <span className="flex items-center gap-2"><Visibility state={e.publicationState} /><StatusBadge status={e.lifecycleStatus} /></span>
-            <ArrowRight aria-hidden className="size-5 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-accent" />
+            <ArrowRight aria-hidden className="size-5 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-gold" />
           </Link>
         </li>
       ))}

@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { FormField, fieldProps, selectClass } from '../FormField';
+import { FormField, fieldProps } from '../FormField';
 import { api, ApiError, formObject } from '../api';
-
-export type BranchOption = { id: string; name: string };
+import { BranchPicker, type BranchOption } from './BranchPicker';
 
 export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchOption[]; defaultBranch?: string }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [summary, setSummary] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [resetCount, setResetCount] = useState(0);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,6 +26,7 @@ export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchO
       await api('/api/admin/users', 'POST', data);
       toast.success(`${data.name} can now sign in with ${data.email}`);
       form.reset();
+      setResetCount((count) => count + 1);
       router.refresh();
     } catch (err) {
       const e2 = err as ApiError;
@@ -39,28 +40,25 @@ export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchO
     }
   }
 
-  if (!branches.length) return <p className="text-muted-foreground">Create a branch first; every admin belongs to exactly one branch.</p>;
+  if (!branches.length) return <p className="text-muted">Create a branch first; every admin belongs to exactly one branch.</p>;
 
   return (
-    <form onSubmit={submit} className="surface grid gap-4 p-4 sm:p-6 shadow-md sm:grid-cols-2 xl:grid-cols-1">
+    <form onSubmit={submit} className="grid gap-4 rounded-lg border border-white/8 bg-surface p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-1">
       <FormField id="name" label="Full name" error={errors.name}>
         <Input {...fieldProps('name', errors)} required maxLength={100} autoComplete="off" />
       </FormField>
       <FormField id="email" label="Email (used to sign in)" error={errors.email}>
         <Input {...fieldProps('email', errors)} type="email" required autoComplete="off" />
       </FormField>
-      <FormField id="branchId" label="Branch" error={errors.branchId} hint="An admin runs exactly one branch.">
-        <select {...fieldProps('branchId', errors)} required defaultValue={defaultBranch ?? ''} className={selectClass}>
-          <option value="" disabled>Choose a branch</option>
-          {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
+      <FormField id="branchId" label="Branch" error={errors.branchId}>
+        <BranchPicker key={`${defaultBranch ?? ''}:${resetCount}`} id="branchId" branches={branches} defaultBranch={defaultBranch} describedBy={errors.branchId ? 'branchId-msg' : undefined} invalid={Boolean(errors.branchId)} />
       </FormField>
       <FormField id="password" label="Password" error={errors.password} hint="At least 6 characters. Share it with the admin privately.">
         <Input {...fieldProps('password', errors)} type="text" required minLength={6} maxLength={200} autoComplete="new-password" spellCheck={false} />
       </FormField>
-      {summary && <p role="alert" className="text-sm font-semibold text-destructive sm:col-span-2 xl:col-span-1">{summary}</p>}
-      <div className="sm:col-span-2 xl:col-span-1">
-        <Button type="submit" disabled={pending}>{pending ? 'Creating…' : 'Create admin'}</Button>
+      {summary && <p role="alert" className="text-sm font-semibold text-danger md:col-span-2 xl:col-span-1">{summary}</p>}
+      <div className="md:col-span-2 xl:col-span-1">
+        <Button type="submit" disabled={pending} className="w-full md:w-auto xl:w-full">{pending ? 'Creating…' : 'Create admin'}</Button>
       </div>
     </form>
   );

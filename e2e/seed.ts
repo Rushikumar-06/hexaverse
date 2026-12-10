@@ -37,6 +37,9 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
     ['Vayu', 'vayu', '#3A86FF', 310, 4],
     ['Jal', 'jal', '#00A6A6', 310, 5],
     ['Prithvi', 'prithvi', '#8D6E63', 120, 2],
+    // Edge houses for the design: gold and navy colours, and a 30-character name.
+    ['Suvarna Simha Mahaveera Sainya', 'suvarna', '#FFC531', 60, 6],
+    ['Neel', 'neel', '#0A1630', 0, 7],
   ].map(([n, s, colour, totalPoints, order]) =>
     scoped(live._id, { name: n, slug: s, colour, description: `${n} house.`, logoMediaId: null, totalPoints, pointsReachedAt: now, pointsReachedOrder: order }),
   );
@@ -47,8 +50,9 @@ export async function seedPublic(db: Db, slug = 'hyderabad', name = 'Hyderabad C
 
   const football = scoped(live._id, { name: 'Football', slug: 'football', imageMediaId: null, description: 'Seven-a-side on Ground 2.' });
   const volleyball = scoped(live._id, { name: 'Volleyball', slug: 'volleyball', imageMediaId: null, description: '' });
+  const longSport = scoped(live._id, { name: 'Table Tennis — Mixed Doubles', slug: 'table-tennis-mixed-doubles', imageMediaId: null, description: '' });
   const draftSport = scoped(draft._id, { name: 'Hidden Sport', slug: 'hidden-sport', imageMediaId: null, description: '' });
-  await db.collection('sports').insertMany([football, volleyball, draftSport]);
+  await db.collection('sports').insertMany([football, volleyball, longSport, draftSport]);
 
   const match = (o: Record<string, unknown>) =>
     scoped(live._id, { sportId: football._id, category: null, round: null, revision: 0, winnerHouseId: null, status: 'upcoming', ...o });

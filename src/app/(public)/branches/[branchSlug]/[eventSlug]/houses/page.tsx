@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Empty, MediaImg, PageTitle, Swatch } from '@/components/public/bits';
+import { ArrowUpRight } from 'lucide-react';
+import { CountUp, Rise } from '@/components/fest/motion';
+import { Empty, HouseLogo, PageTitle } from '@/components/public/bits';
+import { LinkPending } from '@/components/public/LinkPending';
 import { getPublicEvent, getPublicLeaderboard } from '@/services/public';
 
 export const metadata: Metadata = { title: 'Houses' };
@@ -14,31 +17,29 @@ export default async function HousesPage({ params }: PageProps<'/branches/[branc
   const base = `/branches/${ev.branch.slug}/${ev.slug}`;
   return (
     <>
-      <PageTitle>Houses</PageTitle>
+      <PageTitle aside={rows.length ? `${rows.length} houses` : undefined}>Houses</PageTitle>
       {!rows.length && <Empty title="No houses yet">Houses appear here once the event team adds them.</Empty>}
-      <ul className="deal grid grid-cols-2 gap-4 md:grid-cols-3">
-        {rows.map(({ rank, house }) => (
-          <li key={String(house._id)}>
-            <Link
-              href={`${base}/houses/${house.slug}`}
-              className="surface lift group block overflow-hidden"
-            >
-              {house.logoMediaId ? (
-                <span className="block h-36 border-b border-hairline bg-white p-2 md:h-44 md:p-3">
-                  <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={176} height={176} sizes="176px" className="h-full w-full bg-white object-contain" />
+      <ul className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        {rows.map(({ rank, house }, i) => (
+          <Rise as="li" key={String(house._id)} delay={Math.min(i, 6) * 0.06}>
+            <Link href={`${base}/houses/${house.slug}`} className="tap group relative flex h-full flex-col overflow-hidden rounded-lg bg-surface ring-1 ring-white/8 hover:ring-gold/50">
+              <span aria-hidden className="block h-2 ring-1 ring-white/20 ring-inset" style={{ background: house.colour }} />
+              <span className="flex flex-1 items-center gap-3 p-5">
+                <HouseLogo house={house} size={64} />
+                <span className="min-w-0 flex-1">
+                  <span className="display block text-[1.75rem] leading-none break-words">{house.name}</span>
+                  <span className="mt-3 flex items-baseline gap-2 text-sm font-bold tracking-[0.12em] text-muted uppercase">
+                    <CountUp value={house.totalPoints} className="font-display text-3xl tracking-normal text-white" /> pts
+                  </span>
                 </span>
-              ) : (
-                <span aria-hidden className="relative block h-36 w-full overflow-hidden border-b border-hairline md:h-44" style={{ background: house.colour }}><span className="display absolute right-3 -bottom-4 text-8xl text-white/30">{house.name.charAt(0)}</span><span className="absolute inset-0 bg-[linear-gradient(135deg,rgb(255_255_255/0.2),transparent_55%)]" /></span>
-              )}
-              <span className="display flex items-center gap-2 px-4 pt-4 text-2xl">
-                <Swatch colour={house.colour} />
-                <span className="truncate">{house.name}</span>
+                <span className={`grid size-8 shrink-0 self-start place-items-center rounded-full font-display text-lg ${rank === 1 ? 'bg-gold text-on-gold' : 'bg-raised text-white'}`}>
+                  <span className="sr-only">Rank </span>{rank}
+                </span>
               </span>
-              <span className="block px-4 pb-4 text-sm text-muted-foreground">
-                Rank {rank} · {house.totalPoints.toLocaleString('en-IN')} points
-              </span>
+              <span className="flex items-center justify-end gap-1 border-t border-white/8 px-5 py-3 text-sm font-bold group-hover:text-gold">House page <ArrowUpRight aria-hidden className="size-4" /></span>
+              <LinkPending />
             </Link>
-          </li>
+          </Rise>
         ))}
       </ul>
     </>

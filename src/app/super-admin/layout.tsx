@@ -6,7 +6,8 @@ export default async function SuperAdminLayout({ children }: LayoutProps<'/super
   return (
     <Shell
       who={actor.name}
-      roleLine="Super Admin · all branches"
+      role="Super Admin"
+      scope="all branches"
       nav={[
         { href: '/super-admin/dashboard', label: 'Dashboard', icon: 'dashboard' },
         { href: '/super-admin/branches', label: 'Branches', icon: 'branches' },

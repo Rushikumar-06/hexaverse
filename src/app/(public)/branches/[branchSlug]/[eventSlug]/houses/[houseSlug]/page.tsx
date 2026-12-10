@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { CountUp } from '@/components/fest/motion';
 import { MatchList } from '@/components/public/MatchCard';
 import { Pager } from '@/components/public/Pager';
-import { Empty, indexLookups, MediaImg, PageTitle, Prose, Swatch } from '@/components/public/bits';
+import { Empty, HouseLogo, indexLookups, PageTitle, Prose } from '@/components/public/bits';
 import { getPublicEvent, getPublicHouse, getPublicLeaderboard, getPublicLookups, listPublicMatches } from '@/services/public';
 
 type Props = PageProps<'/branches/[branchSlug]/[eventSlug]/houses/[houseSlug]'>;
@@ -32,27 +35,23 @@ export default async function HousePage({ params, searchParams }: Props) {
   const rank = board.find((r) => String(r.house._id) === String(house._id))?.rank;
   return (
     <>
-      <section className="field enter mt-8 flex flex-wrap items-center gap-6 rounded-3xl p-6 shadow-lg md:p-10">
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: house.colour }} />
-        {house.logoMediaId ? (
-          <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt={`${house.name} logo`} width={96} height={96} sizes="96px" priority className="team-logo size-24" />
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <h2 className="display flex items-center gap-3 text-5xl md:text-6xl">
-            <Swatch colour={house.colour} className="size-5" />
+      <Link href={`${base}/houses`} className="group mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-[0.14em] text-gold uppercase hover:text-white">
+        <ArrowLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-1" /> All houses
+      </Link>
+      <section className="relative mt-2 overflow-hidden rounded-lg bg-surface p-6 ring-1 ring-white/8 md:p-8">
+        <span aria-hidden className="absolute inset-x-0 top-0 h-2 ring-1 ring-white/20 ring-inset" style={{ background: house.colour }} />
+        <div className="flex items-center gap-4 md:gap-5">
+          <HouseLogo house={house} size={88} priority />
+          <h2 className="display min-w-0 text-[clamp(2rem,7vw,4rem)] leading-none break-words">
             {house.name}
           </h2>
-          <p className="mt-2 text-lg text-muted-on-navy">
-            <span className="display text-3xl text-white">{house.totalPoints.toLocaleString('en-IN')}</span> points
-            {rank && <span> · rank {rank} of {board.length}</span>}
-          </p>
         </div>
+        <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+          <div><dt className="text-sm font-extrabold tracking-[0.14em] text-muted uppercase">Points</dt><dd><CountUp value={house.totalPoints} className="font-display text-5xl text-gold" /></dd></div>
+          {rank && <div><dt className="text-sm font-extrabold tracking-[0.14em] text-muted uppercase">Rank</dt><dd className="font-display text-5xl">{rank}<span className="text-2xl text-muted"> / {board.length}</span></dd></div>}
+        </dl>
+        {house.description && <div className="mt-6 text-muted"><Prose text={house.description} /></div>}
       </section>
-      {house.description && (
-        <div className="mt-5">
-          <Prose text={house.description} />
-        </div>
-      )}
       <PageTitle>Matches</PageTitle>
       {matches.items.length ? (
         <MatchList matches={matches.items} ix={indexLookups(lookups)} base={base} />
