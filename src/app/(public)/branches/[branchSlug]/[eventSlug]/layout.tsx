@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { ViewTransition } from 'react';
+import { PosterHero } from '@/components/fest/Poster';
 import { EventNav } from '@/components/public/EventNav';
-import { dateRange, Lifecycle } from '@/components/public/bits';
+import { dateRange, Lifecycle, MediaImg } from '@/components/public/bits';
 import { getPublicEvent } from '@/services/public';
 
 type Props = LayoutProps<'/branches/[branchSlug]/[eventSlug]'>;
@@ -23,19 +24,22 @@ export default async function EventLayout({ params, children }: Props) {
   const base = `/branches/${ev.branch.slug}/${ev.slug}`;
   return (
     <>
-      <section className="field">
-        <div className="enter mx-auto max-w-6xl px-4 pt-6 pb-10 md:px-6 md:pt-8 md:pb-14">
-          <Link href={`/branches/${ev.branch.slug}`} className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-on-navy hover:text-white">
-            <ChevronLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
-            <span className="kicker">{ev.branch.name}</span>
-          </Link>
-          <h1 className="display mt-2 text-[clamp(2.75rem,8vw,6rem)] text-balance">{ev.name}</h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <PosterHero
+        compact
+        eyebrow={
+          <>
+            <Link href={`/branches/${ev.branch.slug}`} className="group -ml-1 inline-flex min-h-11 items-center gap-1 hover:text-white">
+              <ChevronLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+              {ev.branch.name}
+            </Link>
+            <span aria-hidden className="text-white/30">·</span>
+            <span className="text-muted">{dateRange(ev.startDate, ev.endDate)}</span>
             <Lifecycle status={ev.lifecycleStatus} />
-            <span className="text-base font-medium text-muted-on-navy">{dateRange(ev.startDate, ev.endDate)}</span>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+        lines={[ev.name]}
+        art={ev.bannerMediaId ? <MediaImg id={ev.bannerMediaId} alt="" width={1280} height={720} sizes="(min-width: 768px) 66vw, 100vw" priority /> : 'athletes'}
+      />
       <EventNav base={base} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-[calc(4rem+env(safe-area-inset-bottom))] md:px-6"><ViewTransition>{children}</ViewTransition></main>
     </>

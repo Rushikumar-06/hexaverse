@@ -310,3 +310,4 @@ span.team-logo {
   .tap { transition: none; transform: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+@keyframes podium-label { from { opacity: 0; transform: translateY(8px); } }
