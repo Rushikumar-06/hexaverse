@@ -25,7 +25,7 @@ export default async function MatchesPage({ params, searchParams }: PageProps<'/
   const filtered = Object.values(r.filters).some(Boolean);
   return (
     <>
-      <PageTitle aside={<p className="text-base text-muted-foreground">{r.total === 1 ? '1 match' : `${r.total} matches`}</p>}>Matches</PageTitle>
+      <PageTitle aside={<p className="text-base">{r.total === 1 ? '1 match' : `${r.total} matches`}</p>}>Matches</PageTitle>
       <MatchFilters lookups={lookups} filters={r.filters} days={eventDays(ev.startDate, ev.endDate)} action={`${base}/matches`} />
       <div className="mt-6">
         {r.items.length === 0 && (
@@ -34,8 +34,12 @@ export default async function MatchesPage({ params, searchParams }: PageProps<'/
           </Empty>
         )}
         {[...days].map(([day, matches]) => (
-          <section key={day} className="mb-6">
-            <h3 className="kicker mb-4 flex items-center gap-3 text-azure-600">{formatDay(day)}<span aria-hidden className="h-px flex-1 bg-navy-200" /></h3>
+          <section key={day} className="mb-8">
+            {/* Sticks under the site header (and the section tabs on md+) while its day scrolls by. */}
+            <h3 className="sticky top-16 z-20 -mx-4 mb-4 flex items-center gap-3 bg-ground/95 px-4 py-3 text-sm font-extrabold tracking-[0.16em] text-gold uppercase backdrop-blur md:top-[121px] md:-mx-6 md:px-6">
+              {formatDay(day)}
+              <span aria-hidden className="h-px flex-1 bg-white/10" />
+            </h3>
             <MatchList matches={matches} ix={ix} base={base} />
           </section>
         ))}

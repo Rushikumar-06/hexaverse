@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarDays, Trophy } from 'lucide-react';
 import { cn } from 'cn';
+import { LiveDot } from '@/components/fest/motion';
+import { SportIcon } from '@/components/fest/SportIcon';
 import { matchTitle } from '@/components/public/MatchCard';
 import { RefreshButton } from '@/components/public/RefreshButton';
 import { ShareButton } from '@/components/public/ShareButton';
-import { indexLookups, MatchStatus, MediaImg, Swatch } from '@/components/public/bits';
+import { indexLookups, MatchStatus, MediaImg } from '@/components/public/bits';
 import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
 import { getPublicEvent, getPublicLookups, getPublicMatch } from '@/services/public';
 
@@ -34,65 +36,73 @@ export default async function MatchPage({ params }: Props) {
   const { ev, m, ix, h1, h2 } = d;
   const base = `/branches/${ev.branch.slug}/${ev.slug}`;
   const title = matchTitle(m, ix) || 'Match';
+  const sport = ix.sport.get(String(m.sportId));
+  const live = m.status === 'ongoing';
   const decided = m.status === 'completed' && m.winnerHouseId != null;
+  const day = toKolkataDate(new Date(m.scheduledAt));
   const sides = [
     { h: h1, id: m.house1Id },
     { h: h2, id: m.house2Id },
   ];
   return (
     <>
-      <Link href={`${base}/matches`} className="group mt-6 inline-flex h-11 items-center gap-2 text-base font-semibold text-primary">
-        <ArrowLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-1" /> <span className="draw">All matches</span>
+      <Link href={`${base}/matches`} className="group mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-[0.14em] text-gold uppercase hover:text-white">
+        <ArrowLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-1" /> All matches
       </Link>
-      <article className={cn('surface mt-2 overflow-hidden', m.status === 'ongoing' && 'live-ring')}>
-        <div className="field px-5 pt-6 pb-8 md:px-10 md:pt-8 md:pb-12">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <h2 className="kicker text-muted-on-navy">{title}</h2>
-            <MatchStatus status={m.status} />
-          </div>
-          <div className="enter mt-8 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 md:gap-8">
-            {sides.map(({ h, id }, i) => {
-              const won = decided && String(m.winnerHouseId) === String(id);
-              return [
-                i === 1 && <span key="vs" aria-hidden className="display text-3xl text-white/30 md:text-5xl">vs</span>,
-                <div key={`${i}-${String(id)}`} className={cn('flex min-w-0 flex-col gap-3', i === 0 ? 'items-start text-left' : 'items-end text-right', decided && !won && 'opacity-60')}>
-                  {h ? (
-                  <Link href={`${base}/houses/${h.slug}`} className={cn('flex min-h-11 max-w-full min-w-0 items-center gap-3 text-lg font-bold underline-offset-4 hover:underline md:text-2xl', i === 1 && 'flex-row-reverse')}>
-                    {h.logoMediaId ? (
-                      <MediaImg fallback={h.name.charAt(0).toUpperCase()} id={h.logoMediaId} alt="" width={48} height={48} sizes="48px" priority className="team-logo size-10 md:size-12" />
-                    ) : (
-                      <Swatch colour={h.colour} className="size-4" />
-                    )}
-                    <span className="truncate">{h.name}</span>
-                  </Link>
+      {live && (
+        <p className="mt-2 flex min-h-12 items-center gap-3 rounded-full bg-gold px-5 text-sm font-extrabold tracking-[0.14em] text-on-gold uppercase">
+          <LiveDot className="text-on-gold" /> Happening now · refresh for the result
+        </p>
+      )}
+      <article className={cn('mt-4 overflow-hidden rounded-lg bg-surface ring-1', live ? 'ring-gold/60' : 'ring-white/8')}>
+        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-6 md:px-10 md:pt-8">
+          <h2 className={cn('flex min-w-0 items-center gap-2.5 font-sans text-sm font-extrabold tracking-[0.14em] uppercase', live ? 'text-gold' : 'text-muted')}>
+            <SportIcon name={sport?.name ?? ''} className="size-5 shrink-0" />
+            <span className="min-w-0 break-words">{title}</span>
+          </h2>
+          <MatchStatus status={m.status} />
+        </header>
+        <div className="grid gap-3 px-5 pt-6 pb-8 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-stretch md:gap-6 md:px-10 md:pb-10">
+          {sides.map(({ h, id }, i) => {
+            const won = decided && String(m.winnerHouseId) === String(id);
+            const block = (
+              <div className={cn('relative flex h-full min-h-36 flex-col justify-between gap-4 overflow-hidden rounded-lg bg-raised p-5 md:min-h-52 md:p-6', won && 'ring-2 ring-gold', decided && !won && 'opacity-60')}>
+                {/* The house colour block, always beside the name. */}
+                <span aria-hidden className="absolute inset-x-0 top-0 h-2 ring-1 ring-white/20 ring-inset" style={{ background: h?.colour ?? 'transparent' }} />
+                <span className="flex items-center gap-3">
+                  {h?.logoMediaId ? (
+                    <MediaImg fallback={h.name.charAt(0).toUpperCase()} id={h.logoMediaId} alt="" width={56} height={56} sizes="56px" priority className="team-logo size-14" />
                   ) : (
-                  <span className={cn('flex min-h-11 max-w-full min-w-0 items-center gap-3 text-lg font-bold text-ink-faint md:text-2xl', i === 1 && 'flex-row-reverse')}>
-                    <span className="truncate">TBD</span>
-                  </span>
+                    <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl font-display text-3xl ring-1 ring-white/20" style={{ background: h?.colour ?? 'transparent' }}>
+                      <span className="rounded bg-ground/70 px-1.5 text-white">{(h?.name ?? '?').charAt(0).toUpperCase()}</span>
+                    </span>
                   )}
                   {won && (
-                    <span className="inline-flex items-center gap-1.5 border-[3px] border-ink bg-accent px-3 py-1 font-mono text-[0.75rem] font-bold tracking-[0.12em] text-ink uppercase">
+                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1.5 text-[0.75rem] font-extrabold tracking-[0.12em] text-on-gold uppercase">
                       <Trophy aria-hidden className="size-4" /> Winner
                     </span>
                   )}
-                </div>,
-              ];
-            })}
-          </div>
+                </span>
+                <span className="display text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] break-words">{h?.name ?? 'TBD'}</span>
+              </div>
+            );
+            return [
+              i === 1 && <span key="vs" aria-hidden className="display self-center text-center text-4xl text-gold md:text-6xl">vs</span>,
+              h ? <Link key={`${i}-${String(id)}`} href={`${base}/houses/${h.slug}`} className="tap block rounded-lg">{block}</Link> : <div key={`${i}-tbd`}>{block}</div>,
+            ];
+          })}
         </div>
-        <div className="p-6 md:px-10 md:py-8">
-        <dl className="text-base">
-          <div className="flex items-center gap-3">
-            <CalendarDays aria-hidden className="size-5 text-muted-foreground" />
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-white/8 px-5 py-5 md:px-10">
+          <dl className="flex items-center gap-3 text-base font-bold">
+            <CalendarDays aria-hidden className="size-5 text-gold" />
             <dt className="sr-only">Date</dt>
-            <dd><time dateTime={toKolkataDate(new Date(m.scheduledAt))}>{formatDay(toKolkataDate(new Date(m.scheduledAt)))}</time></dd>
-          </div>
-        </dl>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <p className="text-sm text-muted-foreground">As of {formatKolkata(new Date())}.</p>
-          <span className="flex flex-wrap gap-2"><RefreshButton /><ShareButton title={`${h1?.name ?? 'TBD'} vs ${h2?.name ?? 'TBD'} · ${ev.name}`} /></span>
-        </div>
-        </div>
+            <dd><time dateTime={day}>{formatDay(day)}</time></dd>
+          </dl>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="mr-2 text-sm text-muted">As of {formatKolkata(new Date())}.</span>
+            <RefreshButton /><ShareButton title={`${h1?.name ?? 'TBD'} vs ${h2?.name ?? 'TBD'} · ${ev.name}`} />
+          </span>
+        </footer>
       </article>
     </>
   );
