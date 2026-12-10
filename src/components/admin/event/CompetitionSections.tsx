@@ -11,7 +11,6 @@ import { listMatchesAdmin, matchFilters } from '@/services/matches';
 import { getLeaderboard, listPoints } from '@/services/points';
 import { formatDay, formatKolkata, toKolkataDate } from '@/lib/time';
 import { CATEGORIES, ROUNDS, slotName } from '@/lib/utils';
-import { SportIcon } from '@/components/fest/SportIcon';
 import { LiveDot } from '@/components/fest/motion';
 import { HouseName, StatusBadge } from './bits';
 import { DeleteButton } from './DeleteButton';
@@ -153,13 +152,15 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
           {/* Phones: one stacked item per match, Edit always in view. */}
           <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-white/8 overflow-hidden sm:hidden">
             {views.map((v) => (
-              <li key={v.key} data-testid="match-item" className={cn('grid gap-2 border-l-4 p-4', v.status === 'ongoing' ? 'border-gold bg-gold/5' : 'border-transparent')}>
+              <li key={v.key} data-testid="match-item" className={cn('grid gap-3 border-l-4 p-4', v.status === 'ongoing' ? 'border-gold bg-gold/5' : 'border-transparent')}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="text-sm"><p className="font-semibold">{v.when}</p><p className="flex items-center gap-1.5 text-muted"><SportIcon name={v.sport ?? ''} className="size-4 shrink-0 text-gold" />{[v.sport, v.sub].filter(Boolean).join(' · ')}</p></div>
+                  <p className="min-w-0 text-sm"><span className="font-semibold">{v.sport}</span><span className="text-muted">{[v.sub, v.when].filter(Boolean).map((t) => ` · ${t}`)}</span></p>
                   <StatusBadge status={v.status} />
                 </div>
-                {v.sides}
-                <div className="flex gap-2">{v.actions}</div>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">{v.sides}</div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">{v.actions}</div>
+                </div>
               </li>
             ))}
           </ul>
@@ -173,7 +174,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
                   <TableRow key={v.key} data-testid="match-row" className={v.status === 'ongoing' ? 'bg-gold/5 hover:bg-gold/10' : undefined}>
                     <TableCell className="whitespace-nowrap">{v.when}</TableCell>
                     <TableCell className="min-w-48 whitespace-normal">{v.sides}</TableCell>
-                    <TableCell className="whitespace-normal"><p className="flex items-center gap-2 font-semibold"><SportIcon name={v.sport ?? ''} className="size-4 shrink-0 text-gold" />{v.sport}</p><p className="text-muted">{v.sub}</p></TableCell>
+                    <TableCell className="whitespace-normal"><p className="font-semibold">{v.sport}</p><p className="text-muted">{v.sub}</p></TableCell>
                     <TableCell><StatusBadge status={v.status} /></TableCell>
                     <TableCell><div className="flex justify-end gap-2">{v.actions}</div></TableCell>
                   </TableRow>

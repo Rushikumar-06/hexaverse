@@ -109,7 +109,7 @@ export function EventForm({ branchId, base, event, publicPath }: { branchId: str
       </FormField>
       </fieldset>
       {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}
-      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-white/8 bg-background/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur md:mx-0 md:rounded-full md:border md:bg-surface/90 md:px-4">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-3 border-t border-white/8 bg-background/95 px-4 py-3 backdrop-blur md:mx-0 lg:bottom-0 lg:pb-[max(.75rem,env(safe-area-inset-bottom))] md:rounded-full md:border md:bg-surface/90 md:px-4">
         <Button type="submit" size="lg" disabled={pending}>{pending ? 'Saving…' : event ? 'Save changes' : 'Create draft event'}</Button>
         {!event && <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>}
       </div>

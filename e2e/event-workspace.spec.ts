@@ -225,7 +225,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
 
   if (shots) {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const s of ['matches', 'leaderboard', 'houses']) {
+    for (const s of ['matches', 'leaderboard', 'houses', 'settings']) {
       await page.getByRole('link', { name: s[0].toUpperCase() + s.slice(1), exact: true }).click();
       await page.waitForURL(new RegExp(`/${s}$`));
       await page.screenshot({ path: `${shots}/${s}-mobile.png`, fullPage: true });

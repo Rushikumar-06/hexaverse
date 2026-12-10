@@ -75,18 +75,16 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
   return (
     <>
       <ScopeBar items={[...trail, eventsCrumb, { label: ev.name, href: `${path}/settings` }, { label: SECTIONS[section as Section] }]} />
-      <Page
-        title={ev.name}
-        action={ev.publicationState === 'published' ? (
-          <Link href={`${publicPath}/${ev.slug}`} className={buttonVariants({ variant: 'outline' })} target="_blank">
-            <ExternalLink aria-hidden />Public page<span className="sr-only"> (opens in a new tab)</span>
-          </Link>
-        ) : undefined}
-      >
-        <p className="-mt-2 mb-6 flex flex-wrap items-center gap-2 text-sm text-muted">
+      <Page title={ev.name}>
+        <p className="-mt-2 mb-6 flex flex-wrap items-center gap-x-2 text-sm text-muted">
           <Visibility state={ev.publicationState} />
           <StatusBadge status={ev.lifecycleStatus} />
           <span className="inline-flex items-center gap-1.5"><CalendarRange aria-hidden className="size-4" />{ev.startDate === ev.endDate ? formatDay(ev.startDate) : `${formatDay(ev.startDate)} – ${formatDay(ev.endDate)}`}</span>
+          {ev.publicationState === 'published' && (
+            <Link href={`${publicPath}/${ev.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-gold underline-offset-4 hover:underline sm:ml-auto">
+              <ExternalLink aria-hidden className="size-4" />Public page<span className="sr-only"> (opens in a new tab)</span>
+            </Link>
+          )}
         </p>
         {ev.publicationState !== 'published' && (
           <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed border-gold/40 bg-gold/5 px-5 py-4">
@@ -97,20 +95,22 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
             )}
           </div>
         )}
-        <nav aria-label="Event sections" className="sticky top-0 z-20 -mx-4 mb-6 border-b border-white/8 bg-ground/95 px-4 py-2.5 backdrop-blur md:mx-0 md:mb-8 md:rounded-full md:border md:px-2 lg:top-2">
-          <ul className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        <nav data-bottom-nav aria-label="Event sections" className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-white/10 max-lg:bg-surface/95 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:backdrop-blur lg:sticky lg:top-2 lg:z-20 lg:mb-8 lg:rounded-full lg:border lg:border-white/8 lg:bg-ground/95 lg:p-2 lg:backdrop-blur">
+          <ul className="grid grid-cols-5 lg:flex lg:items-center lg:gap-1.5">
             {GROUPS.map((g, gi) => (
-              <li key={g.label} className={cn('flex shrink-0 items-center gap-1.5', gi > 0 && 'ml-1 border-l border-white/10 pl-2.5')}>
+              <li key={g.label} className={cn('contents lg:flex lg:shrink-0 lg:items-center lg:gap-1.5', gi > 0 && 'lg:ml-1 lg:border-l lg:border-white/10 lg:pl-2.5')}>
                 <span aria-hidden className="hidden pr-1 pl-2 text-[0.62rem] font-extrabold tracking-[0.14em] text-muted uppercase xl:inline">{g.label}</span>
-                <ul className="flex gap-1.5">
+                <ul className="contents lg:flex lg:gap-1.5">
                   {g.tabs.map(({ id: s, icon: Icon }) => (
                     <li key={s}>
                       <Link
                         href={`${path}/${s}`}
                         aria-current={s === section ? 'page' : undefined}
-                        className="tap inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap text-muted transition-colors hover:bg-raised hover:text-white aria-[current=page]:bg-gold aria-[current=page]:text-on-gold"
+                        className="group/tab flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold whitespace-nowrap text-muted transition-colors aria-[current=page]:text-white min-[400px]:text-xs lg:tap lg:h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-sm lg:font-bold lg:hover:bg-raised lg:hover:text-white lg:aria-[current=page]:bg-gold lg:aria-[current=page]:text-on-gold"
                       >
-                        <Icon aria-hidden className="size-4 shrink-0" />
+                        <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 max-lg:group-aria-[current=page]/tab:bg-gold max-lg:group-aria-[current=page]/tab:text-on-gold lg:size-auto">
+                          <Icon aria-hidden className="size-5 shrink-0 lg:size-4" />
+                        </span>
                         {SECTIONS[s]}
                       </Link>
                     </li>

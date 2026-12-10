@@ -27,7 +27,7 @@ export default async function Dashboard() {
         title="Overview"
         intro="Every NIAT branch at a glance: who runs it and how many events it has."
         action={rows.length > 0 && <>
-          <Link href="/super-admin/admins" className={buttonVariants({ variant: 'outline' })}><UserPlus aria-hidden />Add admin</Link>
+          <Link href="/super-admin/admins#add" className={buttonVariants({ variant: 'outline' })}><UserPlus aria-hidden />Add admin</Link>
           <Link href="/super-admin/branches/new" className={buttonVariants()}><Plus aria-hidden />New branch</Link>
         </>}
       >

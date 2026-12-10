@@ -10,31 +10,34 @@ import { logoutAction } from './actions';
 import { NavLinks, type NavItem } from './NavLinks';
 
 /** One content column for the whole admin: the scope bar and page body share it, so their edges line up. */
-export const adminColumn = 'mx-auto w-full max-w-6xl px-4 md:px-8 xl:px-10';
+export const adminColumn = 'mx-auto w-full max-w-6xl px-4 md:px-6 xl:px-10';
 
 const ICON_BTN = 'flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-raised hover:text-white';
 
 function LogoutButton({ className }: { className?: string }) {
   return (
     <form action={logoutAction} className={className}>
-      <button type="submit" className="tap flex h-11 w-full items-center justify-center gap-2 rounded-full bg-raised px-4 text-sm font-bold hover:bg-[#203670]">
-        <LogOut aria-hidden className="size-4 text-gold" /><span className="sr-only sm:not-sr-only">Log out</span>
+      <button type="submit" className="tap flex h-11 w-full min-w-11 items-center justify-center gap-2 rounded-full bg-raised px-2 text-sm font-bold hover:bg-[#203670] sm:px-4">
+        <LogOut aria-hidden className="size-4 shrink-0 text-gold" /><span className="sr-only sm:not-sr-only">Log out</span>
       </button>
     </form>
   );
 }
 
-/** Admin frame: a navy sidebar on lg+, a top bar with a nav row on smaller screens. */
-export function Shell({ who, roleLine, nav, publicHref = '/', children }: { who: string; roleLine: string; nav: NavItem[]; publicHref?: string; children: ReactNode }) {
+/** Admin frame: a navy sidebar on lg+; on smaller screens a slim top bar and a bottom tab bar (like the public event nav).
+ * A page with its own bottom bar (marked data-bottom-nav) hides this one, as public event pages do. */
+export function Shell({ who, role, scope, nav, publicHref = '/', children }: { who: string; role: string; scope?: string; nav: NavItem[]; publicHref?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col lg:flex-row">
-      <aside className="border-b border-white/8 bg-surface lg:sticky lg:top-0 lg:flex lg:h-svh lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0">
-        <div className="flex h-16 items-center gap-3 px-4 lg:h-auto lg:px-5 lg:pt-6 lg:pb-5">
-          <Link href={nav[0]?.href ?? '/admin'} className="group flex min-w-0 flex-1 items-center gap-3">
-            <Image src={mark} alt={`${BRAND.name} ${BRAND.tagline}`} sizes="48px" className="h-10 w-auto shrink-0 transition-transform duration-500 group-hover:-rotate-6 lg:h-12" priority />
+    <div className="group/shell flex min-h-full flex-1 flex-col lg:flex-row">
+      <aside className="sticky top-0 z-40 border-b border-white/8 bg-ground/95 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:z-auto lg:flex lg:h-svh lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0 lg:bg-surface lg:pt-0">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-4 md:px-6 lg:mx-0 lg:h-auto lg:px-5 lg:pt-6 lg:pb-5">
+          <Link href={nav[0]?.href ?? '/admin'} className="group flex min-w-0 flex-1 items-center gap-2.5">
+            <Image src={mark} alt="" sizes="(min-width: 1024px) 48px, 40px" className="h-10 w-auto shrink-0 transition-transform duration-300 group-hover:-rotate-6 lg:h-12" loading="eager" />
             <span className="min-w-0 leading-tight">
               <span className="display block text-2xl">{BRAND.name}</span>
-              <span className="block truncate text-[0.68rem] font-extrabold tracking-[0.14em] text-gold uppercase">{roleLine}</span>
+              <span className="block truncate text-[0.68rem] font-extrabold tracking-[0.14em] text-gold uppercase lg:whitespace-normal">
+                {role}{scope && <span className="hidden sm:inline"> · {scope}</span>}
+              </span>
             </span>
           </Link>
           <Link href="/admin/change-password" title="Change password" className={`${ICON_BTN} lg:hidden`}>
@@ -42,8 +45,8 @@ export function Shell({ who, roleLine, nav, publicHref = '/', children }: { who:
           </Link>
           <LogoutButton className="lg:hidden" />
         </div>
-        <nav aria-label="Admin" className="px-3 pb-3 lg:flex-1 lg:pb-0">
-          <p className="hidden px-3 pb-2 text-[0.68rem] font-extrabold tracking-[0.16em] text-muted uppercase lg:block">Menu</p>
+        <nav aria-label="Admin" className="hidden lg:block lg:flex-1 lg:px-3">
+          <p className="px-3 pb-2 text-[0.68rem] font-extrabold tracking-[0.16em] text-muted uppercase">Menu</p>
           <NavLinks items={nav} />
         </nav>
         <div className="hidden flex-col gap-2 border-t border-white/8 p-4 lg:flex">
@@ -61,6 +64,10 @@ export function Shell({ who, roleLine, nav, publicHref = '/', children }: { who:
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      {/* Outside the aside: its backdrop-filter would trap a fixed child. */}
+      <nav aria-label="Admin" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur group-has-[[data-bottom-nav]]/shell:hidden lg:hidden">
+        <NavLinks items={nav} bottom />
+      </nav>
     </div>
   );
 }
@@ -85,7 +92,7 @@ export function Page({ title, kicker, intro, action, band, children }: { title: 
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {kicker && <p className="mb-2 text-sm font-extrabold tracking-[0.16em] text-gold uppercase">{kicker}</p>}
-        <h1 className="display text-[clamp(2.5rem,6vw,4rem)] leading-[0.92] text-balance">{title}</h1>
+        <h1 className="display text-[clamp(2.25rem,7vw,4rem)] leading-[0.98] text-balance wrap-anywhere">{title}</h1>
         {intro && <div className="mt-3 max-w-prose text-base text-muted">{intro}</div>}
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
@@ -101,7 +108,7 @@ export function Page({ title, kicker, intro, action, band, children }: { title: 
       ) : (
         <div className={`${adminColumn} pt-6 md:pt-10`}>{header}</div>
       )}
-      <div className={`${adminColumn} pt-6 pb-16 md:pt-8`}>{children}</div>
+      <div className={`${adminColumn} pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-8 lg:pb-16`}>{children}</div>
     </main>
   );
 }

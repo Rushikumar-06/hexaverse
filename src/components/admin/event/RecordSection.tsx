@@ -119,6 +119,39 @@ export function RecordSection({
     }
   }
 
+  const actions = (r: Row) => (
+    <>
+      <ConfirmDialog
+        trigger={<><Pencil aria-hidden />Edit<span className="sr-only"> {r.name}</span></>}
+        title={`Edit ${r.name}`}
+        description={`Changes show on the public site as soon as you save.`}
+        confirmLabel="Save changes"
+        onConfirm={async (f) => {
+          await api(`${endpoint}/${r.id}`, 'PATCH', toBody(fields.filter((fl) => !fl.when || fl.when === 'edit'), f));
+          toast.success(`${r.name} saved`);
+          router.refresh();
+        }}
+      >
+        <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1">
+          <Fields fields={fields} values={r.values} errors={{}} editing scope={scope} />
+        </div>
+      </ConfirmDialog>
+      <ConfirmDialog
+        destructive
+        quiet
+        trigger={<><Trash2 aria-hidden />Delete<span className="sr-only"> {r.name}</span></>}
+        title={`Delete ${r.name}?`}
+        description={`This permanently deletes the ${noun} ${r.name}. ${deleteNote ?? ''}`}
+        confirmLabel={`Delete ${noun}`}
+        onConfirm={async () => {
+          await api(`${endpoint}/${r.id}`, 'DELETE');
+          toast.success(`${r.name} deleted`);
+          router.refresh();
+        }}
+      />
+    </>
+  );
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,7 +159,7 @@ export function RecordSection({
         {!open && <Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button>}
       </div>
       {open && (
-        <form key={formKey} onSubmit={create} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-6" aria-label={`Add a ${noun}`}>
+        <form key={formKey} onSubmit={create} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-4 sm:p-6" aria-label={`Add a ${noun}`}>
           <h2 className="display text-2xl">Add a {noun}</h2>
           <Fields fields={fields} errors={errors} editing={false} scope={scope} />
           {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}
@@ -140,7 +173,25 @@ export function RecordSection({
       {rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">{empty}</p>
       ) : (
-        <div className="rounded-lg bg-surface ring-1 ring-white/8 min-w-0 overflow-x-auto">
+        <>
+        {/* Phones: one card per record, labelled fields instead of a sideways-scrolling table. */}
+        <ul className="grid gap-3 sm:hidden">
+          {rows.map((r) => (
+            <li key={r.id} className="grid gap-3 rounded-lg bg-surface p-4 ring-1 ring-white/8">
+              <div className="text-lg font-semibold">{r.cells[0]}</div>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+                {r.cells.slice(1).map((c, i) => c !== '' && c != null && (
+                  <div key={i} className="contents">
+                    <dt className="text-muted">{columns[i + 1]}</dt>
+                    <dd className="wrap-anywhere">{c}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="flex gap-2 border-t border-white/8 pt-3">{actions(r)}</div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden min-w-0 overflow-x-auto rounded-lg bg-surface ring-1 ring-white/8 sm:block">
           <Table>
             <TableHeader className="bg-raised">
               <TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}<TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
@@ -149,43 +200,13 @@ export function RecordSection({
               {rows.map((r) => (
                 <TableRow key={r.id}>
                   {r.cells.map((c, i) => <TableCell key={i} className={i < 2 ? undefined : 'min-w-40 whitespace-normal'}>{c}</TableCell>)}
-                  <TableCell>
-                    <div className="flex justify-end gap-2">
-                      <ConfirmDialog
-                        trigger={<><Pencil aria-hidden />Edit<span className="sr-only"> {r.name}</span></>}
-                        title={`Edit ${r.name}`}
-                        description={`Changes show on the public site as soon as you save.`}
-                        confirmLabel="Save changes"
-                        onConfirm={async (f) => {
-                          await api(`${endpoint}/${r.id}`, 'PATCH', toBody(fields.filter((fl) => !fl.when || fl.when === 'edit'), f));
-                          toast.success(`${r.name} saved`);
-                          router.refresh();
-                        }}
-                      >
-                        <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1">
-                          <Fields fields={fields} values={r.values} errors={{}} editing scope={scope} />
-                        </div>
-                      </ConfirmDialog>
-                      <ConfirmDialog
-                        destructive
-                        quiet
-                        trigger={<><Trash2 aria-hidden />Delete<span className="sr-only"> {r.name}</span></>}
-                        title={`Delete ${r.name}?`}
-                        description={`This permanently deletes the ${noun} ${r.name}. ${deleteNote ?? ''}`}
-                        confirmLabel={`Delete ${noun}`}
-                        onConfirm={async () => {
-                          await api(`${endpoint}/${r.id}`, 'DELETE');
-                          toast.success(`${r.name} deleted`);
-                          router.refresh();
-                        }}
-                      />
-                    </div>
-                  </TableCell>
+                  <TableCell><div className="flex justify-end gap-2">{actions(r)}</div></TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );

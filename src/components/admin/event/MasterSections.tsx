@@ -1,5 +1,4 @@
 import type { Actor } from '@/services/guard';
-import { SportIcon } from '@/components/fest/SportIcon';
 import { listHouses } from '@/services/houses';
 import { listSports } from '@/services/sports';
 import { HouseName } from './bits';
@@ -66,7 +65,7 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
           participation: s.participation ?? 'team', categories: s.categories ?? null, autoFixtures: String(!!s.autoFixtures),
         },
         cells: [
-          <span key="n" className="inline-flex items-center gap-2 font-semibold"><SportIcon name={s.name} className="size-4 shrink-0 text-gold" />{s.name}</span>, s.slug,
+          <span key="n" className="font-semibold">{s.name}</span>, s.slug,
           [s.participation === 'solo' ? 'Solo' : 'Team', s.categories && { mens: "Men's", womens: "Women's", both: "Men's & Women's" }[s.categories], s.autoFixtures && 'Auto fixtures'].filter(Boolean).join(' · '),
           excerpt(s.description ?? ''),
         ],

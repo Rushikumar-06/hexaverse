@@ -6,7 +6,7 @@ export default async function BranchAdminLayout({ children }: { children: React.
   const actor = await pageActor('branch_admin');
   const branch = await Branch.findById(actor.branchId).select('name').lean();
   return (
-    <Shell who={actor.name} roleLine={`Branch Admin · ${branch?.name ?? ''}`} nav={[{ href: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' }, { href: '/admin/events', label: 'Events', icon: 'events' }]}>
+    <Shell who={actor.name} role="Branch Admin" scope={branch?.name} nav={[{ href: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' }, { href: '/admin/events', label: 'Events', icon: 'events' }]}>
       {children}
     </Shell>
   );
