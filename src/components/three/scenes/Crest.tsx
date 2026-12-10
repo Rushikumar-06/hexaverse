@@ -76,7 +76,7 @@ export default function Crest() {
   const group = useRef<THREE.Group>(null);
   const pointer = useRef({ x: 0, y: 0 });
   const crest = useLoader(THREE.TextureLoader, '/brand/hexaverse-mark.png');
-  crest.colorSpace = THREE.SRGBColorSpace;
+  useEffect(() => { crest.colorSpace = THREE.SRGBColorSpace; crest.needsUpdate = true; }, [crest]);
 
   const plate = useMemo(() => {
     const s = new THREE.Shape();
