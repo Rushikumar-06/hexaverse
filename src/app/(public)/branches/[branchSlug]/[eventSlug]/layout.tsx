@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { ViewTransition } from 'react';
 import { EventNav } from '@/components/public/EventNav';
 import { dateRange, Lifecycle } from '@/components/public/bits';
 import { getPublicEvent } from '@/services/public';
@@ -36,7 +37,7 @@ export default async function EventLayout({ params, children }: Props) {
         </div>
       </section>
       <EventNav base={base} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-[calc(4rem+env(safe-area-inset-bottom))] md:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-[calc(4rem+env(safe-area-inset-bottom))] md:px-6"><ViewTransition>{children}</ViewTransition></main>
     </>
   );
 }

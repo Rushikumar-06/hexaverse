@@ -272,3 +272,42 @@ span.team-logo {
   font-family: var(--font-heading);
   font-weight: 800;
 }
+
+/* ── Fest Poster ─────────────────────────────────────────────── */
+/* Press and hover response for chips, buttons and linked cards. */
+@utility tap {
+  transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  &:hover { transform: translateY(-2px); }
+  &:active { transform: scale(0.97); transition-duration: 80ms; }
+}
+
+/* Headline lines rise out of a clip, staggered inline. */
+.hl-clip { display: block; overflow: hidden; padding-bottom: 0.04em; margin-bottom: -0.04em; }
+.hl-line { display: block; animation: hl-rise 900ms var(--ease-out) both; }
+@keyframes hl-rise { from { transform: translateY(105%); } }
+
+/* Hero art: right-bleed with a mask on md+, above the copy on phones. Slow zoom on load; scroll parallax. */
+.poster-art-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 52svh; overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent); }
+.poster-art { position: absolute; inset: 0; animation: art-zoom 2.4s var(--ease-out) both; }
+.poster-art > * { width: 100%; height: 100%; object-fit: cover; }
+.poster-athletes { background: url("/brand/fest-athletes.webp") center / cover no-repeat; }
+@keyframes art-zoom { from { scale: 1.08; } }
+@media (min-width: 768px) {
+  .poster-art-wrap { position: absolute; inset: 0 0 0 34%; width: auto; aspect-ratio: auto; max-height: none;
+    mask-image: linear-gradient(to right, transparent, black 38%); }
+}
+@supports (animation-timeline: scroll()) {
+  .poster-art-wrap { animation: art-parallax linear both; animation-timeline: scroll(root); animation-range: 0 600px; }
+  @keyframes art-parallax { to { translate: 0 40px; } }
+}
+
+/* Route transitions: a quick cross-fade. */
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 220ms; animation-timing-function: var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-line, .poster-art, .poster-art-wrap { animation: none !important; }
+  [data-rise] { opacity: 1 !important; transform: none !important; }
+  .tap { transition: none; transform: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

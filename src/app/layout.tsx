@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Anton, Archivo } from 'next/font/google';
+import { MotionProvider } from '@/components/fest/motion';
 import { Toaster } from '@/components/ui/sonner';
 import './globals.css';
 
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-ground text-white">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
         <Toaster position="top-center" />
       </body>
     </html>

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import mark from '../../../public/brand/hexaverse-mark.png';
 import Link from 'next/link';
+import { ViewTransition } from 'react';
 
 // Rendered per request; the data reads underneath are cached and purged on every admin write (lib/invalidate.ts).
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
           </nav>
         </div>
       </header>
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div className="flex flex-1 flex-col"><ViewTransition>{children}</ViewTransition></div>
       <footer className="border-t-[3px] border-ink bg-ink pb-[calc(5rem+env(safe-area-inset-bottom))] text-paper md:pb-0">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:px-6">
           <div>
