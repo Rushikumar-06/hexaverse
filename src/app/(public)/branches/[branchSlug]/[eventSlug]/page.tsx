@@ -92,7 +92,7 @@ export default async function EventTodayPage({ params, searchParams }: Props) {
         {board.length > 0 && (
           <aside className="mt-8 lg:mt-[4.25rem]">
             <Panel title="Standings" icon={<Trophy className="size-6" aria-hidden />} className="bg-surface lg:sticky lg:top-36">
-              <LeaderboardTable rows={board} base={base} limit={3} />
+              <LeaderboardTable rows={board} base={base} limit={3} compact />
               <p className="mt-3 text-sm text-muted">Equal points: the house that reached the total first ranks higher.</p>
               <GoldButton href={`${base}/leaderboard`} className="mt-4 w-full">Full standings <ArrowRight aria-hidden /></GoldButton>
             </Panel>

@@ -127,7 +127,7 @@ test('phone: bottom tabs', async ({ browser }) => {
   await expect(tabs).toBeVisible();
   await tabs.getByRole('link', { name: 'Standings' }).click();
   await expect(page).toHaveURL(`${A.eventPath}/leaderboard`);
-  await expect(page.getByRole('table', { name: /House standings/ }).getByRole('row')).toHaveCount(5);
+  await expect(page.getByRole('table', { name: /House standings/ }).getByRole('row')).toHaveCount(7); // header + 6 houses
   if (shots) await page.screenshot({ path: `${shots}/public-standings-mobile.png`, fullPage: true });
   await ctx.close();
 });
@@ -144,4 +144,23 @@ test('tapping a card shows it is loading on a slow connection', async ({ page })
   await card.click();
   await expect(card.locator('[data-pending]')).toBeVisible();
   await expect(page).toHaveURL(target);
+});
+
+test('gate screenshots', async ({ browser }) => {
+  test.skip(!shots, 'set SHOTS=<dir>');
+  for (const [w, h, tag] of [[1280, 900, 'desktop'], [390, 844, 'phone']] as const) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: tag === 'phone', hasTouch: tag === 'phone' });
+    const page = await ctx.newPage();
+    for (const [path, name] of [['/', 'home'], [A.eventPath, 'event'], [`${A.eventPath}/leaderboard`, 'leaderboard']]) {
+      await page.goto(path);
+      // Scroll through once so below-the-fold entrances run, then settle at the top.
+      await page.waitForTimeout(800);
+      for (let y = 0; y < 3000; y += 250) { await page.mouse.wheel(0, 250); await page.waitForTimeout(100); }
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${shots}/${name}-${tag}.png`, fullPage: true });
+    }
+    await ctx.close();
+  }
 });

@@ -16,13 +16,14 @@ export function MotionProvider({ children }: { children: ReactNode }) {
  * Runs `enter` once when `el` scrolls into view, but only if it starts below the fold: the server HTML is
  * always visible, so nothing waits for hydration, and on-screen content never flashes.
  */
-function useEntrance(ref: React.RefObject<HTMLElement | null>, hide: (el: HTMLElement) => void, enter: (el: HTMLElement) => void) {
+function useEntrance(ref: React.RefObject<HTMLElement | null>, hide: (el: HTMLElement) => void, enter: (el: HTMLElement) => void, watchParent = false) {
   useEffect(() => {
     const el = ref.current;
     if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (el.getBoundingClientRect().top < innerHeight) return;
     hide(el);
-    return inView(el, () => { enter(el); }, { margin: '0px 0px -8% 0px' });
+    // A scaled-to-zero element has no area to intersect, so bars watch their track instead.
+    return inView(watchParent ? el.parentElement! : el, () => { enter(el); }, { margin: '0px 0px -8% 0px' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -62,7 +63,7 @@ export function CountUp({ value, className }: { value: number; className?: strin
 export function FillBar({ pct, colour, className }: { pct: number; colour: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEntrance(ref, (el) => { el.style.animation = 'none'; el.style.transform = 'scaleX(0)'; },
-    (el) => animate(el, { transform: 'scaleX(1)' }, { duration: 0.9, ease: EASE, delay: 0.1 }));
+    (el) => animate(el, { transform: 'scaleX(1)' }, { duration: 0.9, ease: EASE, delay: 0.1 }), true);
   return (
     <span aria-hidden className={`block h-2.5 overflow-hidden rounded-full bg-white/10 ${className ?? ''}`}>
       <span ref={ref} className="bar-fill block h-full rounded-full ring-1 ring-white/20 ring-inset" style={{ width: `${clampPct(pct)}%`, background: colour }} />

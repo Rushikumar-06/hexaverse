@@ -32,7 +32,7 @@ export default async function EventLayout({ params, children }: Props) {
               <ChevronLeft aria-hidden className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
               {ev.branch.name}
             </Link>
-            <span aria-hidden className="text-white/30">·</span>
+            <span aria-hidden className="hidden text-white/30 md:inline">·</span>
             <span className="text-muted">{dateRange(ev.startDate, ev.endDate)}</span>
             <Lifecycle status={ev.lifecycleStatus} />
           </>

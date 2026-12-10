@@ -33,11 +33,11 @@ function Step({ slot, x, delay }: { slot: PodiumSlot; x: number; delay: number }
           <meshStandardMaterial color="#FFC531" metalness={0.6} roughness={0.3} />
         </mesh>
       </group>
-      <Html position={[0, h + 0.18, 0]} center distanceFactor={7} zIndexRange={[10, 0]}>
-        <div className="pointer-events-none flex w-40 flex-col items-center text-center leading-tight text-white" style={{ animation: `podium-label 600ms ${delay + 0.4}s both` }}>
-          <span className="font-display text-4xl text-gold">{slot.place}</span>
-          <span className="mt-1 text-base font-extrabold break-words">{slot.name}</span>
-          <span className="text-sm text-muted">{slot.points.toLocaleString('en-IN')} pts</span>
+      <Html position={[0, h + 0.08, 0]} zIndexRange={[10, 0]} style={{ transform: 'translate(-50%, -100%)' }}>
+        <div className="pointer-events-none flex w-36 flex-col items-center pb-1 text-center leading-tight text-white md:w-44" style={{ animation: `podium-label 600ms ${delay + 0.5}s both` }}>
+          <span className="font-display text-4xl text-gold md:text-5xl">{slot.place}</span>
+          <span className="mt-0.5 text-sm font-extrabold break-words md:text-base">{slot.name}</span>
+          <span className="text-xs font-bold text-muted md:text-sm">{slot.points.toLocaleString('en-IN')} pts</span>
         </div>
       </Html>
     </group>
@@ -48,8 +48,8 @@ function Step({ slot, x, delay }: { slot: PodiumSlot; x: number; delay: number }
 export default function Podium({ slots }: { slots: PodiumSlot[] }) {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
-    camera.position.set(0, 2.4, 7);
-    camera.lookAt(0, 1.1, 0);
+    camera.position.set(0, 1.9, 5.6);
+    camera.lookAt(0, 1.25, 0);
   }, [camera]);
   const xs = slots.map((_, i) => (i - (slots.length - 1) / 2) * (STEP_W + GAP));
   return (
@@ -58,10 +58,6 @@ export default function Podium({ slots }: { slots: PodiumSlot[] }) {
       <directionalLight position={[2, 5, 4]} intensity={2} />
       <pointLight position={[0, 3, 3]} intensity={8} color="#FFC531" />
       {slots.map((s, i) => <Step key={s.place} slot={s} x={xs[i]} delay={s.place === 1 ? 0.35 : s.place === 2 ? 0.15 : 0} />)}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-        <circleGeometry args={[3.2, 48]} />
-        <meshStandardMaterial color="#0F1F42" roughness={0.9} />
-      </mesh>
     </>
   );
 }

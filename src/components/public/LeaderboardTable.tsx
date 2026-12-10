@@ -8,16 +8,17 @@ import { MediaImg, Swatch } from './bits';
 type Rows = Awaited<ReturnType<typeof getLeaderboard>>;
 
 /** Standings: rank, house (colour beside the name), a bar in the house colour against the leader, and points. */
-export function LeaderboardTable({ rows, base, limit }: { rows: Rows; base: string; limit?: number }) {
+/** `compact`: for a narrow side panel — no logo tile, no box of its own. */
+export function LeaderboardTable({ rows, base, limit, compact }: { rows: Rows; base: string; limit?: number; compact?: boolean }) {
   const shown = limit ? rows.slice(0, limit) : rows;
   const max = Math.max(0, ...rows.map(({ house }) => house.totalPoints));
   return (
-    <div className="overflow-hidden rounded-lg bg-surface ring-1 ring-white/6">
+    <div className={cn('overflow-hidden', compact ? '-mx-2' : 'rounded-lg bg-surface ring-1 ring-white/6')}>
       <table className="w-full text-left">
         <caption className="sr-only">House standings by points</caption>
         <thead className="border-b border-white/8 text-xs font-bold tracking-[0.14em] text-muted uppercase">
           <tr>
-            <th scope="col" className="w-16 py-3 pl-4 md:w-24 md:pl-6">Rank</th>
+            <th scope="col" className={cn('w-14 py-3 pl-4', !compact && 'md:w-24 md:pl-6')}>Rank</th>
             <th scope="col" className="px-3 py-3">House</th>
             <th scope="col" className="py-3 pr-4 pl-3 text-right md:pr-6">Points</th>
           </tr>
@@ -28,14 +29,14 @@ export function LeaderboardTable({ rows, base, limit }: { rows: Rows; base: stri
             const behind = max - house.totalPoints;
             const lead = rank === 1;
             return (
-              <tr key={String(house._id)} className={cn('border-b border-white/6 last:border-0', lead && 'bg-gold/[0.06]')}>
+              <tr key={String(house._id)} className={cn('border-b border-white/6 last:border-0', lead && 'shadow-[inset_3px_0_0_var(--gold)]')}>
                 <td className="py-4 pl-4 align-middle md:pl-6">
                   <span className={cn('font-display text-4xl leading-none tabular-nums md:text-5xl', lead ? 'text-gold' : 'text-white/80')}>{rank}</span>
                 </td>
                 <th scope="row" className="min-w-0 px-3 py-4 text-left font-normal">
                   <span className="sr-only">Rank {rank} of {rows.length}: </span>
                   <span className="flex items-center gap-3">
-                    {house.logoMediaId ? (
+                    {compact ? null : house.logoMediaId ? (
                       <MediaImg fallback={house.name.charAt(0).toUpperCase()} id={house.logoMediaId} alt="" width={48} height={48} sizes="48px" className="team-logo size-11 md:size-12" />
                     ) : (
                       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-raised md:size-12"><Swatch colour={house.colour} className="size-5" /></span>

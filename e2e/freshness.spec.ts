@@ -42,7 +42,7 @@ test('visitor reload shows new standings, then 404 after unpublish', async ({ br
   const board = `${S.eventPath}/leaderboard`;
   const ranks = visitor.getByRole('table', { name: /House standings/ }).getByRole('rowheader');
   await visitor.goto(board);
-  await expect(ranks).toHaveText(['Agni', 'Vayu', 'Jal', 'Prithvi']);
+  await expect(ranks).toHaveText([/Agni/, /Vayu/, /Jal/, /Prithvi/, /Suvarna/, /Neel/]);
 
   // Admin, in a separate session, posts points that move Prithvi to the top.
   const adminCtx = await browser.newContext();
@@ -60,9 +60,9 @@ test('visitor reload shows new standings, then 404 after unpublish', async ({ br
   expect(posted.status()).toBe(200);
 
   // Open page does not change by itself; the reload does.
-  await expect(ranks).toHaveText(['Agni', 'Vayu', 'Jal', 'Prithvi']);
+  await expect(ranks).toHaveText([/Agni/, /Vayu/, /Jal/, /Prithvi/, /Suvarna/, /Neel/]);
   await visitor.reload();
-  await expect(ranks).toHaveText(['Prithvi', 'Agni', 'Vayu', 'Jal']);
+  await expect(ranks).toHaveText([/Prithvi/, /Agni/, /Vayu/, /Jal/, /Suvarna/, /Neel/]);
 
   // Admin unpublishes: the visitor's reload and the saved image URL are both gone.
   const unpub = await admin.request.patch(api, { headers, data: { publicationState: 'draft' } });

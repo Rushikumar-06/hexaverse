@@ -69,7 +69,7 @@ export function MatchCard({ m, ix, base }: { m: PublicMatch; ix: Index; base: st
       </div>
       <div className="flex-1 px-4 py-3 md:px-5">
         <Side id={m.house1Id} m={m} ix={ix} />
-        <p aria-hidden className="my-1 ml-[3.25rem] font-display text-sm tracking-[0.2em] text-gold/80 uppercase">vs</p>
+        <p aria-hidden className="my-1 ml-[3.25rem] font-display text-base tracking-wide text-gold/80 uppercase">vs</p>
         <Side id={m.house2Id} m={m} ix={ix} />
       </div>
       <p className="flex items-center gap-2 border-t border-white/8 px-4 py-3 text-sm text-muted md:px-5">
