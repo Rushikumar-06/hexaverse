@@ -151,7 +151,16 @@ test('gate screenshots', async ({ browser }) => {
   for (const [w, h, tag] of [[1280, 900, 'desktop'], [390, 844, 'phone']] as const) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: tag === 'phone', hasTouch: tag === 'phone' });
     const page = await ctx.newPage();
-    for (const [path, name] of [['/', 'home'], [A.eventPath, 'event'], [`${A.eventPath}/leaderboard`, 'leaderboard']]) {
+    const all = [
+      ['/', 'home'], [A.eventPath, 'event'], [`${A.eventPath}/leaderboard`, 'leaderboard'],
+      ['/branches', 'branches'], ['/branches/pub-a', 'branch'],
+      [`${A.eventPath}/matches`, 'matches'], [`${A.eventPath}/matches/${A.matches.live._id}`, 'match'],
+      [`${A.eventPath}/sports`, 'sports'], [`${A.eventPath}/sports/football`, 'sport'],
+      [`${A.eventPath}/houses`, 'houses'], [`${A.eventPath}/houses/suvarna`, 'house'], ['/nope/nothing', '404'],
+    ];
+    // PAGES=branches,branch limits the capture to those names.
+    const only = process.env.PAGES?.split(',');
+    for (const [path, name] of all.filter(([, n]) => !only || only.includes(n))) {
       await page.goto(path);
       // Scroll through once so below-the-fold entrances run, then settle at the top.
       await page.waitForTimeout(800);
