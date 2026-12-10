@@ -73,7 +73,7 @@ export function Backdrop({ className }: { className?: string }) {
         scene="backdrop"
         label=""
         className="h-full w-full"
-        fallback={<Image src={mark} alt="" sizes="480px" className="mx-auto h-full w-auto object-contain p-6 opacity-60" />}
+        fallback={<Image src={mark} alt="" sizes="480px" className="ml-auto h-full w-auto object-contain p-4 opacity-60" />}
       />
     </div>
   );
@@ -95,7 +95,7 @@ export function Page({ title, kicker, intro, action, band, children }: { title: 
     <main className="flex-1">
       {band ? (
         <div className="relative isolate overflow-hidden border-b border-white/8 bg-surface">
-          <Backdrop />
+          <Backdrop className="hidden md:block" />
           <div className={`${adminColumn} py-8 md:py-12`}>{header}</div>
         </div>
       ) : (

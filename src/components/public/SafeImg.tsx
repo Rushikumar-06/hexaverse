@@ -9,7 +9,7 @@ export function SafeImg({ src, srcSet, sizes, alt, width, height, className, eag
 }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
-    return <span aria-hidden className={cn('block bg-paper-deep', className)} style={{ aspectRatio: `${width} / ${height}` }}>{fallback}</span>;
+    return <span aria-hidden className={cn('block bg-raised', className)} style={{ aspectRatio: `${width} / ${height}` }}>{fallback}</span>;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -24,7 +24,7 @@ export function SafeImg({ src, srcSet, sizes, alt, width, height, className, eag
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailed(true)}
-      className={cn('bg-paper-deep object-cover', className)}
+      className={cn('bg-raised object-cover', className)}
     />
   );
 }

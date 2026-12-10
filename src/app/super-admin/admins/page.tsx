@@ -32,19 +32,19 @@ export default async function AdminsPage({ searchParams }: PageProps<'/super-adm
             <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">No branch admins yet. Add the first one with the form.</p>
           ) : (
             <div className="rounded-lg bg-surface ring-1 ring-white/8 overflow-hidden">
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-white/8">
                 {admins.map((a) => {
                   const bId = String(a.branchId);
                   const bName = branchName.get(bId) ?? 'Deleted branch';
                   return (
-                    <li key={String(a._id)} data-testid="admin-row" className={`flex flex-wrap items-center gap-x-6 gap-y-3 border-l-4 px-5 py-4 transition-colors hover:bg-paper-deep ${a.active ? 'border-transparent' : 'border-destructive/50 bg-paper-deep/60'}`}>
+                    <li key={String(a._id)} data-testid="admin-row" className={`flex flex-wrap items-center gap-x-6 gap-y-3 border-l-4 px-5 py-4 transition-colors hover:bg-raised/50 ${a.active ? 'border-transparent' : 'border-danger/50 bg-raised/40'}`}>
                       <div className="flex min-w-60 flex-1 items-center gap-3">
-                        <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center border-2 border-ink text-lg font-bold ${a.active ? 'bg-gold text-on-gold' : 'bg-raised text-muted'}`}>{a.name.charAt(0).toUpperCase()}</span>
+                        <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-full font-display text-xl ${a.active ? 'bg-gold text-on-gold' : 'bg-raised text-muted'}`}>{a.name.charAt(0).toUpperCase()}</span>
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-2 font-semibold">
                             {a.name}
                             {a.active
-                              ? <Badge className="rounded-md border-2 border-white/20 bg-gold text-[0.7rem] font-bold tracking-[0.12em] text-on-gold uppercase">Active</Badge>
+                              ? <Badge className="bg-gold text-[0.7rem] font-extrabold tracking-[0.12em] text-on-gold uppercase">Active</Badge>
                               : <Badge variant="outline" className="border-dashed text-muted">Deactivated</Badge>}
                           </p>
                           <p className="truncate text-sm text-muted">{a.email} · <span className="text-foreground">{bName}</span></p>

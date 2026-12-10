@@ -46,7 +46,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-4 sm:p-6 shadow-sm" noValidate={false}>
+    <form onSubmit={submit} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-4 sm:p-6" noValidate={false}>
       <FormField id="name" label="Branch name" error={errors.name}>
         <Input
           {...fieldProps('name', errors)} required maxLength={100} defaultValue={branch?.name} autoComplete="off"
@@ -69,7 +69,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
       <FormField id="description" label="Description (optional)" error={errors.description}>
         <textarea
           {...fieldProps('description', errors)} maxLength={2000} rows={4} defaultValue={branch?.description}
-          className="rounded-md border-2 border-white/20 bg-surface px-3 py-2 text-base md:text-sm aria-invalid:border-destructive"
+          className="rounded-md border-2 border-white/15 bg-raised px-3 py-2 text-base text-white outline-none hover:border-white/30 focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm aria-invalid:border-destructive"
         />
       </FormField>
       {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}

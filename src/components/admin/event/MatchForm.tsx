@@ -90,7 +90,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
         <form key={match?.revision} onSubmit={submit} className="grid gap-5">
           <DialogHeader>
             <DialogTitle className="font-sans text-xl font-extrabold">{match ? `Edit ${label}` : 'Schedule a match'}</DialogTitle>
-            <DialogDescription className="text-foreground/80">
+            <DialogDescription className="text-white/85">
               {fixture
                 ? 'Auto fixture: the winner and loser move on to their next matches when you save. Completing the final posts the points.'
                 : 'Winner and status save together. Points are never added automatically: post them under Leaderboard.'}
@@ -162,7 +162,7 @@ export function MatchForm({ endpoint, refs, match, label }: { endpoint: string; 
               )}
             </div>
           )}
-          <div className="flex justify-end gap-3 border-t border-border pt-4">
+          <div className="flex justify-end gap-3 border-t border-white/8 pt-4">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" size="lg" disabled={pending || stale}>{pending ? 'Saving…' : match ? 'Save match' : 'Schedule match'}</Button>
           </div>

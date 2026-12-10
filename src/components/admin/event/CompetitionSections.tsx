@@ -127,7 +127,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
           {extra > 0 && <span className="rounded-full bg-gold px-2 text-xs font-bold text-on-gold">{extra} on</span>}
           <ChevronDown aria-hidden className="ml-auto size-4 transition-transform duration-200 group-open:rotate-180" />
         </summary>
-        <form method="get" className="grid min-w-0 grid-cols-2 gap-3 border-t border-border p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
+        <form method="get" className="grid min-w-0 grid-cols-2 gap-3 border-t border-white/8 p-4 sm:grid-cols-3 lg:grid-cols-6 lg:items-end" aria-label="Filter matches">
           {select('sportId', 'Sport', refs.sports.map((s) => ({ value: s.id, label: s.name })))}
           {select('category', 'Category', Object.entries(CATEGORIES).map(([value, label]) => ({ value, label })))}
           {select('round', 'Round', Object.entries(ROUNDS).map(([value, label]) => ({ value, label })))}
@@ -151,7 +151,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
       ) : (
         <>
           {/* Phones: one stacked item per match, Edit always in view. */}
-          <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden sm:hidden">
+          <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-white/8 overflow-hidden sm:hidden">
             {views.map((v) => (
               <li key={v.key} data-testid="match-item" className={cn('grid gap-2 border-l-4 p-4', v.status === 'ongoing' ? 'border-gold bg-gold/5' : 'border-transparent')}>
                 <div className="flex items-start justify-between gap-3">
@@ -202,7 +202,7 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
           {board.length === 0 ? (
             <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">No houses yet.</p>
           ) : (
-            <ol className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden" data-testid="leaderboard">
+            <ol className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-white/8 overflow-hidden" data-testid="leaderboard">
               {board.map(({ rank, house: h }) => (
                 <li key={String(h._id)} className={cn('grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 px-3 md:px-5 py-4', rank === 1 && 'border-l-4 border-gold bg-gold/5')}>
                   <span className={cn('font-display text-3xl', rank === 1 ? 'text-gold' : 'text-muted')}>{rank}</span>
@@ -225,7 +225,7 @@ export async function LeaderboardSection({ actor, branchId, eventId, api, search
           <p className="rounded-lg border border-dashed border-white/15 bg-surface p-8 text-center text-muted">No points posted yet.</p>
         ) : (
           <>
-          <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden sm:hidden">
+          <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-white/8 overflow-hidden sm:hidden">
             {ledger.items.map((t) => {
               const h = house.get(String(t.houseId));
               return (

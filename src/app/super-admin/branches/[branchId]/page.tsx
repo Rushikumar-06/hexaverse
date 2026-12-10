@@ -31,10 +31,10 @@ export default async function BranchPage({ params }: PageProps<'/super-admin/bra
           <section aria-labelledby="admins">
             <h2 id="admins" className="display mb-4 text-2xl">Admins</h2>
             {admins.length ? (
-              <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-border overflow-hidden">
+              <ul className="rounded-lg bg-surface ring-1 ring-white/8 divide-y divide-white/8 overflow-hidden">
                 {admins.map((a) => (
                   <li key={String(a._id)} className="flex items-center gap-3 px-4 py-3">
-                    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center border-2 border-white/20 bg-gold font-bold text-on-gold">{a.name.charAt(0).toUpperCase()}</span>
+                    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold font-display text-lg text-on-gold">{a.name.charAt(0).toUpperCase()}</span>
                     <div className="min-w-0">
                     <p className="font-semibold">{a.name}{!a.active && <span className="ml-2 text-sm font-normal text-muted">(deactivated)</span>}</p>
                     <p className="truncate text-sm text-muted">{a.email}</p>
@@ -43,7 +43,7 @@ export default async function BranchPage({ params }: PageProps<'/super-admin/bra
                 ))}
               </ul>
             ) : (
-              <p className="border-2 border-danger/30 bg-magenta-100/50 p-4 text-sm font-semibold text-danger">No admins yet, so nobody can run this branch’s events.</p>
+              <p className="rounded-lg border border-danger/30 bg-danger/5 p-4 text-sm font-semibold text-danger">No admins yet, so nobody can run this branch’s events.</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href={`/super-admin/admins?branch=${branchId}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}><UserPlus aria-hidden />Add admin</Link>
@@ -51,7 +51,7 @@ export default async function BranchPage({ params }: PageProps<'/super-admin/bra
             </div>
           </section>
         </div>
-        <section aria-labelledby="danger" className="mt-14 grid max-w-3xl gap-3 border-2 border-danger/30 bg-danger/5 p-6">
+        <section aria-labelledby="danger" className="mt-14 grid max-w-3xl gap-3 rounded-lg border border-danger/30 bg-danger/5 p-6">
           <h2 id="danger" className="display text-2xl text-danger">Delete this branch</h2>
           <p className="text-sm text-muted">Removes the branch, every event in it and its admin accounts for good.</p>
           <div><DeleteBranch branch={{ id: branchId, name: branch.name }} /></div>

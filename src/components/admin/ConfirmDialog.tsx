@@ -41,7 +41,7 @@ export function ConfirmDialog({
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle className="font-sans text-xl font-extrabold">{title}</DialogTitle>
-            <DialogDescription className="text-foreground/80">{description}</DialogDescription>
+            <DialogDescription className="text-white/85">{description}</DialogDescription>
           </DialogHeader>
           {children}
           {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}

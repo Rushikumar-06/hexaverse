@@ -42,7 +42,7 @@ export function AdminCreateForm({ branches, defaultBranch }: { branches: BranchO
   if (!branches.length) return <p className="text-muted">Create a branch first; every admin belongs to exactly one branch.</p>;
 
   return (
-    <form onSubmit={submit} className="rounded-lg bg-surface ring-1 ring-white/8 grid gap-4 p-4 sm:p-6 shadow-md sm:grid-cols-2 xl:grid-cols-1">
+    <form onSubmit={submit} className="rounded-lg bg-surface ring-1 ring-white/8 grid gap-4 p-4 sm:p-6 sm:grid-cols-2 xl:grid-cols-1">
       <FormField id="name" label="Full name" error={errors.name}>
         <Input {...fieldProps('name', errors)} required maxLength={100} autoComplete="off" />
       </FormField>
