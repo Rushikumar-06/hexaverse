@@ -8,9 +8,9 @@ const TAP = 'tap';
  * The poster hero: eyebrow, big Anton headline (key line in gold by the caller), optional sub and actions.
  * The art bleeds in from the right behind a mask on md+, and sits above the copy on phones.
  */
-export function PosterHero({ eyebrow, lines, sub, actions, art, as = 'h1', children }: {
+export function PosterHero({ eyebrow, lines, sub, actions, art, decor, as = 'h1', children }: {
   eyebrow?: ReactNode; lines: ReactNode[]; sub?: ReactNode; actions?: ReactNode;
-  art?: 'athletes' | ReactNode; as?: 'h1' | 'h2'; children?: ReactNode;
+  art?: 'athletes' | ReactNode; decor?: ReactNode; as?: 'h1' | 'h2'; children?: ReactNode;
 }) {
   return (
     <section className="poster-hero relative isolate flex flex-col overflow-hidden bg-ground md:min-h-[min(78vh,720px)] md:flex-row md:items-center">
@@ -19,6 +19,7 @@ export function PosterHero({ eyebrow, lines, sub, actions, art, as = 'h1', child
           <div className="poster-art">{art === 'athletes' ? <div className="poster-athletes" /> : art}</div>
         </div>
       )}
+      {decor && <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 items-center justify-end pr-[4vw] md:flex">{decor}</div>}
       <div className="relative mx-auto w-full max-w-6xl px-4 pt-2 pb-12 md:px-6 md:py-24">
         <div className="max-w-[min(100%,40rem)]">
           {eyebrow && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold tracking-[0.16em] text-gold uppercase">{eyebrow}</div>}

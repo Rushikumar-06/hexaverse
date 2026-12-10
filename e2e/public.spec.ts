@@ -53,6 +53,19 @@ test('anonymous visitor browses home → branch → event → matches → match'
   await expect(direct.getByRole('heading', { name: "Football · Men's · Final" })).toBeVisible();
 });
 
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('home renders a still crest under reduced motion', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: /Hexavers crest/ })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});
+
 test('filters live in the URL and survive reload and sharing', async ({ page }) => {
   await page.goto(`${A.eventPath}/matches`);
   await page.getByRole('navigation', { name: 'Sports' }).getByRole('link', { name: 'Volleyball', exact: true }).click();
