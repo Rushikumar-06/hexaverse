@@ -8,6 +8,7 @@ const VOL = { email: 'helper@e2e.test', password: 'volunteer-pass' };
 const branchId = new ObjectId();
 const mine = new ObjectId();
 const other = new ObjectId();
+const red = new ObjectId();
 
 test.beforeAll(async () => {
   const c = await MongoClient.connect(E2E_DB);
@@ -19,6 +20,10 @@ test.beforeAll(async () => {
     publicationState: 'draft', lifecycleStatus: 'upcoming', firstPublishedAt: null, pointsSequence: 0, deletionState: 'active', guardVersion: 0, createdAt: now, updatedAt: now,
   });
   await db.collection('events').insertMany([ev(mine, 'Helper Cup'), ev(other, 'Other Cup')]);
+  await db.collection('houses').insertOne({
+    _id: red, branchId, eventId: mine, name: 'Red', slug: 'red', logoMediaId: null, colour: '#ff0000', description: '',
+    totalPoints: 0, pointsReachedAt: null, pointsReachedOrder: 0, createdAt: now, updatedAt: now,
+  });
   await db.collection('users').insertOne({
     name: 'Vol Admin', email: ADMIN.email, role: 'branch_admin', branchId, active: true, sessionVersion: 0,
     passwordHash: await bcrypt.hash(ADMIN.password, 4), createdAt: now, updatedAt: now,
@@ -80,6 +85,13 @@ test('branch admin creates a volunteer who can only work on their one event', as
   expect((await v.request.post('/api/admin/volunteers', { data: { name: 'X', email: 'x@e2e.test', eventId: String(mine), password: 'xxxxxx' } })).status()).toBe(403);
   await v.goto(`/admin/events/${mine}/houses`);
   await expect(v).toHaveURL(new RegExp(`/admin/events/${mine}/matches$`));
+
+  // Points are allowed, and the branch admin sees them in the activity log.
+  const pts = { houseId: String(red), amount: 5, reason: 'Relay win', requestId: 'e2e-vol-points-1' };
+  expect((await v.request.post(`${api}/${mine}/points`, { data: pts })).status()).toBe(200);
+  await page.reload();
+  await expect(page.getByTestId('volunteer-log')).toContainText('+5 points to Red (total 5): Relay win');
+  await expect(page.getByTestId('volunteer-log')).toContainText('Helper Hari · Helper Cup');
 
   // Deactivation signs the volunteer out immediately.
   await page.getByRole('button', { name: 'Deactivate' }).click();

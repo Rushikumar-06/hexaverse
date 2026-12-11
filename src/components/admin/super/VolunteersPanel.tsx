@@ -6,9 +6,10 @@ import type { Actor } from '@/services/guard';
 import { listVolunteers } from '@/services/users';
 import { AdminCreateForm } from './AdminCreateForm';
 import { AdminRowActions } from './AdminRowActions';
+import { VolunteerLogSection } from './VolunteerLogSection';
 
 /** Volunteers page for both roles: Super Admin sees every event, Branch Admin only their branch's. */
-export async function VolunteersPanel({ actor, crumbs }: { actor: Actor; crumbs: { label: string; href?: string }[] }) {
+export async function VolunteersPanel({ actor, crumbs, path, page }: { actor: Actor; crumbs: { label: string; href?: string }[]; path: string; page: number }) {
   const own = actor.role === 'branch_admin' ? { branchId: actor.branchId } : {};
   const [volunteers, eventDocs, branchDocs] = await Promise.all([
     listVolunteers(actor),
@@ -24,7 +25,7 @@ export async function VolunteersPanel({ actor, crumbs }: { actor: Actor; crumbs:
   return (
     <>
       <ScopeBar items={[...crumbs, { label: 'Volunteers' }]} />
-      <Page kicker={actor.role === 'super_admin' ? 'Super admin' : 'Branch admin'} title="Volunteers" intro="A volunteer can change everything inside the one event they are assigned to, but nothing else. Deactivate someone to sign them out at once.">
+      <Page kicker={actor.role === 'super_admin' ? 'Super admin' : 'Branch admin'} title="Volunteers" intro="A volunteer can update matches and post points in the one event they are assigned to, and nothing else. Every change they make is logged below. Deactivate someone to sign them out at once.">
         <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
           <section aria-labelledby="add" className="order-last min-w-0 scroll-mt-20 xl:sticky xl:top-6">
             <h2 id="add" className="display mb-4 text-2xl">Add a volunteer</h2>
@@ -58,6 +59,7 @@ export async function VolunteersPanel({ actor, crumbs }: { actor: Actor; crumbs:
             )}
           </section>
         </div>
+        <VolunteerLogSection actor={actor} page={page} path={path} eventName={eventName} />
       </Page>
     </>
   );

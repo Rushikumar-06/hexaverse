@@ -2,7 +2,7 @@ import 'server-only';
 import bcrypt from 'bcryptjs';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Event, RateLimit, User } from '@/models';
+import { Event, RateLimit, User, VolunteerLog } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { hit, resetLimit } from '@/lib/ratelimit';
@@ -158,4 +158,19 @@ export async function listVolunteers(actor: Actor) {
   if (actor.role !== 'super_admin' && actor.role !== 'branch_admin') throw new AppError(403, 'Forbidden');
   await connectDb();
   return User.find({ role: 'volunteer', ...(actor.role === 'branch_admin' && { branchId: actor.branchId }) }).sort({ name: 1 }).lean();
+}
+
+const LOG_PAGE = 50;
+
+/** Volunteer change log, newest first: Super Admin sees all, Branch Admin only their branch. */
+export async function listVolunteerLogs(actor: Actor, opts: { page?: number } = {}) {
+  if (actor.role !== 'super_admin' && actor.role !== 'branch_admin') throw new AppError(403, 'Forbidden');
+  await connectDb();
+  const q = actor.role === 'branch_admin' ? { branchId: actor.branchId } : {};
+  const page = Math.max(1, Math.floor(Number(opts.page) || 1));
+  const [items, total] = await Promise.all([
+    VolunteerLog.find(q).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * LOG_PAGE).limit(LOG_PAGE).lean(),
+    VolunteerLog.countDocuments(q),
+  ]);
+  return { items, total, page, pageSize: LOG_PAGE };
 }

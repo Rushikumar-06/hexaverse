@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { Branch, User, VolunteerLog } from '@/models';
 import { requireActor, type Actor } from '@/services/guard';
-import { createVolunteer, listVolunteers, setPassword, updateAdmin, createBranchAdmin, verifyLogin } from '@/services/users';
+import { createVolunteer, listVolunteerLogs, listVolunteers, setPassword, updateAdmin, createBranchAdmin, verifyLogin } from '@/services/users';
 import { createEvent, listEvents, updateEvent } from '@/services/events';
 import { createHouse } from '@/services/houses';
 import { createSport } from '@/services/sports';
@@ -41,6 +41,13 @@ test('volunteer only updates matches and posts points, and every change is logge
   expect(logs.map((l) => l.action)).toEqual(['match.update', 'points.post']);
   expect(logs[0]).toMatchObject({ userName: 'Vee', before: { status: 'upcoming' }, after: { status: 'ongoing', revision: 1 } });
   expect(logs[1]).toMatchObject({ after: { amount: 5, reason: 'win', balanceAfter: 5 } });
+
+  // Admins read the log for their own scope only; volunteers can't read it.
+  const far = await mkEvent('z');
+  expect((await listVolunteerLogs(admin(b))).total).toBe(2);
+  expect((await listVolunteerLogs(sa)).total).toBe(2);
+  expect((await listVolunteerLogs(admin(far.b))).total).toBe(0);
+  await expect(listVolunteerLogs(v)).rejects.toMatchObject({ status: 403 });
 });
 
 test('volunteer stays inside its own event', async () => {
