@@ -130,7 +130,7 @@ export async function advance(s: ClientSession, actor: Actor, cur: M, saved: M, 
     }
   }
   if (cur.slot !== 'F') return;
-  const [wPts, rPts] = FINAL_POINTS[(sport.participation ?? 'team') as keyof typeof FINAL_POINTS];
+  const [wPts, rPts] = FINAL_POINTS[(sport.sportType ?? 'outdoor') as 'outdoor' | 'indoor'][(sport.participation ?? 'team') as 'team' | 'solo'];
   const want = after.winner ? [{ houseId: after.winner, amount: wPts }, { houseId: after.loser!, amount: rPts }] : [];
   const had = (cur.awarded ?? []).map((a) => ({ houseId: String(a.houseId), amount: a.amount }));
   if (JSON.stringify(had) === JSON.stringify(want)) return;

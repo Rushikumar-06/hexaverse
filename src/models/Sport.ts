@@ -10,6 +10,7 @@ const schema = new Schema(
     slug: { type: String, required: true },
     imageMediaId: { type: ObjectId, ref: 'Media', default: null },
     description: { type: String, default: '' },
+    sportType: { type: String, enum: ['outdoor', 'indoor'], default: 'outdoor' },
     participation: { type: String, enum: ['solo', 'team'], default: 'team' },
     categories: { type: String, enum: ['mens', 'womens', 'both'], default: null }, // null = no category
     autoFixtures: { type: Boolean, default: false },
