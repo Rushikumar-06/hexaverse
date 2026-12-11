@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { Branch, User, VolunteerLog } from '@/models';
 import { requireActor, type Actor } from '@/services/guard';
-import { createVolunteer, listVolunteerLogs, listVolunteers, setPassword, updateAdmin, createBranchAdmin, verifyLogin } from '@/services/users';
+import { createVolunteer, deleteOldVolunteerLogs, listVolunteerLogs, listVolunteers, setPassword, updateAdmin, createBranchAdmin, verifyLogin } from '@/services/users';
 import { createEvent, listEvents, updateEvent } from '@/services/events';
 import { createHouse } from '@/services/houses';
 import { createSport } from '@/services/sports';
@@ -48,6 +48,17 @@ test('volunteer only updates matches and posts points, and every change is logge
   expect((await listVolunteerLogs(sa)).total).toBe(2);
   expect((await listVolunteerLogs(admin(far.b))).total).toBe(0);
   await expect(listVolunteerLogs(v)).rejects.toMatchObject({ status: 403 });
+
+  // Only entries at least 15 days old can be deleted, and only within the admin's scope.
+  await expect(deleteOldVolunteerLogs(v)).rejects.toMatchObject({ status: 403 });
+  expect(await deleteOldVolunteerLogs(admin(b))).toEqual({ deleted: 0 });
+  const day = 86400000;
+  await VolunteerLog.collection.updateOne({ _id: logs[0]._id }, { $set: { createdAt: new Date(Date.now() - 15 * day - 1000) } });
+  await VolunteerLog.collection.updateOne({ _id: logs[1]._id }, { $set: { createdAt: new Date(Date.now() - 14 * day) } });
+  expect((await listVolunteerLogs(admin(b))).deletable).toBe(1);
+  expect(await deleteOldVolunteerLogs(admin(far.b))).toEqual({ deleted: 0 });
+  expect(await deleteOldVolunteerLogs(admin(b))).toEqual({ deleted: 1 });
+  expect((await VolunteerLog.find().lean()).map((l) => l.action)).toEqual(['points.post']);
 });
 
 test('volunteer stays inside its own event', async () => {

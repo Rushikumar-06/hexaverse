@@ -161,16 +161,31 @@ export async function listVolunteers(actor: Actor) {
 }
 
 const LOG_PAGE = 50;
+export const LOG_KEEP_DAYS = 15;
+const oldLogs = () => ({ createdAt: { $lt: new Date(Date.now() - LOG_KEEP_DAYS * 86400000) } });
 
-/** Volunteer change log, newest first: Super Admin sees all, Branch Admin only their branch. */
-export async function listVolunteerLogs(actor: Actor, opts: { page?: number } = {}) {
+/** The logs this admin may see: Super Admin all, Branch Admin only their branch. */
+async function logScope(actor: Actor) {
   if (actor.role !== 'super_admin' && actor.role !== 'branch_admin') throw new AppError(403, 'Forbidden');
   await connectDb();
-  const q = actor.role === 'branch_admin' ? { branchId: actor.branchId } : {};
+  return actor.role === 'branch_admin' ? { branchId: actor.branchId } : {};
+}
+
+/** Volunteer change log, newest first, with how many entries are old enough to delete. */
+export async function listVolunteerLogs(actor: Actor, opts: { page?: number } = {}) {
+  const q = await logScope(actor);
   const page = Math.max(1, Math.floor(Number(opts.page) || 1));
-  const [items, total] = await Promise.all([
+  const [items, total, deletable] = await Promise.all([
     VolunteerLog.find(q).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * LOG_PAGE).limit(LOG_PAGE).lean(),
     VolunteerLog.countDocuments(q),
+    VolunteerLog.countDocuments({ ...q, ...oldLogs() }),
   ]);
-  return { items, total, page, pageSize: LOG_PAGE };
+  return { items, total, deletable, page, pageSize: LOG_PAGE };
+}
+
+/** Deletes only entries at least LOG_KEEP_DAYS old; newer ones can't be removed by anyone. */
+export async function deleteOldVolunteerLogs(actor: Actor) {
+  const q = await logScope(actor);
+  const { deletedCount } = await VolunteerLog.deleteMany({ ...q, ...oldLogs() });
+  return { deleted: deletedCount };
 }

@@ -4,7 +4,8 @@ import { House, Sport } from '@/models';
 import { formatKolkata } from '@/lib/time';
 import { CATEGORIES, ROUNDS } from '@/lib/utils';
 import type { Actor } from '@/services/guard';
-import { listVolunteerLogs } from '@/services/users';
+import { LOG_KEEP_DAYS, listVolunteerLogs } from '@/services/users';
+import { DeleteOldLogs } from './DeleteOldLogs';
 
 const FIELDS: Record<string, string> = {
   status: 'Status', winnerHouseId: 'Winner', house1Id: 'House 1', house2Id: 'House 2',
@@ -43,7 +44,10 @@ export async function VolunteerLogSection({ actor, page, path, eventName }: { ac
   return (
     <section aria-labelledby="log" className="mt-10 min-w-0">
       <h2 id="log" className="display mb-1 text-2xl">Activity log <span className="font-sans text-base font-semibold text-muted">({log.total})</span></h2>
-      <p className="mb-3 text-sm text-muted">Every match update and points entry made by a volunteer. Entries can’t be edited or removed.</p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">Every match update and points entry made by a volunteer. Entries can’t be edited, and can be deleted only once they are {LOG_KEEP_DAYS} days old.</p>
+        {log.deletable > 0 && <DeleteOldLogs count={log.deletable} days={LOG_KEEP_DAYS} />}
+      </div>
       {log.items.length === 0 ? (
         <p className="rounded-lg border border-dashed border-white/15 bg-surface p-5 text-muted sm:p-8 sm:text-center">No volunteer changes yet.</p>
       ) : (
