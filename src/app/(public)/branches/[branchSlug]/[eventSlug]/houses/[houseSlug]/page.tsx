@@ -41,7 +41,7 @@ export default async function HousePage({ params, searchParams }: Props) {
       <section className="relative mt-2 overflow-hidden rounded-lg bg-surface p-6 ring-1 ring-white/8 md:p-8">
         <span aria-hidden className="absolute inset-x-0 top-0 h-2 ring-1 ring-white/20 ring-inset" style={{ background: house.colour }} />
         <div className="flex items-center gap-4 md:gap-5">
-          <HouseLogo house={house} size={88} priority />
+          <HouseLogo house={house} size={128} priority />
           <h2 className="display min-w-0 text-[clamp(2rem,7vw,4rem)] leading-none break-words">
             {house.name}
           </h2>

@@ -89,7 +89,7 @@ export function HouseLogo({ house, size, priority }: {
     return (
       <span className="block shrink-0" style={{ width: size, height: size, fontSize: size * 0.45 }}>
         <MediaImg id={house.logoMediaId} alt="" fallback={initial} width={size} height={size} sizes={`${size}px`} priority={priority}
-          className="grid size-full place-items-center rounded-lg border border-white/15 bg-white object-contain p-[8%] font-display text-on-gold" />
+          className="grid size-full place-items-center rounded-lg bg-raised object-cover font-display text-white" />
       </span>
     );
   }

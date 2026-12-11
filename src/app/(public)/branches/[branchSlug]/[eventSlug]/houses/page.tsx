@@ -24,8 +24,8 @@ export default async function HousesPage({ params }: PageProps<'/branches/[branc
           <Rise as="li" key={String(house._id)} delay={Math.min(i, 6) * 0.06}>
             <Link href={`${base}/houses/${house.slug}`} className="tap group relative flex h-full flex-col overflow-hidden rounded-lg bg-surface ring-1 ring-white/8 hover:ring-gold/50">
               <span aria-hidden className="block h-2 ring-1 ring-white/20 ring-inset" style={{ background: house.colour }} />
-              <span className="flex flex-1 items-center gap-3 p-5">
-                <HouseLogo house={house} size={64} />
+              <span className="flex flex-1 items-center gap-4 p-5">
+                <HouseLogo house={house} size={96} />
                 <span className="min-w-0 flex-1">
                   <span className="display block text-[1.75rem] leading-none break-words">{house.name}</span>
                   <span className="mt-3 flex items-baseline gap-2 text-sm font-bold tracking-[0.12em] text-muted uppercase">
