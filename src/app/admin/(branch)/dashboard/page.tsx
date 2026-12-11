@@ -17,7 +17,7 @@ export const metadata = { title: 'Dashboard' };
 const days = (a: string, b: string) => (a === b ? formatDay(a) : `${formatDay(a)} – ${formatDay(b)}`);
 
 export default async function BranchDashboard() {
-  const actor = await pageActor('branch_admin');
+  const actor = await pageActor('branch_admin'); // volunteers are sent to their event
   const branchId = actor.branchId!;
   const [branch, events] = await Promise.all([Branch.findById(branchId).select('name slug').lean(), listEvents(actor, branchId)]);
   const published = events.filter((e) => e.publicationState === 'published');

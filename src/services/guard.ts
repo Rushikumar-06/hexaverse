@@ -5,7 +5,7 @@ import { Branch, Event, Media, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 
-export type Actor = { id: string; name: string; role: 'super_admin' | 'branch_admin'; branchId: string | null };
+export type Actor = { id: string; name: string; role: 'super_admin' | 'branch_admin' | 'volunteer'; branchId: string | null; eventId?: string | null };
 type GetSession = () => Promise<{ uid?: string; sv?: number; at?: number } | null>;
 
 export const SESSION_MAX_AGE_SEC = 12 * 60 * 60;
@@ -24,11 +24,16 @@ export async function requireActor(getSession: GetSession = authSession): Promis
   await connectDb();
   const u = await User.findById(s.uid).lean();
   if (!u || !u.active || u.sessionVersion !== s.sv) throw unauthenticated();
-  if (u.role === 'branch_admin') {
-    const branchOk = u.branchId && (await Branch.exists({ _id: u.branchId, deletionState: 'active' }));
-    if (!branchOk) throw unauthenticated();
-  }
-  return { id: String(u._id), name: u.name, role: u.role, branchId: u.branchId ? String(u.branchId) : null };
+  if (!(await scopeActive(u))) throw unauthenticated();
+  return { id: String(u._id), name: u.name, role: u.role, branchId: u.branchId ? String(u.branchId) : null, eventId: u.eventId ? String(u.eventId) : null };
+}
+
+/** A Branch Admin needs a live branch; a Volunteer also needs a live event in that branch. */
+export async function scopeActive(u: { role: string; branchId?: unknown; eventId?: unknown }): Promise<boolean> {
+  if (u.role === 'super_admin') return true;
+  if (!u.branchId || !(await Branch.exists({ _id: u.branchId, deletionState: 'active' }))) return false;
+  if (u.role === 'volunteer') return !!u.eventId && !!(await Event.exists({ _id: u.eventId, branchId: u.branchId, deletionState: 'active' }));
+  return true;
 }
 
 export async function requireSuperAdmin(getSession?: GetSession): Promise<Actor> {
@@ -37,9 +42,15 @@ export async function requireSuperAdmin(getSession?: GetSession): Promise<Actor>
   return a;
 }
 
-export function assertBranch(actor: Actor, branchId: string): void {
-  if (actor.role !== 'super_admin' && actor.branchId !== branchId) throw new AppError(403, 'Forbidden');
+/** Pass eventId for event-level work; without it volunteers (event-scoped) are refused. */
+export function assertBranch(actor: Actor, branchId: string, eventId?: string): void {
+  if (actor.role === 'super_admin') return;
+  if (actor.branchId !== branchId) throw new AppError(403, 'Forbidden');
+  if (actor.role === 'volunteer' && (!eventId || eventId !== actor.eventId)) throw new AppError(403, 'Forbidden');
 }
+
+export const homeFor = (a: Actor) =>
+  a.role === 'super_admin' ? '/super-admin/dashboard' : a.role === 'volunteer' ? `/admin/events/${a.eventId}` : '/admin/dashboard';
 
 const notFound = () => new AppError(404, 'Not found');
 
@@ -74,7 +85,7 @@ const renderActor = cache(() => requireActor());
  * requireActor for pages: 401 → login. With `role`, the other role is sent to its own home.
  * (Pages render in parallel with their layout, so each page checks for itself.)
  */
-export async function pageActor(role?: Actor['role']): Promise<Actor> {
+export async function pageActor(role?: Actor['role'] | Actor['role'][]): Promise<Actor> {
   const { redirect } = await import('next/navigation');
   let actor: Actor;
   try {
@@ -83,7 +94,7 @@ export async function pageActor(role?: Actor['role']): Promise<Actor> {
     if (e instanceof AppError && e.status === 401) redirect('/admin/login');
     throw e;
   }
-  if (role && actor.role !== role) redirect(actor.role === 'super_admin' ? '/super-admin/dashboard' : '/admin/dashboard');
+  if (role && ![role].flat().includes(actor.role)) redirect(homeFor(actor));
   return actor;
 }
 

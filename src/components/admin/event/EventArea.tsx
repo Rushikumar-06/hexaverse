@@ -35,7 +35,7 @@ const or404 = <T,>(p: Promise<T>) => p.catch((e) => (e instanceof AppError && e.
  * `rest` is what follows it: [] list, ['new'], [eventId], [eventId, section].
  */
 export async function EventArea({ actor, branchId, base, rest, crumbs, search }: { actor: Actor; branchId: string; base: string; rest: string[]; crumbs: (branchName: string) => Crumb[]; search: Search }) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, actor.role === 'volunteer' ? rest[0] : undefined);
   const branch = await or404(Branch.findOne({ _id: branchId, deletionState: 'active' }).select('name slug').lean().then((b) => b ?? notFound()));
   const publicPath = `/branches/${branch.slug}`;
   const eventsCrumb = { label: 'Events', href: base };
@@ -127,11 +127,11 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
               startDate: ev.startDate, endDate: ev.endDate, publicationState: ev.publicationState, lifecycleStatus: ev.lifecycleStatus,
               bannerMediaId: ev.bannerMediaId ? String(ev.bannerMediaId) : null, everPublished: !!ev.firstPublishedAt,
             }} />
-            <section aria-labelledby="danger" className="grid max-w-3xl gap-3 rounded-lg border border-danger/30 bg-danger/5 p-6">
+            {actor.role !== 'volunteer' && <section aria-labelledby="danger" className="grid max-w-3xl gap-3 rounded-lg border border-danger/30 bg-danger/5 p-6">
               <h2 id="danger" className="display text-2xl text-danger">Delete this event</h2>
               <p className="text-sm text-muted">Removes the event and everything in it for good, including the points history.</p>
               <div><DeleteEvent branchId={branchId} base={base} event={{ id: eventId, name: ev.name }} /></div>
-            </section>
+            </section>}
           </div>
         )}
         {section === 'houses' && <HousesSection {...props} />}

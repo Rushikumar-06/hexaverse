@@ -12,6 +12,7 @@ export default async function SuperAdminLayout({ children }: LayoutProps<'/super
         { href: '/super-admin/dashboard', label: 'Dashboard', icon: 'dashboard' },
         { href: '/super-admin/branches', label: 'Branches', icon: 'branches' },
         { href: '/super-admin/admins', label: 'Admins', icon: 'admins' },
+        { href: '/super-admin/volunteers', label: 'Volunteers', icon: 'admins' },
       ]}
     >
       {children}

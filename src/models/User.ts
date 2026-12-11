@@ -7,14 +7,16 @@ const schema = new Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ['super_admin', 'branch_admin'], required: true },
+    role: { type: String, enum: ['super_admin', 'branch_admin', 'volunteer'], required: true },
     branchId: { type: ObjectId, ref: 'Branch', default: null },
+    eventId: { type: ObjectId, ref: 'Event', default: null },
     active: { type: Boolean, default: true },
     sessionVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
 schema.index({ branchId: 1 });
+schema.index({ eventId: 1 });
 
 export type UserDoc = InferSchemaType<typeof schema> & { _id: mongoose.Types.ObjectId };
 export const User = (mongoose.models.User as mongoose.Model<UserDoc>) ?? mongoose.model<UserDoc>('User', schema);

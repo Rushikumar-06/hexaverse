@@ -8,7 +8,9 @@ import { FormField } from '../FormField';
 import { api } from '../api';
 import { BranchPicker, type BranchOption } from './BranchPicker';
 
-export function AdminRowActions({ admin, branches }: { admin: { id: string; name: string; active: boolean; branchId: string; branchName: string }; branches: BranchOption[] }) {
+/** `kind="volunteer"`: branchId/branchName/branches refer to the volunteer's event. */
+export function AdminRowActions({ admin, branches, kind = 'admin' }: { admin: { id: string; name: string; active: boolean; branchId: string; branchName: string }; branches: BranchOption[]; kind?: 'admin' | 'volunteer' }) {
+  const v = kind === 'volunteer';
   const router = useRouter();
   const moveBranchId = useId();
   const patch = async (body: object, msg: string) => {
@@ -38,13 +40,13 @@ export function AdminRowActions({ admin, branches }: { admin: { id: string; name
       {admin.active && others.length > 0 && (
         <ConfirmDialog
           trigger="Move"
-          title={`Move ${admin.name} to another branch`}
+          title={`Move ${admin.name} to another ${v ? 'event' : 'branch'}`}
           description={`${admin.name} loses access to ${admin.branchName} immediately and is signed out.`}
-          confirmLabel="Move admin"
-          onConfirm={(f) => patch({ branchId: f.get('branchId') }, `${admin.name} moved`)}
+          confirmLabel={v ? 'Move volunteer' : 'Move admin'}
+          onConfirm={(f) => patch(v ? { eventId: f.get('eventId') } : { branchId: f.get('branchId') }, `${admin.name} moved`)}
         >
-          <FormField id={moveBranchId} label="New branch">
-            <BranchPicker id={moveBranchId} branches={others} />
+          <FormField id={moveBranchId} label={v ? 'New event' : 'New branch'}>
+            <BranchPicker id={moveBranchId} name={v ? 'eventId' : 'branchId'} placeholder={v ? 'Choose an event' : undefined} branches={others} />
           </FormField>
         </ConfirmDialog>
       )}

@@ -46,7 +46,7 @@ export async function applyPoints(s: ClientSession, eventId: string, actor: Acto
 }
 
 export async function postPoints(actor: Actor, branchId: string, eventId: string, input: unknown): Promise<Receipt> {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const d = pointsInput.parse(input);
   if (!isValidObjectId(eventId) || !isValidObjectId(d.houseId)) throw new AppError(404, 'Not found');
   const attempt = () =>
