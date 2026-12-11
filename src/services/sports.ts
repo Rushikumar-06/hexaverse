@@ -57,6 +57,11 @@ export async function updateSport(actor: Actor, branchId: string, eventId: strin
     const ev = await guardEvent(branchId, eventId, s);
     const sp = await inEvent<SportDoc>(Sport, sportId, eventId, s, 'Sport');
     if (data.slug !== undefined && data.slug !== sp.slug && ev.firstPublishedAt) throw new AppError(400, 'slug cannot change after the event was published');
+    // Final points were settled with the current type/participation; changing them would leave stale awards.
+    const pointsChange = (data.sportType !== undefined && data.sportType !== (sp.sportType ?? 'outdoor'))
+      || (data.participation !== undefined && data.participation !== (sp.participation ?? 'team'));
+    if (pointsChange && await Match.exists({ eventId, sportId, 'awarded.0': { $exists: true } }).session(s))
+      throw new AppError(409, 'Final points were already awarded for this sport. Reopen the final before changing indoor/outdoor or solo/team.');
     if (data.imageMediaId) await assertMedia(data.imageMediaId, branchId, eventId, s);
     await assertNotDuplicate(s, eventId, { name: data.name ?? sp.name, participation: data.participation ?? sp.participation, categories: data.categories === undefined ? sp.categories : data.categories }, sportId);
     const doc = (await Sport.findByIdAndUpdate(sportId, { $set: data }, { returnDocument: 'after', session: s }).select(SPORT_FIELDS).lean().catch(dup))!;
