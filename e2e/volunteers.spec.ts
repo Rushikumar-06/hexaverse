@@ -60,7 +60,7 @@ test('branch admin creates a volunteer who can only work on their one event', as
   const ctx = await browser.newContext({ extraHTTPHeaders: { origin: BASE_URL } }); // API writes need the app's Origin (CSRF check)
   const v = await ctx.newPage();
   await login(v, VOL);
-  await expect(v).toHaveURL(new RegExp(`/admin/events/${mine}/settings$`));
+  await expect(v).toHaveURL(new RegExp(`/admin/events/${mine}/matches$`));
   await expect(v.getByRole('heading', { name: 'Helper Cup' })).toBeVisible();
   await expect(v.getByRole('heading', { name: 'Delete this event' })).toHaveCount(0);
 
@@ -70,16 +70,16 @@ test('branch admin creates a volunteer who can only work on their one event', as
     await expect(v).toHaveURL(new RegExp(`/admin/events/${mine}/`));
   }
 
-  // Can edit inside the event; the API refuses the sibling event and branch-level actions.
+  // Only matches and points: setup is refused even inside the event, as are the sibling event and branch-level actions.
   const api = `/api/admin/branches/${branchId}/events`;
   const house = { name: 'Red', slug: 'red', colour: '#ff0000' };
-  expect((await v.request.post(`${api}/${mine}/houses`, { data: house })).status()).toBe(200);
+  expect((await v.request.post(`${api}/${mine}/houses`, { data: house })).status()).toBe(403);
   expect((await v.request.post(`${api}/${other}/houses`, { data: house })).status()).toBe(403);
   expect((await v.request.post(api, { data: { name: 'N', slug: 'n', startDate: '2026-12-10', endDate: '2026-12-10' } })).status()).toBe(403);
   expect((await v.request.delete(`${api}/${mine}`)).status()).toBe(403);
   expect((await v.request.post('/api/admin/volunteers', { data: { name: 'X', email: 'x@e2e.test', eventId: String(mine), password: 'xxxxxx' } })).status()).toBe(403);
   await v.goto(`/admin/events/${mine}/houses`);
-  await expect(v.getByRole('row', { name: /Red/ })).toBeVisible();
+  await expect(v).toHaveURL(new RegExp(`/admin/events/${mine}/matches$`));
 
   // Deactivation signs the volunteer out immediately.
   await page.getByRole('button', { name: 'Deactivate' }).click();

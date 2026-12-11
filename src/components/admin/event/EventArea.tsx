@@ -25,6 +25,7 @@ const GROUPS: { label: string; tabs: { id: Section; icon: typeof Swords }[] }[] 
   { label: 'During the fest', tabs: [{ id: 'matches', icon: Swords }, { id: 'leaderboard', icon: Trophy }] },
   { label: 'Setup', tabs: [{ id: 'houses', icon: Shield }, { id: 'sports', icon: Volleyball }, { id: 'settings', icon: Settings2 }] },
 ];
+const VOLUNTEER_SECTIONS: Section[] = ['matches', 'leaderboard'];
 type Crumb = { label: string; href?: string };
 type Search = Record<string, string | string[] | undefined>;
 
@@ -66,15 +67,19 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
   const [eventId, section = ''] = rest;
   if (rest.length > 2 || (rest.length === 2 && !(section in SECTIONS))) notFound();
   const ev = await or404(getEventForAdmin(actor, branchId, eventId));
+  const volunteer = actor.role === 'volunteer';
   // Opening an event lands where the work is: the match list once it is public, setup while it is a draft.
-  if (rest.length === 1) redirect(`${base}/${eventId}/${ev.publicationState === 'published' ? 'matches' : 'settings'}`);
+  // Volunteers only update matches and points, so setup sections send them to matches.
+  if (rest.length === 1 || (volunteer && !VOLUNTEER_SECTIONS.includes(section as Section)))
+    redirect(`${base}/${eventId}/${volunteer || ev.publicationState === 'published' ? 'matches' : 'settings'}`);
+  const groups = volunteer ? GROUPS.filter((g) => g.tabs.every((t) => VOLUNTEER_SECTIONS.includes(t.id))) : GROUPS;
   const path = `${base}/${eventId}`;
   const api = `/api/admin/branches/${branchId}/events/${eventId}`;
   const props = { actor, branchId, eventId, api, published: !!ev.firstPublishedAt };
 
   return (
     <>
-      <ScopeBar items={[...trail, eventsCrumb, { label: ev.name, href: `${path}/settings` }, { label: SECTIONS[section as Section] }]} />
+      <ScopeBar items={[...trail, eventsCrumb, { label: ev.name, href: `${path}/${volunteer ? 'matches' : 'settings'}` }, { label: SECTIONS[section as Section] }]} />
       <Page title={ev.name}>
         <p className="-mt-2 mb-6 flex flex-wrap items-center gap-x-2 text-sm text-muted">
           <Visibility state={ev.publicationState} />
@@ -90,14 +95,14 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
           <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed border-gold/40 bg-gold/5 px-5 py-4">
             <EyeOff aria-hidden className="size-5 shrink-0 text-gold" />
             <p className="min-w-56 flex-1 text-sm"><strong>Draft: only admins can see this event.</strong> Add houses, sports and matches, then publish it so visitors can follow along.</p>
-            {section !== 'settings' && (
+            {section !== 'settings' && !volunteer && (
               <Link href={`${path}/settings#publicationState`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Go to publishing<ArrowRight aria-hidden /></Link>
             )}
           </div>
         )}
         <nav data-bottom-nav aria-label="Event sections" className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-white/10 max-lg:bg-surface/95 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:backdrop-blur lg:sticky lg:top-2 lg:z-20 lg:mb-8 lg:rounded-full lg:border lg:border-white/8 lg:bg-ground/95 lg:p-2 lg:backdrop-blur">
-          <ul className="grid grid-cols-5 lg:flex lg:items-center lg:gap-1.5">
-            {GROUPS.map((g, gi) => (
+          <ul className={cn(volunteer ? 'grid grid-cols-2' : 'grid grid-cols-5', 'lg:flex lg:items-center lg:gap-1.5')}>
+            {groups.map((g, gi) => (
               <li key={g.label} className={cn('contents lg:flex lg:shrink-0 lg:items-center lg:gap-1.5', gi > 0 && 'lg:ml-1 lg:border-l lg:border-white/10 lg:pl-2.5')}>
                 <span aria-hidden className="hidden pr-1 pl-2 text-[0.62rem] font-extrabold tracking-[0.14em] text-muted uppercase xl:inline">{g.label}</span>
                 <ul className="contents lg:flex lg:gap-1.5">
@@ -127,7 +132,7 @@ export async function EventArea({ actor, branchId, base, rest, crumbs, search }:
               startDate: ev.startDate, endDate: ev.endDate, publicationState: ev.publicationState, lifecycleStatus: ev.lifecycleStatus,
               bannerMediaId: ev.bannerMediaId ? String(ev.bannerMediaId) : null, everPublished: !!ev.firstPublishedAt,
             }} />
-            {actor.role !== 'volunteer' && <section aria-labelledby="danger" className="grid max-w-3xl gap-3 rounded-lg border border-danger/30 bg-danger/5 p-6">
+            {!volunteer && <section aria-labelledby="danger" className="grid max-w-3xl gap-3 rounded-lg border border-danger/30 bg-danger/5 p-6">
               <h2 id="danger" className="display text-2xl text-danger">Delete this event</h2>
               <p className="text-sm text-muted">Removes the event and everything in it for good, including the points history.</p>
               <div><DeleteEvent branchId={branchId} base={base} event={{ id: eventId, name: ev.name }} /></div>

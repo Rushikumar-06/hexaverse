@@ -8,3 +8,4 @@ export { PointTransaction } from './PointTransaction';
 export { Media } from './Media';
 export { LogArchive } from './LogArchive';
 export { RateLimit } from './RateLimit';
+export { VolunteerLog } from './VolunteerLog';

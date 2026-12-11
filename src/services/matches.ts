@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors';
 import { currentRound, ROUND_KEYS } from '@/lib/utils';
 import { kolkataStart, nextDay, toKolkataDate } from '@/lib/time';
 import { dateSchema, getEventForAdmin } from './events';
-import { assertBranch, guardEvent, inEvent, withTx, type Actor } from './guard';
+import { assertBranch, denyVolunteer, guardEvent, logVolunteer, inEvent, withTx, type Actor } from './guard';
 import { advance, checkBracketEdit } from './bracket';
 
 // Lower-cased so differently-cased spellings of one ObjectId compare equal.
@@ -53,6 +53,7 @@ const settle = (m: Next): Next => (m.status === 'completed' ? m : { ...m, winner
 
 export async function createMatch(actor: Actor, branchId: string, eventId: string, input: unknown) {
   assertBranch(actor, branchId, eventId);
+  denyVolunteer(actor);
   const d = createInput.parse(input);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -81,6 +82,9 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
     await checkBracketEdit(s, cur as never, next);
     const m = await Match.findOneAndUpdate({ _id: matchId, eventId, revision }, { $set: next, $inc: { revision: 1 } }, { returnDocument: 'after', session: s }).lean();
     if (!m) throw stale();
+    const before = { sportId: str(cur.sportId), category: cur.category ?? null, round: currentRound(cur.round), house1Id: str(cur.house1Id), house2Id: str(cur.house2Id),
+      scheduledAt: cur.scheduledAt, winnerHouseId: str(cur.winnerHouseId), status: cur.status, revision: cur.revision };
+    await logVolunteer(s, actor, { branchId, eventId, action: 'match.update', targetId: m._id, before, after: { ...next, revision: m.revision } });
     if (!cur.slot) return m;
     const sport = (await Sport.findById(m.sportId).session(s).lean())!;
     await advance(s, actor, cur as never, m as never, sport);
@@ -90,6 +94,7 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
 
 export async function removeMatch(actor: Actor, branchId: string, eventId: string, matchId: string) {
   assertBranch(actor, branchId, eventId);
+  denyVolunteer(actor);
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     const m = await inEvent<{ slot?: string | null }>(Match, matchId, eventId, s, 'Match');

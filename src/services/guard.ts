@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
-import mongoose, { isValidObjectId, type ClientSession } from 'mongoose';
-import { Branch, Event, Media, User } from '@/models';
+import mongoose, { isValidObjectId, Types, type ClientSession } from 'mongoose';
+import { Branch, Event, Media, User, VolunteerLog } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 
@@ -49,8 +49,21 @@ export function assertBranch(actor: Actor, branchId: string, eventId?: string): 
   if (actor.role === 'volunteer' && (!eventId || eventId !== actor.eventId)) throw new AppError(403, 'Forbidden');
 }
 
+/** Volunteers may only update matches and post points; everything else is admin-only. */
+export function denyVolunteer(actor: Actor): void {
+  if (actor.role === 'volunteer') throw new AppError(403, 'Forbidden');
+}
+
+/** Records a volunteer's change inside the caller's transaction; a no-op for admins. */
+export async function logVolunteer(
+  s: ClientSession, actor: Actor, e: { branchId: string; eventId: string; action: 'match.update' | 'points.post'; targetId: Types.ObjectId; before?: unknown; after?: unknown },
+): Promise<void> {
+  if (actor.role !== 'volunteer') return;
+  await VolunteerLog.create([{ ...e, userId: actor.id, userName: actor.name }], { session: s });
+}
+
 export const homeFor = (a: Actor) =>
-  a.role === 'super_admin' ? '/super-admin/dashboard' : a.role === 'volunteer' ? `/admin/events/${a.eventId}` : '/admin/dashboard';
+  a.role === 'super_admin' ? '/super-admin/dashboard' : a.role === 'volunteer' ? `/admin/events/${a.eventId}/matches` : '/admin/dashboard';
 
 const notFound = () => new AppError(404, 'Not found');
 

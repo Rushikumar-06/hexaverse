@@ -4,7 +4,7 @@ import { Branch, Event, House, Media, Sport } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { destroyAsset, uploadImageBuffer } from '@/lib/cloudinary';
-import { assertBranch, guardBranch, guardEvent, withTx, type Actor } from './guard';
+import { assertBranch, denyVolunteer, guardBranch, guardEvent, withTx, type Actor } from './guard';
 
 export const MAX_UPLOAD = 4 * 1024 * 1024; // Vercel function bodies cap at 4.5 MB
 
@@ -18,6 +18,7 @@ function sniff(b: Buffer): string | null {
 
 export async function uploadImage(actor: Actor, branchId: string, eventId: string | null, file: File): Promise<{ id: string }> {
   assertBranch(actor, branchId, eventId ?? undefined);
+  denyVolunteer(actor);
   if (file.size > MAX_UPLOAD) throw new AppError(400, 'Image must be 4 MB or smaller');
   const buf = Buffer.from(await file.arrayBuffer());
   const contentType = sniff(buf);

@@ -113,6 +113,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
   };
   const CHIPS = [[undefined, 'All'], ['ongoing', 'Live'], ['upcoming', 'Upcoming'], ['completed', 'Done'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']] as const;
   const ready = houses.length >= 2 && sports.length >= 1;
+  const admin = actor.role !== 'volunteer'; // volunteers update matches but never create or delete them
 
   const viewHref = (v: 'list' | 'bracket') => {
     // The bracket keeps only sport, category and house: the rest would cut holes in it.
@@ -144,7 +145,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
       actions: (
         <>
           <MatchForm endpoint={`${api}/matches`} refs={refs} label={label} match={formMatch(m)} />
-          {!m.slot && <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
+          {admin && !m.slot && <DeleteButton endpoint={`${api}/matches/${id(m)}`} name={label} confirmLabel="Delete match"
             description={`This permanently deletes the ${name(sportM, m.sportId)} match ${label} on ${formatDay(date)}. Points already posted stay as they are.`} />}
         </>
       ),
@@ -163,7 +164,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      {!ready && (
+      {admin && !ready && (
         <p className="rounded-lg border border-gold/40 bg-gold/10 p-4">
           A match needs at least two houses and one sport. Add them under{' '}
           <Link href={`${path}/houses`} className="font-semibold text-gold underline underline-offset-4">Houses</Link> and{' '}
@@ -184,7 +185,7 @@ export async function MatchesSection({ actor, branchId, eventId, api, search, pa
             );
           })}
         </nav>
-        {ready && <MatchForm endpoint={`${api}/matches`} refs={refs} label="match" />}
+        {admin && ready && <MatchForm endpoint={`${api}/matches`} refs={refs} label="match" />}
       </div>
 
       {!bracket && <div className="flex flex-wrap items-center justify-between gap-3">

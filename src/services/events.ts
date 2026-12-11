@@ -6,7 +6,7 @@ import { connectDb } from '@/lib/db';
 import { AppError, onDuplicate } from '@/lib/errors';
 import { kolkataStart, nextDay } from '@/lib/time';
 import { slugSchema } from './branches';
-import { assertBranch, assertMedia, guardBranch, guardEvent, withTx, type Actor } from './guard';
+import { assertBranch, denyVolunteer, assertMedia, guardBranch, guardEvent, withTx, type Actor } from './guard';
 
 export const dateSchema = z
   .string()
@@ -46,6 +46,7 @@ export async function createEvent(actor: Actor, branchId: string, input: unknown
 
 export async function updateEvent(actor: Actor, branchId: string, eventId: string, patch: unknown) {
   assertBranch(actor, branchId, eventId);
+  denyVolunteer(actor);
   const data = patchInput.parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);

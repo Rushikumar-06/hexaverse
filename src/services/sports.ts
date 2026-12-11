@@ -8,7 +8,7 @@ import { CATEGORIES } from '@/lib/utils';
 import { expandCategories, syncBrackets } from './bracket';
 import { slugSchema } from './branches';
 import { getEventForAdmin } from './events';
-import { assertBranch, assertMedia, guardEvent, inEvent, withTx, type Actor } from './guard';
+import { assertBranch, denyVolunteer, assertMedia, guardEvent, inEvent, withTx, type Actor } from './guard';
 
 const sportInput = z.object({
   name: z.string().trim().min(1).max(100),
@@ -40,6 +40,7 @@ async function assertNotDuplicate(s: ClientSession, eventId: string, sp: { name:
 
 export async function createSport(actor: Actor, branchId: string, eventId: string, input: unknown) {
   assertBranch(actor, branchId, eventId);
+  denyVolunteer(actor);
   const data = sportInput.omit({ imageMediaId: true }).parse(input);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -52,6 +53,7 @@ export async function createSport(actor: Actor, branchId: string, eventId: strin
 
 export async function updateSport(actor: Actor, branchId: string, eventId: string, sportId: string, patch: unknown) {
   assertBranch(actor, branchId, eventId);
+  denyVolunteer(actor);
   const { rebuild, ...data } = updateInput.parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -72,6 +74,7 @@ export async function updateSport(actor: Actor, branchId: string, eventId: strin
 
 export async function removeSport(actor: Actor, branchId: string, eventId: string, sportId: string) {
   assertBranch(actor, branchId, eventId);
+  denyVolunteer(actor);
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     await inEvent(Sport, sportId, eventId, s, 'Sport');

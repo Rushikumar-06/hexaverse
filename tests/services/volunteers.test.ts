@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { Branch, User } from '@/models';
+import { Branch, User, VolunteerLog } from '@/models';
 import { requireActor, type Actor } from '@/services/guard';
 import { createVolunteer, listVolunteers, setPassword, updateAdmin, createBranchAdmin, verifyLogin } from '@/services/users';
 import { createEvent, listEvents, updateEvent } from '@/services/events';
 import { createHouse } from '@/services/houses';
+import { createSport } from '@/services/sports';
+import { createMatch, removeMatch, updateMatch } from '@/services/matches';
+import { postPoints } from '@/services/points';
 import { deleteEvent } from '@/services/deletion';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
 import { admin, mkEvent, sa } from '../helpers/world';
@@ -16,7 +19,31 @@ const PW = 'volunteer-pass';
 const session = (uid: string, sv = 0) => async () => ({ uid, sv, at: Date.now() });
 const vol = async (by: Actor, eventId: string, email = 'v@x.in') => (await createVolunteer(by, { name: 'Vee', email, eventId, password: PW })).user;
 
-test('volunteer can edit everything in its own event and nothing else', async () => {
+test('volunteer only updates matches and posts points, and every change is logged', async () => {
+  const { b, e } = await mkEvent('a');
+  const v = await requireActor(session(String((await vol(admin(b), e))._id)));
+  const [red, blue] = await Promise.all(['red', 'blue'].map((s) => createHouse(admin(b), b, e, { name: s, slug: s, colour: '#123456' })));
+  const sp = await createSport(admin(b), b, e, { name: 'F', slug: 'f' });
+  const base = { sportId: String(sp._id), house1Id: String(red._id), house2Id: String(blue._id), scheduledAt: '2026-12-11T10:00:00+05:30' };
+  const m = await createMatch(admin(b), b, e, base);
+
+  for (const f of [
+    () => createHouse(v, b, e, { name: 'G', slug: 'g', colour: '#123456' }), () => createSport(v, b, e, { name: 'X', slug: 'x' }),
+    () => updateEvent(v, b, e, { name: 'Renamed' }), () => createMatch(v, b, e, base), () => removeMatch(v, b, e, String(m._id)),
+  ]) await expect(f()).rejects.toMatchObject({ status: 403 });
+
+  await updateMatch(v, b, e, String(m._id), { revision: 0, status: 'ongoing' });
+  await postPoints(v, b, e, { houseId: String(red._id), amount: 5, reason: 'win', requestId: 'req-00001' });
+  await postPoints(v, b, e, { houseId: String(red._id), amount: 5, reason: 'win', requestId: 'req-00001' }); // replay: not a new change
+  await updateMatch(admin(b), b, e, String(m._id), { revision: 1, status: 'upcoming' }); // admins are not logged
+
+  const logs = await VolunteerLog.find().sort({ createdAt: 1 }).lean();
+  expect(logs.map((l) => l.action)).toEqual(['match.update', 'points.post']);
+  expect(logs[0]).toMatchObject({ userName: 'Vee', before: { status: 'upcoming' }, after: { status: 'ongoing', revision: 1 } });
+  expect(logs[1]).toMatchObject({ after: { amount: 5, reason: 'win', balanceAfter: 5 } });
+});
+
+test('volunteer stays inside its own event', async () => {
   const { b, e } = await mkEvent('a');
   const other = await mkEvent('a'); // same branch, other event
   const far = await mkEvent('z'); // other branch
@@ -24,8 +51,6 @@ test('volunteer can edit everything in its own event and nothing else', async ()
   const v = await requireActor(session(String(u._id)));
   expect(v).toMatchObject({ role: 'volunteer', branchId: b, eventId: e });
 
-  await expect(createHouse(v, b, e, { name: 'Red', slug: 'red', colour: '#ff0000' })).resolves.toBeTruthy();
-  await expect(updateEvent(v, b, e, { name: 'Renamed' })).resolves.toMatchObject({ name: 'Renamed' });
 
   await expect(createHouse(v, other.b, other.e, { name: 'Red', slug: 'red', colour: '#ff0000' })).rejects.toMatchObject({ status: 403 });
   await expect(createHouse(v, far.b, far.e, { name: 'Red', slug: 'red', colour: '#ff0000' })).rejects.toMatchObject({ status: 403 });

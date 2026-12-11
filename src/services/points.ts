@@ -6,7 +6,7 @@ import type { PointTransactionDoc } from '@/models/PointTransaction';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { getEventForAdmin } from './events';
-import { assertBranch, guardEvent, withTx, type Actor } from './guard';
+import { assertBranch, guardEvent, logVolunteer, withTx, type Actor } from './guard';
 
 const MAX = Number.MAX_SAFE_INTEGER;
 const pointsInput = z.object({
@@ -59,7 +59,9 @@ export async function postPoints(actor: Actor, branchId: string, eventId: string
         if (!same) throw new AppError(409, 'This request was already used for a different points entry');
         return receipt(existing);
       }
-      return receipt(await applyPoints(s, eventId, actor, { ...d, branchId }));
+      const t = await applyPoints(s, eventId, actor, { ...d, branchId });
+      await logVolunteer(s, actor, { branchId, eventId, action: 'points.post', targetId: t._id, after: { houseId: d.houseId, amount: d.amount, reason: d.reason, balanceAfter: t.balanceAfter } });
+      return receipt(t);
     });
   // Two identical submits racing past the lookup: the loser hits the unique index and replays.
   return attempt().catch((e) => ((e as { code?: number })?.code === 11000 ? attempt() : Promise.reject(e)));
