@@ -156,12 +156,15 @@ const today = cached('today', byEvent, async (eventId: string) => {
 });
 export const getPublicToday = (ev: PublicEvent) => today(String(ev._id));
 
-/** Uncached single indexed read: caching by any well-formed id would let random ids fill the cache. */
-export async function getPublicMatch(ev: PublicEvent, matchId: string) {
+/**
+ * Single indexed read, not kept across requests: caching by any well-formed id would let random ids fill the cache.
+ * React.cache only dedupes the layout's 404 check and the page within one request.
+ */
+export const getPublicMatch = cache(async (ev: PublicEvent, matchId: string) => {
   if (!isValidObjectId(matchId)) return null;
   await connectDb();
   return Match.findOne({ _id: matchId, eventId: ev._id }).select(MATCH).lean();
-}
+});
 
 /** Every name a match list needs, loaded once per page instead of per match. */
 const lookups = cached('lookups', byEvent, async (eventId: string) => {

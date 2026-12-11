@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { ArrowDown } from 'lucide-react';
-import mark from '../../../public/brand/hexaverse-mark.png';
+import mark from '../../../../public/brand/hexaverse-mark.png';
 import { BRAND } from '@/components/fest/brand';
 import { LiveDot, Rise } from '@/components/fest/motion';
 import { GoldButton, PosterHero } from '@/components/fest/Poster';
