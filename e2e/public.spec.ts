@@ -105,14 +105,14 @@ test('standings chart includes each house and its points', async ({ page }) => {
     await expect(agni).toContainText('340 points');
     await expect(columns.filter({ hasText: 'Neel' })).toContainText('0 points');
     const chartLogo = agni.locator('img');
-    await expect(chartLogo).toHaveCSS('object-fit', 'contain');
+    await expect(chartLogo).toHaveCSS('object-fit', 'cover'); // logos are full-bleed since 15e93c9
     await expect(chartLogo).toHaveCSS('width', '32px');
     await expect(chartLogo).toHaveCSS('height', '32px');
 
     await page.getByRole('link', { name: 'Agni' }).click();
     const profileLogo = page.locator(`img[src*="${logoId}"]`).first();
-    await expect(profileLogo).toHaveCSS('width', '88px');
-    await expect(profileLogo).toHaveCSS('height', '88px');
+    await expect(profileLogo).toHaveCSS('width', '128px'); // enlarged in 15e93c9
+    await expect(profileLogo).toHaveCSS('height', '128px');
   } finally {
     await houses.updateOne({ _id: A.houses.agni }, { $set: { logoMediaId: null } });
     await client.close();
