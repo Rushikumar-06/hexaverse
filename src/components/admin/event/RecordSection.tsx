@@ -14,7 +14,7 @@ import { ImageUpload } from './ImageUpload';
 export type Field = {
   name: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'select' | 'image' | 'checkbox';
+  kind?: 'text' | 'textarea' | 'slug' | 'colour' | 'select' | 'image' | 'checkbox' | 'date';
   options?: { value: string; label: string }[];
   required?: boolean;
   max?: number;
@@ -23,6 +23,8 @@ export type Field = {
   initial?: string;
   /** 'create': only when creating. 'edit': only when editing. 'frozen': shown read-only when editing. */
   when?: 'create' | 'edit' | 'frozen';
+  /** Only shown while this checkbox is ticked. A literal type: Tailwind needs the selector spelled out in RecordSection. */
+  showIf?: 'autoFixtures';
 };
 export type Row = { id: string; name: string; values: Record<string, string | null>; cells: ReactNode[] };
 type Scope = { branchId: string; eventId: string };
@@ -37,7 +39,7 @@ function toBody(fields: Field[], f: FormData) {
     if (fl.kind === 'checkbox') { body[fl.name] = f.has(fl.name); continue; }
     if (!f.has(fl.name)) continue;
     const v = String(f.get(fl.name) ?? '');
-    if (fl.kind === 'select' || fl.kind === 'image') body[fl.name] = v === '' ? null : v;
+    if (fl.kind === 'select' || fl.kind === 'image' || fl.kind === 'date') body[fl.name] = v === '' ? null : v;
     else body[fl.name] = v;
   }
   return body;
@@ -74,6 +76,7 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
           {fl.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       )
+      : fl.kind === 'date' ? <Input {...p} type="date" defaultValue={(v as string) ?? ''} className="max-w-56" />
       : fl.kind === 'colour' ? <input key={String(v)} {...p} type="color" defaultValue={(v as string) ?? '#1d4ed8'} className="h-10 w-20 cursor-pointer rounded-md border-2 border-white/20 bg-surface p-1" />
       : fl.kind === 'slug' ? (
         <Input {...p} value={slug} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and single hyphens" onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} />
@@ -82,7 +85,8 @@ function Fields({ fields, values, errors, editing, scope }: { fields: Field[]; v
         <Input {...p} maxLength={fl.max} defaultValue={(v as string) ?? ''} autoComplete="off"
           onChange={fl.name === 'name' && !slugTouched ? (e) => setSlug(toSlug(e.target.value)) : undefined} />
       );
-    return <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint} error={errors[fl.name]}>{control}</FormField>;
+    const field = <FormField key={fl.name} id={fl.name} label={fl.label} hint={fl.hint} error={errors[fl.name]}>{control}</FormField>;
+    return fl.showIf === 'autoFixtures' ? <div key={fl.name} className="hidden group-has-[[name=autoFixtures]:checked]:grid">{field}</div> : field;
   });
 }
 
@@ -132,7 +136,7 @@ export function RecordSection({
           router.refresh();
         }}
       >
-        <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1">
+        <div className="group grid max-h-[60vh] gap-4 overflow-y-auto pr-1">
           <Fields fields={fields} values={r.values} errors={{}} editing scope={scope} />
         </div>
       </ConfirmDialog>
@@ -159,7 +163,7 @@ export function RecordSection({
         {!open && <Button onClick={() => setOpen(true)}><Plus aria-hidden />Add {noun}</Button>}
       </div>
       {open && (
-        <form key={formKey} onSubmit={create} className="rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-4 sm:p-6" aria-label={`Add a ${noun}`}>
+        <form key={formKey} onSubmit={create} className="group rounded-lg bg-surface ring-1 ring-white/8 grid max-w-2xl gap-5 p-4 sm:p-6" aria-label={`Add a ${noun}`}>
           <h2 className="display text-2xl">Add a {noun}</h2>
           <Fields fields={fields} errors={errors} editing={false} scope={scope} />
           {summary && <p role="alert" className="text-sm font-semibold text-danger">{summary}</p>}

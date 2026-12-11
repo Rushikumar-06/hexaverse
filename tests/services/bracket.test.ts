@@ -153,3 +153,15 @@ test('duplicate sport: same name + solo/team + overlapping category is blocked',
   const chess = await createSport(sa, b, e, { name: 'Chess', slug: 'chess', participation: 'solo', categories: 'mens' });
   await expect(updateSport(sa, b, e, id(chess), { name: 'Badminton' })).rejects.toMatchObject({ status: 409 });
 });
+
+test('fixtures date: used on creation, checked against the event, moves only upcoming fixtures', async () => {
+  const w = await setup(2, { fixturesDate: '2026-12-11' });
+  const day = async () => (await w.get('F')).scheduledAt.toISOString();
+  expect(await day()).toBe('2026-12-10T18:30:00.000Z'); // 11 Dec, Asia/Kolkata
+  await expect(updateSport(sa, w.b, w.e, id(w.sp), { fixturesDate: '2026-12-20' })).rejects.toMatchObject({ status: 400 });
+  await updateSport(sa, w.b, w.e, id(w.sp), { fixturesDate: '2026-12-12' });
+  expect(await day()).toBe('2026-12-11T18:30:00.000Z');
+  await w.play('F', w.h[0], [w.h[0], w.h[1]]);
+  await updateSport(sa, w.b, w.e, id(w.sp), { fixturesDate: null });
+  expect(await day()).toBe('2026-12-11T18:30:00.000Z'); // completed match stays put
+});

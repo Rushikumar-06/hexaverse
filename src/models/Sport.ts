@@ -14,6 +14,7 @@ const schema = new Schema(
     participation: { type: String, enum: ['solo', 'team'], default: 'team' },
     categories: { type: String, enum: ['mens', 'womens', 'both'], default: null }, // null = no category
     autoFixtures: { type: Boolean, default: false },
+    fixturesDate: { type: String, default: null }, // YYYY-MM-DD; null = event start date
   },
   { timestamps: true },
 );

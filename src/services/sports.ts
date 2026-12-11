@@ -5,9 +5,10 @@ import type { SportDoc } from '@/models/Sport';
 import type { ClientSession } from 'mongoose';
 import { AppError, onDuplicate } from '@/lib/errors';
 import { CATEGORIES } from '@/lib/utils';
+import { kolkataStart } from '@/lib/time';
 import { expandCategories, syncBrackets } from './bracket';
 import { slugSchema } from './branches';
-import { getEventForAdmin } from './events';
+import { dateSchema, getEventForAdmin } from './events';
 import { assertBranch, denyVolunteer, assertMedia, guardEvent, inEvent, withTx, type Actor } from './guard';
 
 const sportInput = z.object({
@@ -19,12 +20,17 @@ const sportInput = z.object({
   participation: z.enum(['solo', 'team']).optional(),
   categories: z.enum(['mens', 'womens', 'both']).nullable().optional(),
   autoFixtures: z.boolean().optional(),
+  fixturesDate: dateSchema.nullable().optional(),
 });
 const updateInput = sportInput.partial().extend({ rebuild: z.boolean().optional() });
-const SPORT_FIELDS = 'branchId eventId name slug imageMediaId description sportType participation categories autoFixtures createdAt updatedAt __v';
+const SPORT_FIELDS = 'branchId eventId name slug imageMediaId description sportType participation categories autoFixtures fixturesDate createdAt updatedAt __v';
 const dup = onDuplicate('That slug is already used by another sport in this event');
 const norm = (n: string) => n.trim().replace(/\s+/g, ' ').toLowerCase();
 const PART = { solo: 'Solo', team: 'Team' } as const;
+
+function assertFixturesDate(ev: { startDate: string; endDate: string }, d: string | null | undefined) {
+  if (d && (d < ev.startDate || d > ev.endDate)) throw new AppError(400, `Fixtures date must be within the event: ${ev.startDate} to ${ev.endDate}.`);
+}
 
 /** Same name (case/spacing ignored) + same solo/team + overlapping category = the same competition twice. */
 async function assertNotDuplicate(s: ClientSession, eventId: string, sp: { name: string; participation?: string | null; categories?: string | null }, selfId?: string) {
@@ -44,6 +50,7 @@ export async function createSport(actor: Actor, branchId: string, eventId: strin
   const data = sportInput.omit({ imageMediaId: true }).parse(input);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
+    assertFixturesDate(ev, data.fixturesDate);
     await assertNotDuplicate(s, eventId, data);
     const [doc] = await Sport.create([{ ...data, branchId, eventId }], { session: s }).catch(dup);
     await syncBrackets(s, ev, doc);
@@ -65,9 +72,14 @@ export async function updateSport(actor: Actor, branchId: string, eventId: strin
     if (pointsChange && await Match.exists({ eventId, sportId, 'awarded.0': { $exists: true } }).session(s))
       throw new AppError(409, 'Final points were already awarded for this sport. Reopen the final before changing indoor/outdoor or solo/team.');
     if (data.imageMediaId) await assertMedia(data.imageMediaId, branchId, eventId, s);
+    assertFixturesDate(ev, data.fixturesDate);
     await assertNotDuplicate(s, eventId, { name: data.name ?? sp.name, participation: data.participation ?? sp.participation, categories: data.categories === undefined ? sp.categories : data.categories }, sportId);
     const doc = (await Sport.findByIdAndUpdate(sportId, { $set: data }, { returnDocument: 'after', session: s }).select(SPORT_FIELDS).lean().catch(dup))!;
     await syncBrackets(s, ev, doc as SportDoc, rebuild);
+    // A new fixtures date moves the fixture matches that haven't started yet.
+    if (data.fixturesDate !== undefined && data.fixturesDate !== (sp.fixturesDate ?? null))
+      await Match.updateMany({ eventId, sportId, slot: { $ne: null }, status: 'upcoming' },
+        { $set: { scheduledAt: kolkataStart(data.fixturesDate ?? ev.startDate) }, $inc: { revision: 1 } }, { session: s });
     return doc;
   });
 }

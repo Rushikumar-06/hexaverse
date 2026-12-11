@@ -74,7 +74,9 @@ export async function syncBrackets(s: ClientSession, ev: EventDoc, sport: SportD
   const n = want.some((c) => !left.includes(c)) ? await House.countDocuments({ eventId: ev._id }).session(s) : 0;
   for (const c of want) {
     if (left.includes(c)) continue;
-    const scheduledAt = kolkataStart(ev.startDate);
+    // Falls back to the event start if the event's dates moved past the saved fixtures date.
+    const d = sport.fixturesDate && sport.fixturesDate >= ev.startDate && sport.fixturesDate <= ev.endDate ? sport.fixturesDate : ev.startDate;
+    const scheduledAt = kolkataStart(d);
     const docs = plan(n).map((p) => ({ ...p, branchId: ev.branchId, eventId: ev._id, sportId: sport._id, category: c, scheduledAt }));
     await Match.insertMany(docs, { session: s });
   }

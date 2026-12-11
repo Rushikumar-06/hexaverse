@@ -55,6 +55,7 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
         { name: 'participation', label: 'Participation', kind: 'select', required: true, initial: 'team', options: [{ value: 'team', label: 'Team' }, { value: 'solo', label: 'Solo' }], hint: 'Final points (winner / runner-up): outdoor team 7 / 5, solo 5 / 3; indoor team 5 / 3, solo 3 / 1.' },
         { name: 'categories', label: 'Category (optional)', kind: 'select', options: [{ value: 'mens', label: "Men's" }, { value: 'womens', label: "Women's" }, { value: 'both', label: "Men's and Women's" }] },
         { name: 'autoFixtures', label: 'Auto fixtures', kind: 'checkbox', hint: `Creates every match for each category (${houses} houses → ${fixtureCount(houses)} matches). Winners move on automatically and the final posts points.` },
+        { name: 'fixturesDate', label: 'Fixtures date (optional)', kind: 'date', showIf: 'autoFixtures', hint: 'Day the fixture matches are put on. Empty = the event’s first day. Changing it moves every fixture match that hasn’t started yet.' },
         { name: 'rebuild', label: 'Rebuild fixtures for the current houses', kind: 'checkbox', when: 'edit', hint: 'Only while no fixture match has started. House choices in the fixtures are cleared.' },
         { name: 'imageMediaId', label: 'Image (optional)', kind: 'image', when: 'edit' },
         { name: 'description', label: 'Description (optional)', kind: 'textarea', max: 5000 },
@@ -63,7 +64,7 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
         id: id(s), name: s.name,
         values: {
           name: s.name, slug: s.slug, description: s.description, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null,
-          sportType: s.sportType ?? 'outdoor', participation: s.participation ?? 'team', categories: s.categories ?? null, autoFixtures: String(!!s.autoFixtures),
+          sportType: s.sportType ?? 'outdoor', participation: s.participation ?? 'team', categories: s.categories ?? null, autoFixtures: String(!!s.autoFixtures), fixturesDate: s.fixturesDate ?? null,
         },
         cells: [
           <span key="n" className="font-semibold">{s.name}</span>, s.slug,
