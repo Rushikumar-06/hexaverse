@@ -1,56 +1,15 @@
 import Link from 'next/link';
 import { CATEGORIES, ROUNDS, slotName } from '@/lib/utils';
+import { makeDiagram } from '@/lib/bracketLayout';
 import { formatKolkata } from '@/lib/time';
 import type { getPublicBracketFixtures } from '@/services/public';
-import { BracketDiagram, BracketHouseRow, type BracketEdge } from './BracketDiagram';
+import { BracketDiagram, BracketHouseRow } from './BracketDiagram';
 import { MatchList, type PublicMatch } from './MatchCard';
 import { HouseLogo, MatchStatus, type Index } from './bits';
 
 type Fixture = Awaited<ReturnType<typeof getPublicBracketFixtures>>[number];
-type Source = Fixture['src1'];
 const sides = [1, 2] as const;
 const groupKey = (match: PublicMatch) => `${match.sportId}:${match.category ?? ''}`;
-
-function makeDiagram(fixtures: Fixture[]) {
-  const byId = new Map(fixtures.map((fixture) => [String(fixture._id), fixture]));
-  const depth = new Map<string, number>();
-  const visiting = new Set<string>();
-  const column = (id: string): number => {
-    const known = depth.get(id);
-    if (known !== undefined) return known;
-    const match = byId.get(id);
-    if (!match || visiting.has(id)) return -1;
-    visiting.add(id);
-    const stage = 1 + Math.max(column(String(match.src1?.matchId)), column(String(match.src2?.matchId)));
-    visiting.delete(id);
-    depth.set(id, stage);
-    return stage;
-  };
-
-  const columns: Fixture[][] = [];
-  const edges: BracketEdge[] = [];
-  for (const match of fixtures) {
-    const to = String(match._id);
-    const stage = column(to);
-    (columns[stage] ??= []).push(match);
-    for (const side of sides) {
-      const source = match[`src${side}`];
-      if (!source) continue;
-      const from = String(source.matchId);
-      const start = column(from);
-      if (start < 0 || start >= stage) continue;
-      const houseId = match[`house${side}Id`];
-      edges.push({ from, to, side, take: source.take, skipsColumn: stage - start > 1, houseId: houseId ? String(houseId) : undefined });
-    }
-  }
-  const sourceLabel = (source: Source) => {
-    if (!source) return null;
-    const match = byId.get(String(source.matchId));
-    const result = source.take === 'winner' ? 'Winner' : 'Loser';
-    return `${result} of ${match?.slot ? slotName(match.slot) : 'earlier match'}`;
-  };
-  return { columns, edges, sourceLabel };
-}
 
 function FixtureBracket({ fixtures, title, ix, base, house }: { fixtures: Fixture[]; title: string; ix: Index; base: string; house?: string }) {
   const { columns, edges, sourceLabel } = makeDiagram(fixtures);

@@ -216,7 +216,31 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   };
   await finish('Round 1', 'Red House', ['Red House', 'Blue House']);
   await expect(fx('Qualifier')).toContainText('Blue House');
-  await finish('Qualifier', 'Violet House', [undefined, 'Violet House']);
+
+  // Bracket view: the same fixtures as a diagram, editable from each card.
+  await page.getByRole('navigation', { name: 'Match layout' }).getByRole('link', { name: 'Bracket' }).click();
+  await expect(page).toHaveURL(/view=bracket/);
+  const bracket = page.getByRole('region', { name: 'Kabaddi bracket' });
+  const card = (slot: string) => bracket.getByTestId('bracket-match').filter({ has: page.getByRole('heading', { name: slot, exact: true }) });
+  await expect(bracket.getByTestId('bracket-match')).toHaveCount(3);
+  await expect(bracket.locator('path[data-connector][d]')).toHaveCount(3); // R1 → Qualifier (loser), R1 → Final, Qualifier → Final
+  await expect(card('Round 1')).toContainText('(winner)');
+  await expect(card('Qualifier')).toContainText('Blue House');
+  await expect(card('Qualifier')).toContainText('Loser of Round 1');
+  await expect(card('Final')).toContainText('Winner of Qualifier');
+  await expect(page.getByText(/manual match(es)? (is|are) not in a bracket/)).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/matches-bracket.png`, fullPage: true });
+  await card('Qualifier').getByRole('button', { name: /Edit/ }).click();
+  await dlg.getByLabel('House 2', { exact: true }).selectOption({ label: 'Violet House' });
+  await dlg.getByLabel('Status').selectOption('completed');
+  await dlg.getByLabel('Winner').selectOption({ label: 'Violet House' });
+  await dlg.getByRole('button', { name: 'Save match' }).click();
+  await expect(card('Qualifier')).toContainText('(winner)');
+  await expect(card('Final')).toContainText('Violet House');
+  await page.getByLabel('Highlight a house path').selectOption({ label: 'Violet House' });
+  await expect(bracket.locator('[data-house-path]')).toHaveCount(2); // Qualifier and Final rows
+  await page.getByRole('navigation', { name: 'Match layout' }).getByRole('link', { name: 'List' }).click();
+  await expect(page).not.toHaveURL(/view=bracket/);
   await expect(fx('Final')).toContainText('Violet House');
   await finish('Final', 'Red House');
   await page.getByRole('link', { name: 'Leaderboard', exact: true }).click();
