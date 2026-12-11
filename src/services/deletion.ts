@@ -1,12 +1,12 @@
 import 'server-only';
 import type { Model, Types } from 'mongoose';
-import { Branch, Event, House, Match, Media, PointTransaction, Sport, User } from '@/models';
+import { Branch, Event, House, Match, Media, PointTransaction, Sport, User, VolunteerLog } from '@/models';
 import { connectDb } from '@/lib/db';
 import { destroyAsset } from '@/lib/cloudinary';
 import { assertBranch, assertSuperAdmin, guardBranch, guardEvent, withTx, type Actor } from './guard';
 
 const BATCH = 500;
-const EVENT_CHILDREN = [Match, PointTransaction, Sport, House] as unknown as Model<{ _id: unknown }>[];
+const EVENT_CHILDREN = [Match, PointTransaction, VolunteerLog, Sport, House] as unknown as Model<{ _id: unknown }>[];
 
 /** Deletes `filter`'s docs in retryable batches (bounded per round trip). */
 async function deleteInBatches(model: Model<{ _id: unknown }>, filter: Record<string, unknown>) {

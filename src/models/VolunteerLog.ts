@@ -16,6 +16,7 @@ const schema = new Schema(
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
+schema.index({ eventId: 1 }); // event deletion purges in batches by event
 schema.index({ branchId: 1, createdAt: -1 });
 schema.index({ createdAt: -1 });
 
