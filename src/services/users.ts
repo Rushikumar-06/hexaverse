@@ -2,11 +2,11 @@ import 'server-only';
 import bcrypt from 'bcryptjs';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Branch, RateLimit, User } from '@/models';
+import { Event, RateLimit, User } from '@/models';
 import { connectDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { hit, resetLimit } from '@/lib/ratelimit';
-import { assertSuperAdmin, guardBranch, withTx, type Actor } from './guard';
+import { assertSuperAdmin, guardBranch, guardEvent, scopeActive, withTx, type Actor } from './guard';
 
 export const BCRYPT_COST = 12;
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', BCRYPT_COST);
@@ -24,8 +24,8 @@ export async function verifyLogin(emailRaw: string, password: string, ip: string
   const user = await User.findOne({ email }).select('+passwordHash').lean();
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok || !user.active) throw invalid();
-  // A Branch Admin whose branch is gone or being deleted gets the same answer as a wrong password.
-  if (user.role === 'branch_admin' && !(user.branchId && (await Branch.exists({ _id: user.branchId, deletionState: 'active' })))) throw invalid();
+  // A Branch Admin / Volunteer whose branch or event is gone gets the same answer as a wrong password.
+  if (!(await scopeActive(user))) throw invalid();
 
   await resetLimit(`login:${email}:${ip}`);
   await RateLimit.updateOne({ key: `login-ok:${email}:${ip}` }, { $set: { count: 0, expiresAt: new Date(Date.now() + 30 * 86400_000) } }, { upsert: true });
@@ -53,10 +53,15 @@ export async function changePassword(userId: string, current: string, next: stri
 // Passwords are set explicitly by the Super Admin; there are no temporary passwords.
 
 const password = z.string().min(6, 'Password must be at least 6 characters').max(200);
-const adminFilter = (id: string) => {
+/** Accounts this actor may manage: Super Admin → admins + volunteers; Branch Admin → own branch's volunteers. */
+const manageableFilter = (actor: Actor, id: string) => {
   if (!isValidObjectId(id)) throw new AppError(404, 'Not found');
-  return { _id: id, role: 'branch_admin' as const };
+  if (actor.role === 'super_admin') return { _id: id, role: { $in: ['branch_admin', 'volunteer'] as ('branch_admin' | 'volunteer')[] } };
+  if (actor.role === 'branch_admin') return { _id: id, role: 'volunteer' as const, branchId: actor.branchId };
+  throw new AppError(403, 'Forbidden');
 };
+/** Out of scope for a Branch Admin is 403 (as before volunteers existed); for Super Admin it really is missing. */
+const noAccount = (actor: Actor) => (actor.role === 'super_admin' ? new AppError(404, 'Not found') : new AppError(403, 'Forbidden'));
 
 const createAdminInput = z.object({
   name: z.string().trim().min(1).max(100),
@@ -68,6 +73,7 @@ const updateAdminInput = z.strictObject({
   name: z.string().trim().min(1).max(100).optional(),
   active: z.boolean().optional(),
   branchId: z.string().optional(),
+  eventId: z.string().optional(),
 });
 
 export async function createBranchAdmin(actor: Actor, input: unknown) {
@@ -94,24 +100,62 @@ export async function listAdmins(actor: Actor) {
 
 /** Super Admin sets a Branch Admin's password; existing sessions end. */
 export async function setPassword(actor: Actor, id: string, input: unknown) {
-  assertSuperAdmin(actor);
+  const filter = manageableFilter(actor, id);
   const { password: pw } = z.object({ password }).parse(input);
   await hit(`reset:${actor.id}`, 10, 3600);
-  const u = await User.findOneAndUpdate(adminFilter(id), { $set: { passwordHash: await bcrypt.hash(pw, BCRYPT_COST) }, $inc: { sessionVersion: 1 } });
-  if (!u) throw new AppError(404, 'Not found');
+  const u = await User.findOneAndUpdate(filter, { $set: { passwordHash: await bcrypt.hash(pw, BCRYPT_COST) }, $inc: { sessionVersion: 1 } });
+  if (!u) throw noAccount(actor);
   return { ok: true };
 }
 
 export async function updateAdmin(actor: Actor, id: string, patch: unknown) {
-  assertSuperAdmin(actor);
+  const filter = manageableFilter(actor, id);
   const data = updateAdminInput.parse(patch);
-  const filter = adminFilter(id);
   return withTx(async (s) => {
-    if (data.branchId) await guardBranch(data.branchId, s);
     const before = await User.findOne(filter).session(s).lean();
-    if (!before) throw new AppError(404, 'Not found');
+    if (!before) throw noAccount(actor);
+    // Admins move between branches, volunteers between events (which also sets their branch).
+    if (data.eventId && before.role !== 'volunteer') throw new AppError(400, 'Only volunteers are assigned to events');
+    if (data.branchId && before.role !== 'branch_admin') throw new AppError(400, 'Move a volunteer by choosing another event');
+    if (data.branchId) await guardBranch(data.branchId, s);
+    if (data.eventId) data.branchId = String((await volunteerEvent(actor, data.eventId, s)).branchId);
     // Deactivation or reassignment must end every existing session.
-    const revoke = (data.active === false && before.active) || (data.branchId && data.branchId !== String(before.branchId));
+    const revoke = (data.active === false && before.active) || (data.branchId && data.branchId !== String(before.branchId)) || (data.eventId && data.eventId !== String(before.eventId));
     return (await User.findOneAndUpdate(filter, { $set: data, ...(revoke && { $inc: { sessionVersion: 1 } }) }, { returnDocument: 'after', session: s }).lean())!;
   });
+}
+
+// ---- Volunteers: event-scoped accounts. Super Admin (any event) or Branch Admin (own branch's events). ----
+
+const createVolunteerInput = createAdminInput.omit({ branchId: true }).extend({ eventId: z.string() });
+
+/** The event a volunteer may be assigned to by this actor (404 if gone, 403 if another branch's). */
+async function volunteerEvent(actor: Actor, eventId: string, s: import('mongoose').ClientSession) {
+  if (!isValidObjectId(eventId)) throw new AppError(404, 'Event not found');
+  const ev = await Event.findOne({ _id: eventId, deletionState: 'active' }).session(s).lean();
+  if (!ev) throw new AppError(404, 'Event not found');
+  if (actor.role !== 'super_admin' && String(ev.branchId) !== actor.branchId) throw new AppError(403, 'Forbidden');
+  await guardEvent(String(ev.branchId), eventId, s);
+  return ev;
+}
+
+export async function createVolunteer(actor: Actor, input: unknown) {
+  if (actor.role !== 'super_admin' && actor.role !== 'branch_admin') throw new AppError(403, 'Forbidden');
+  const { password: pw, ...data } = createVolunteerInput.parse(input);
+  const passwordHash = await bcrypt.hash(pw, BCRYPT_COST);
+  const user = await withTx(async (s) => {
+    const ev = await volunteerEvent(actor, data.eventId, s);
+    const [u] = await User.create([{ ...data, branchId: ev.branchId, role: 'volunteer', passwordHash }], { session: s }).catch((e) => {
+      if (e?.code === 11000) throw new AppError(409, 'An account with that email already exists');
+      throw e;
+    });
+    return u;
+  });
+  return { user: (await User.findById(user._id).lean())! };
+}
+
+export async function listVolunteers(actor: Actor) {
+  if (actor.role !== 'super_admin' && actor.role !== 'branch_admin') throw new AppError(403, 'Forbidden');
+  await connectDb();
+  return User.find({ role: 'volunteer', ...(actor.role === 'branch_admin' && { branchId: actor.branchId }) }).sort({ name: 1 }).lean();
 }

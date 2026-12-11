@@ -18,7 +18,7 @@ const mkEvent = (branchId: Types.ObjectId, extra = {}) =>
 test('valid branch admin session → actor', async () => {
   const b = await mkBranch('a');
   const u = await mkAdmin(b._id);
-  expect(await requireActor(session(u.id))).toEqual({ id: u.id, name: 'Ann', role: 'branch_admin', branchId: b.id });
+  expect(await requireActor(session(u.id))).toEqual({ id: u.id, name: 'Ann', role: 'branch_admin', branchId: b.id, eventId: null });
 });
 
 test('no session / unknown user → 401', async () => {

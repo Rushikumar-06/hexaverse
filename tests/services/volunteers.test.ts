@@ -1,0 +1,73 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { Branch, User } from '@/models';
+import { requireActor, type Actor } from '@/services/guard';
+import { createVolunteer, listVolunteers, setPassword, updateAdmin, createBranchAdmin, verifyLogin } from '@/services/users';
+import { createEvent, listEvents, updateEvent } from '@/services/events';
+import { createHouse } from '@/services/houses';
+import { deleteEvent } from '@/services/deletion';
+import { clearTestDb, startTestDb, stopTestDb } from '../helpers/db';
+import { admin, mkEvent, sa } from '../helpers/world';
+
+beforeAll(startTestDb);
+afterAll(stopTestDb);
+beforeEach(clearTestDb);
+
+const PW = 'volunteer-pass';
+const session = (uid: string, sv = 0) => async () => ({ uid, sv, at: Date.now() });
+const vol = async (by: Actor, eventId: string, email = 'v@x.in') => (await createVolunteer(by, { name: 'Vee', email, eventId, password: PW })).user;
+
+test('volunteer can edit everything in its own event and nothing else', async () => {
+  const { b, e } = await mkEvent('a');
+  const other = await mkEvent('a'); // same branch, other event
+  const far = await mkEvent('z'); // other branch
+  const u = await vol(admin(b), e);
+  const v = await requireActor(session(String(u._id)));
+  expect(v).toMatchObject({ role: 'volunteer', branchId: b, eventId: e });
+
+  await expect(createHouse(v, b, e, { name: 'Red', slug: 'red', colour: '#ff0000' })).resolves.toBeTruthy();
+  await expect(updateEvent(v, b, e, { name: 'Renamed' })).resolves.toMatchObject({ name: 'Renamed' });
+
+  await expect(createHouse(v, other.b, other.e, { name: 'Red', slug: 'red', colour: '#ff0000' })).rejects.toMatchObject({ status: 403 });
+  await expect(createHouse(v, far.b, far.e, { name: 'Red', slug: 'red', colour: '#ff0000' })).rejects.toMatchObject({ status: 403 });
+  await expect(listEvents(v, b)).rejects.toMatchObject({ status: 403 });
+  await expect(createEvent(v, b, { name: 'N', slug: 'n', startDate: '2026-12-10', endDate: '2026-12-10' })).rejects.toMatchObject({ status: 403 });
+  await expect(deleteEvent(v, b, e)).rejects.toMatchObject({ status: 403 });
+  await expect(createVolunteer(v, { name: 'X', email: 'x@x.in', eventId: e, password: PW })).rejects.toMatchObject({ status: 403 });
+});
+
+test('branch admin manages only its own branch volunteers; super admin manages all', async () => {
+  const { b, e } = await mkEvent('a');
+  const far = await mkEvent('z');
+  await expect(vol(admin(b), far.e)).rejects.toMatchObject({ status: 403 });
+  const farVol = await vol(sa, far.e, 'far@x.in');
+  const mine = await vol(admin(b), e);
+  expect((await listVolunteers(admin(b))).map((u) => u.email)).toEqual(['v@x.in']);
+  expect(await listVolunteers(sa)).toHaveLength(2);
+  await expect(setPassword(admin(b), String(farVol._id), { password: 'newpass' })).rejects.toMatchObject({ status: 403 });
+  await expect(setPassword(admin(b), String(mine._id), { password: 'newpass' })).resolves.toEqual({ ok: true });
+  // A branch admin can't touch other branch admins.
+  const ba = (await createBranchAdmin(sa, { name: 'BA', email: 'ba@x.in', branchId: b, password: PW })).user;
+  await expect(updateAdmin(admin(b), String(ba._id), { active: false })).rejects.toMatchObject({ status: 403 });
+});
+
+test('moving or deactivating a volunteer ends its session; event deletion locks it out', async () => {
+  const { b, e } = await mkEvent('a');
+  const two = await mkEvent('a');
+  const u = await vol(admin(b), e);
+  const id = String(u._id);
+  await updateAdmin(admin(b), id, { eventId: two.e });
+  await expect(requireActor(session(id, 0))).rejects.toMatchObject({ status: 401 });
+  expect(await requireActor(session(id, 1))).toMatchObject({ eventId: two.e });
+
+  await deleteEvent(admin(b), b, two.e);
+  await expect(requireActor(session(id, 2))).rejects.toMatchObject({ status: 401 });
+  expect(await User.exists({ _id: id })).toBeNull();
+});
+
+test('volunteer login refused once its event is gone', async () => {
+  const { b, e } = await mkEvent('a');
+  await vol(sa, e);
+  expect(await verifyLogin('v@x.in', PW, 'ip')).toBeTruthy();
+  await Branch.updateOne({ _id: b }, { deletionState: 'deleting' });
+  await expect(verifyLogin('v@x.in', PW, 'ip2')).rejects.toMatchObject({ status: 401 });
+});

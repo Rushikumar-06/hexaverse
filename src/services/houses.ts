@@ -17,7 +17,7 @@ const houseInput = z.object({
 const dup = onDuplicate('That slug is already used by another house in this event');
 
 export async function createHouse(actor: Actor, branchId: string, eventId: string, input: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const data = houseInput.parse(input);
   return withTx(async (s) => {
     // A new house "reaches" 0 now: it takes the next tie-break position (§5.8).
@@ -32,7 +32,7 @@ export async function createHouse(actor: Actor, branchId: string, eventId: strin
 }
 
 export async function updateHouse(actor: Actor, branchId: string, eventId: string, houseId: string, patch: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const data = houseInput.partial().parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -44,7 +44,7 @@ export async function updateHouse(actor: Actor, branchId: string, eventId: strin
 }
 
 export async function removeHouse(actor: Actor, branchId: string, eventId: string, houseId: string) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     await inEvent(House, houseId, eventId, s, 'House');

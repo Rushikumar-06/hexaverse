@@ -41,6 +41,7 @@ async function purgeMedia(filter: Record<string, unknown>): Promise<boolean> {
 async function purgeEvent(eventId: Types.ObjectId | string): Promise<boolean> {
   for (const model of EVENT_CHILDREN) await deleteInBatches(model, { eventId });
   if (!(await purgeMedia({ eventId }))) return false;
+  await deleteInBatches(User as unknown as Model<{ _id: unknown }>, { eventId, role: 'volunteer' });
   await Event.deleteOne({ _id: eventId, deletionState: 'deleting' });
   return true;
 }
@@ -48,7 +49,7 @@ async function purgeEvent(eventId: Types.ObjectId | string): Promise<boolean> {
 async function purgeBranch(branchId: Types.ObjectId | string): Promise<boolean> {
   let done = true;
   for (const ev of await Event.find({ branchId }).select('_id').lean()) done = (await purgeEvent(ev._id)) && done;
-  await deleteInBatches(User as unknown as Model<{ _id: unknown }>, { branchId, role: 'branch_admin' });
+  await deleteInBatches(User as unknown as Model<{ _id: unknown }>, { branchId, role: { $in: ['branch_admin', 'volunteer'] } });
   done = (await purgeMedia({ branchId, eventId: null })) && done;
   if (done) await Branch.deleteOne({ _id: branchId, deletionState: 'deleting' });
   return done;
@@ -60,6 +61,7 @@ export async function deleteEvent(actor: Actor, branchId: string, eventId: strin
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     await Event.updateOne({ _id: eventId }, { $set: { deletionState: 'deleting' } }, { session: s });
+    await User.updateMany({ eventId, role: 'volunteer' }, { $set: { active: false }, $inc: { sessionVersion: 1 } }, { session: s });
   });
   return { complete: await purgeEvent(eventId) };
 }
@@ -71,7 +73,7 @@ export async function deleteBranch(actor: Actor, branchId: string): Promise<{ co
     await guardBranch(branchId, s);
     await Branch.updateOne({ _id: branchId }, { $set: { deletionState: 'deleting' } }, { session: s });
     await Event.updateMany({ branchId }, { $set: { deletionState: 'deleting' }, $inc: { guardVersion: 1 } }, { session: s });
-    await User.updateMany({ branchId, role: 'branch_admin' }, { $set: { active: false }, $inc: { sessionVersion: 1 } }, { session: s });
+    await User.updateMany({ branchId, role: { $in: ['branch_admin', 'volunteer'] } }, { $set: { active: false }, $inc: { sessionVersion: 1 } }, { session: s });
   });
   return { complete: await purgeBranch(branchId) };
 }

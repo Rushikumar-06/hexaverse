@@ -17,7 +17,7 @@ function sniff(b: Buffer): string | null {
 }
 
 export async function uploadImage(actor: Actor, branchId: string, eventId: string | null, file: File): Promise<{ id: string }> {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId ?? undefined);
   if (file.size > MAX_UPLOAD) throw new AppError(400, 'Image must be 4 MB or smaller');
   const buf = Buffer.from(await file.arrayBuffer());
   const contentType = sniff(buf);

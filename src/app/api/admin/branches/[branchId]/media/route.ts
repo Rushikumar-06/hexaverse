@@ -8,7 +8,7 @@ type Ctx = RouteContext<'/api/admin/branches/[branchId]/media'>;
 export const POST = route(async (req, { params }: Ctx) => {
   const actor = await requireActor();
   const { branchId } = await params;
-  assertBranch(actor, branchId); // out of scope is 403 before anything about the body
+  assertBranch(actor, branchId, actor.eventId ?? undefined); // out of scope is 403 before the body; the event itself is checked in uploadImage
   // Reject oversized or unsized (chunked) bodies before buffering them.
   const length = Number(req.headers.get('content-length'));
   if (!length) throw new AppError(411, 'Content-Length required');

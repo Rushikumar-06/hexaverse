@@ -38,7 +38,7 @@ async function assertNotDuplicate(s: ClientSession, eventId: string, sp: { name:
 }
 
 export async function createSport(actor: Actor, branchId: string, eventId: string, input: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const data = sportInput.omit({ imageMediaId: true }).parse(input);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -50,7 +50,7 @@ export async function createSport(actor: Actor, branchId: string, eventId: strin
 }
 
 export async function updateSport(actor: Actor, branchId: string, eventId: string, sportId: string, patch: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const { rebuild, ...data } = updateInput.parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -65,7 +65,7 @@ export async function updateSport(actor: Actor, branchId: string, eventId: strin
 }
 
 export async function removeSport(actor: Actor, branchId: string, eventId: string, sportId: string) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     await inEvent(Sport, sportId, eventId, s, 'Sport');

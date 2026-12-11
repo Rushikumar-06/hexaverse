@@ -45,7 +45,7 @@ export async function createEvent(actor: Actor, branchId: string, input: unknown
 }
 
 export async function updateEvent(actor: Actor, branchId: string, eventId: string, patch: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const data = patchInput.parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -75,7 +75,7 @@ export async function listEvents(actor: Actor, branchId: string) {
 }
 
 export async function getEventForAdmin(actor: Actor, branchId: string, eventId: string) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   await connectDb();
   const ev = isValidObjectId(branchId) && isValidObjectId(eventId) && (await Event.findOne({ _id: eventId, branchId, deletionState: 'active' }).select(EVENT_FIELDS).lean());
   if (!ev) throw new AppError(404, 'Not found');

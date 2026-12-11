@@ -52,7 +52,7 @@ async function validateMatch(m: Next, ev: EventDoc, s: ClientSession) {
 const settle = (m: Next): Next => (m.status === 'completed' ? m : { ...m, winnerHouseId: null });
 
 export async function createMatch(actor: Actor, branchId: string, eventId: string, input: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const d = createInput.parse(input);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -64,7 +64,7 @@ export async function createMatch(actor: Actor, branchId: string, eventId: strin
 }
 
 export async function updateMatch(actor: Actor, branchId: string, eventId: string, matchId: string, patch: unknown) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   const { revision, ...d } = patchInput.parse(patch);
   return withTx(async (s) => {
     const ev = await guardEvent(branchId, eventId, s);
@@ -89,7 +89,7 @@ export async function updateMatch(actor: Actor, branchId: string, eventId: strin
 }
 
 export async function removeMatch(actor: Actor, branchId: string, eventId: string, matchId: string) {
-  assertBranch(actor, branchId);
+  assertBranch(actor, branchId, eventId);
   await withTx(async (s) => {
     await guardEvent(branchId, eventId, s);
     const m = await inEvent<{ slot?: string | null }>(Match, matchId, eventId, s, 'Match');
