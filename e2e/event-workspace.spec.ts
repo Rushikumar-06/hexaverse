@@ -186,11 +186,12 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await expect(page.getByRole('heading', { name: /Points history/ })).toContainText('(3)');
   if (shots) await page.screenshot({ path: `${shots}/leaderboard.png`, fullPage: true });
 
-  // Auto fixtures: 3 houses → Round 1, Qualifier, Final; results move on; the final posts solo points (5 / 3).
+  // Auto fixtures: 3 houses → Round 1, Qualifier, Final; results move on; the final posts indoor solo points (3 / 1).
   await page.getByRole('link', { name: 'Sports', exact: true }).click();
   await addRecord(page, 'sport', 'Kabaddi', async (f) => {
     await f.getByLabel('Sport name').fill('Kabaddi');
     await f.getByLabel('Public link').fill('kabaddi'); // event is published: the link isn't auto-filled
+    await f.getByLabel('Sport type').selectOption('indoor');
     await f.getByLabel('Participation').selectOption('solo');
     await f.getByLabel('Auto fixtures').check();
   });
@@ -220,7 +221,7 @@ test('branch admin sets up an event and runs a competition', async ({ page }) =>
   await finish('Final', 'Red House');
   await page.getByRole('link', { name: 'Leaderboard', exact: true }).click();
   await expect(board.locator('li').nth(1)).toContainText('Red House');
-  await expect(board.locator('li').nth(1)).toContainText('45');
+  await expect(board.locator('li').nth(1)).toContainText('43');
   await expect(page.getByText('Kabaddi final: runner-up').filter({ visible: true })).toBeVisible();
 
   if (shots) {

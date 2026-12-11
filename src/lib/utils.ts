@@ -18,5 +18,5 @@ const SLOTS: Record<string, string> = {
   R1a: 'Round 1 · Match 1', R1b: 'Round 1 · Match 2', WM: "Winners' match", LM: "Losers' match", Q: 'Qualifier', F: 'Final',
 };
 export const slotName = (slot: string) => SLOTS[slot] ?? slot;
-/** Final points by participation: [winner, runner-up]. */
-export const FINAL_POINTS = { team: [7, 5], solo: [5, 3] } as const;
+/** Final points by sport type and participation: [winner, runner-up]. */
+export const FINAL_POINTS = { outdoor: { team: [7, 5], solo: [5, 3] }, indoor: { team: [5, 3], solo: [3, 1] } } as const;

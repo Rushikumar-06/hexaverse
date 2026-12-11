@@ -15,12 +15,13 @@ const sportInput = z.object({
   slug: slugSchema,
   description: z.string().max(5000).optional(),
   imageMediaId: z.string().min(1).nullable().optional(),
+  sportType: z.enum(['outdoor', 'indoor']).optional(),
   participation: z.enum(['solo', 'team']).optional(),
   categories: z.enum(['mens', 'womens', 'both']).nullable().optional(),
   autoFixtures: z.boolean().optional(),
 });
 const updateInput = sportInput.partial().extend({ rebuild: z.boolean().optional() });
-const SPORT_FIELDS = 'branchId eventId name slug imageMediaId description participation categories autoFixtures createdAt updatedAt __v';
+const SPORT_FIELDS = 'branchId eventId name slug imageMediaId description sportType participation categories autoFixtures createdAt updatedAt __v';
 const dup = onDuplicate('That slug is already used by another sport in this event');
 const norm = (n: string) => n.trim().replace(/\s+/g, ' ').toLowerCase();
 const PART = { solo: 'Solo', team: 'Team' } as const;

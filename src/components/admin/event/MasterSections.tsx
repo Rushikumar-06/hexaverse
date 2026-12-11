@@ -51,7 +51,8 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
       fields={[
         { name: 'name', label: 'Sport name', required: true, max: 100 },
         slugField(published, 'the sport page link'),
-        { name: 'participation', label: 'Participation', kind: 'select', required: true, initial: 'team', options: [{ value: 'team', label: 'Team (final: 7 / 5 points)' }, { value: 'solo', label: 'Solo (final: 5 / 3 points)' }] },
+        { name: 'sportType', label: 'Sport type', kind: 'select', required: true, initial: 'outdoor', options: [{ value: 'outdoor', label: 'Outdoor' }, { value: 'indoor', label: 'Indoor' }] },
+        { name: 'participation', label: 'Participation', kind: 'select', required: true, initial: 'team', options: [{ value: 'team', label: 'Team' }, { value: 'solo', label: 'Solo' }], hint: 'Final points (winner / runner-up): outdoor team 7 / 5, solo 5 / 3; indoor team 5 / 3, solo 3 / 1.' },
         { name: 'categories', label: 'Category (optional)', kind: 'select', options: [{ value: 'mens', label: "Men's" }, { value: 'womens', label: "Women's" }, { value: 'both', label: "Men's and Women's" }] },
         { name: 'autoFixtures', label: 'Auto fixtures', kind: 'checkbox', hint: `Creates every match for each category (${houses} houses → ${fixtureCount(houses)} matches). Winners move on automatically and the final posts points.` },
         { name: 'rebuild', label: 'Rebuild fixtures for the current houses', kind: 'checkbox', when: 'edit', hint: 'Only while no fixture match has started. House choices in the fixtures are cleared.' },
@@ -62,11 +63,11 @@ export async function SportsSection({ actor, branchId, eventId, api, published }
         id: id(s), name: s.name,
         values: {
           name: s.name, slug: s.slug, description: s.description, imageMediaId: s.imageMediaId ? String(s.imageMediaId) : null,
-          participation: s.participation ?? 'team', categories: s.categories ?? null, autoFixtures: String(!!s.autoFixtures),
+          sportType: s.sportType ?? 'outdoor', participation: s.participation ?? 'team', categories: s.categories ?? null, autoFixtures: String(!!s.autoFixtures),
         },
         cells: [
           <span key="n" className="font-semibold">{s.name}</span>, s.slug,
-          [s.participation === 'solo' ? 'Solo' : 'Team', s.categories && { mens: "Men's", womens: "Women's", both: "Men's & Women's" }[s.categories], s.autoFixtures && 'Auto fixtures'].filter(Boolean).join(' · '),
+          [s.sportType === 'indoor' ? 'Indoor' : 'Outdoor', s.participation === 'solo' ? 'Solo' : 'Team', s.categories && { mens: "Men's", womens: "Women's", both: "Men's & Women's" }[s.categories], s.autoFixtures && 'Auto fixtures'].filter(Boolean).join(' · '),
           excerpt(s.description ?? ''),
         ],
       }))}
