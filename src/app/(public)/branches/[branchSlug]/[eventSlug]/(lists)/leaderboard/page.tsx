@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { LeaderboardTable } from '@/components/public/LeaderboardTable';
 import { RefreshButton } from '@/components/public/RefreshButton';
 import { Empty, HouseLogo, PageTitle } from '@/components/public/bits';
-import { formatKolkata } from '@/lib/time';
 import { getPublicEvent, getPublicLeaderboard } from '@/services/public';
 
 export const metadata: Metadata = { title: 'Standings' };
@@ -53,9 +52,6 @@ export default async function LeaderboardPage({ params }: PageProps<'/branches/[
           <PointsChart rows={rows} />
           <LeaderboardTable rows={rows} base={`/branches/${ev.branch.slug}/${ev.slug}`} />
           <div className="mt-3 flex max-w-[65ch] flex-wrap items-center gap-3">
-            <p className="text-sm text-muted">
-              Houses with equal points are ranked by who reached that total first. As of {formatKolkata(new Date())}.
-            </p>
             <RefreshButton />
           </div>
         </>
